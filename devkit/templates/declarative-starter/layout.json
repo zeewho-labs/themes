@@ -1,0 +1,111 @@
+{
+  "baseThemeID": "standalone",
+  "media": {
+    "kind": "none",
+    "file": null,
+    "scaleMode": "fill",
+    "scrimOpacity": 0.34,
+    "blurRadius": 0,
+    "playbackSpeed": 1.0
+  },
+  "items": [
+    {
+      "id": "item-speed",
+      "field": "speed",
+      "customTitle": "",
+      "customValue": "",
+      "posX": 0.5,
+      "posY": 0.46,
+      "fontSize": 48,
+      "textColorHex": "#FFFFFF",
+      "labelColorHex": "auto",
+      "backgroundColorHex": "clear",
+      "backgroundOpacity": 0,
+      "showLabel": false
+    },
+    {
+      "id": "item-soc",
+      "field": "soc",
+      "customTitle": "",
+      "customValue": "",
+      "posX": 0.16,
+      "posY": 0.14,
+      "fontSize": 18,
+      "textColorHex": "#34C759",
+      "labelColorHex": "auto",
+      "backgroundColorHex": "#0A0E17",
+      "backgroundOpacity": 0.62,
+      "showLabel": true
+    },
+    {
+      "id": "item-clock",
+      "field": "clock",
+      "customTitle": "",
+      "customValue": "",
+      "posX": 0.5,
+      "posY": 0.14,
+      "fontSize": 18,
+      "textColorHex": "#FFFFFF",
+      "labelColorHex": "auto",
+      "backgroundColorHex": "#0A0E17",
+      "backgroundOpacity": 0.62,
+      "showLabel": false
+    },
+    {
+      "id": "item-power",
+      "field": "power",
+      "customTitle": "",
+      "customValue": "",
+      "posX": 0.84,
+      "posY": 0.14,
+      "fontSize": 18,
+      "textColorHex": "#38BDF8",
+      "labelColorHex": "auto",
+      "backgroundColorHex": "#0A0E17",
+      "backgroundOpacity": 0.62,
+      "showLabel": true
+    },
+    {
+      "id": "item-range",
+      "field": "range",
+      "customTitle": "",
+      "customValue": "",
+      "posX": 0.22,
+      "posY": 0.88,
+      "fontSize": 16,
+      "textColorHex": "auto",
+      "labelColorHex": "auto",
+      "backgroundColorHex": "#0A0E17",
+      "backgroundOpacity": 0.62,
+      "showLabel": true
+    },
+    {
+      "id": "item-tire",
+      "field": "tire_pressure",
+      "customTitle": "",
+      "customValue": "",
+      "posX": 0.5,
+      "posY": 0.88,
+      "fontSize": 16,
+      "textColorHex": "auto",
+      "labelColorHex": "auto",
+      "backgroundColorHex": "#0A0E17",
+      "backgroundOpacity": 0.62,
+      "showLabel": true
+    },
+    {
+      "id": "item-phone",
+      "field": "phone_battery",
+      "customTitle": "",
+      "customValue": "",
+      "posX": 0.78,
+      "posY": 0.88,
+      "fontSize": 16,
+      "textColorHex": "auto",
+      "labelColorHex": "auto",
+      "backgroundColorHex": "#0A0E17",
+      "backgroundOpacity": 0.62,
+      "showLabel": true
+    }
+  ]
+}

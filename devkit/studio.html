@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EasyConn Theme Studio</title>
+  <style>
+    :root {
+      --bg: #11151b;
+      --panel: #191f28;
+      --recessed: #12171f;
+      --border: #2a3342;
+      --text: #f2f5f9;
+      --muted: #94a3b8;
+      --accent: #34c759;
+      --danger: #ff6b6b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      height: 100vh;
+      overflow: hidden;
+    }
+    main {
+      display: flex;
+      flex-direction: column;
+      padding: 16px 20px;
+      gap: 12px;
+      overflow: auto;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .title-group h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .title-group p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    button, select, input[type="text"] {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: #1e7a3c;
+      border-color: #2c964d;
+      color: #fff;
+    }
+    button:hover { filter: brightness(1.1); }
+    .stage-wrap {
+      flex: 1;
+      min-height: 300px;
+      background: var(--recessed);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      position: relative;
+    }
+    canvas {
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 12px;
+      background: #000;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
+    }
+    .stats-bar {
+      display: flex;
+      gap: 16px;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      flex-wrap: wrap;
+    }
+    .error-box {
+      background: rgba(174, 48, 45, 0.16);
+      border: 1px solid rgba(255, 107, 107, 0.45);
+      color: #ffb3b3;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      white-space: pre-wrap;
+      display: none;
+    }
+    aside {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .section {
+      background: var(--recessed);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .section h2 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .row label { color: var(--muted); }
+    .row input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      word-break: break-all;
+      color: #cbd5e1;
+      background: #0d1117;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="title-group">
+        <h1 id="themeTitle">EasyConn Theme Studio</h1>
+        <p id="themeMeta">等待连接本地开发服务器…</p>
+      </div>
+      <div class="toolbar">
+        <select id="screenSelect">
+          <option value="1024x480">极核 6.2" (1024x480)</option>
+          <option value="1600x770">极核 AE3 (1600x770)</option>
+          <option value="848x480">九号 5" (848x480)</option>
+        </select>
+        <button id="toggleSimBtn" class="primary">自动骑行模拟: 开</button>
+        <button id="resetStateBtn">重置 State</button>
+        <button id="exportPngBtn">导出 preview.png</button>
+      </div>
+    </header>
+
+    <div id="errorBox" class="error-box"></div>
+
+    <div class="stage-wrap">
+      <canvas id="canvas" width="1024" height="480"></canvas>
+    </div>
+
+    <div class="stats-bar">
+      <span id="statKind">kind: -</span>
+      <span id="statFps">fps: -</span>
+      <span id="statRender">render: - ms</span>
+      <span id="statToken">watch: -</span>
+    </div>
+  </main>
+
+  <aside>
+    <div class="section">
+      <h2>场景预设</h2>
+      <div class="preset-grid">
+        <button data-preset="idle">驻车待机</button>
+        <button data-preset="cruise">城市巡航</button>
+        <button data-preset="boost">暴力加速</button>
+        <button data-preset="regen">能量回充</button>
+        <button data-preset="lowbat">低电告警</button>
+        <button data-preset="gps">纯 GPS 无蓝牙</button>
+        <button data-preset="nav">导航 + 红灯倒计时</button>
+        <button data-preset="nav_green">导航 + 绿灯</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>实时遥测调节</h2>
+      <div class="row"><label>车速</label><input id="slSpeed" type="range" min="0" max="120" value="48" /><span id="valSpeed">48</span></div>
+      <div class="row"><label>功率 W</label><input id="slPower" type="range" min="-1500" max="6000" step="50" value="1450" /><span id="valPower">1450</span></div>
+      <div class="row"><label>电量 %</label><input id="slSoc" type="range" min="0" max="100" value="84" /><span id="valSoc">84</span></div>
+      <div class="row"><label>红灯 s</label><input id="slRed" type="range" min="0" max="60" value="18" /><span id="valRed">18</span></div>
+      <div class="row"><label>开启导航</label><input id="chkNav" type="checkbox" /></div>
+      <div class="row"><label>蓝牙在线</label><input id="chkBle" type="checkbox" checked /></div>
+    </div>
+
+    <div class="section" id="settingsSection" style="display:none">
+      <h2>主题参数 (manifest.settings)</h2>
+      <div id="settingsHost" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+
+    <div class="section">
+      <h2>真机局域网热导入</h2>
+      <div style="font-size:12px;color:var(--muted)">复制下方链接到 EasyConnIPA 的「导入主题 → 网络链接」，或从 Safari 打开深链即可直接导入：</div>
+      <div id="zipUrlBox" class="mono">-</div>
+      <div style="display:flex;gap:8px">
+        <button id="copyZipBtn" style="flex:1">复制 ZIP 直链</button>
+        <button id="copyDeepBtn" style="flex:1">复制深链</button>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+  (function() {
+    "use strict";
+    const canvasEl = document.getElementById("canvas");
+    const g = canvasEl.getContext("2d");
+    const errorBox = document.getElementById("errorBox");
+
+    let currentMeta = null;
+    let currentToken = "";
+    let registeredTheme = null;
+    let themeState = {};
+    let declarativeLayout = null;
+    let userSettings = {};
+    let autoSim = true;
+    let simPhase = 0;
+    let lastTs = performance.now();
+    let fpsFrames = 0;
+    let fpsLast = performance.now();
+    let lastLogicalKey = "";
+
+    const imageCache = new Map();
+    const videoCache = new Map();
+
+    const sim = {
+      speed: 48,
+      powerW: 1450,
+      soc: 84,
+      voltage: 79.4,
+      navActive: false,
+      redLightSec: 18,
+      greenLight: false,
+      bleConnected: true,
+      speedHistory: [12, 22, 31, 38, 44, 48, 52, 49, 46, 48],
+    };
+
+    window.EasyConnUtils = Object.freeze({
+      clamp(v, lo, hi) { const n = Number(v); return !isFinite(n) ? lo : Math.min(hi, Math.max(lo, n)); },
+      lerp(a, b, t) { const u = EasyConnUtils.clamp(t, 0, 1); return a + (b - a) * u; },
+      smoothstep(t) { const u = EasyConnUtils.clamp(t, 0, 1); return u * u * (3 - 2 * u); },
+      damp(cur, target, lambda, dt) {
+        const k = 1 - Math.exp(-Math.max(0.01, Number(lambda) || 8) * Math.max(0, Number(dt) || 0.016));
+        return cur + (target - cur) * k;
+      },
+      formatDistance(m) {
+        if (!isFinite(m) || m < 0) return "--";
+        return m >= 1000 ? (m / 1000).toFixed(m >= 10000 ? 0 : 1) + " km" : Math.round(m) + " m";
+      },
+      formatDuration(s) {
+        if (!isFinite(s) || s <= 0) return "--";
+        const min = Math.max(1, Math.round(s / 60));
+        return min >= 60 ? Math.floor(min / 60) + "时" + (min % 60) + "分" : min + "分";
+      },
+      formatPower(w) {
+        if (w === null || w === undefined || !isFinite(w)) return "-- kW";
+        const kw = w / 1000;
+        return (kw >= 0 ? "" : "-") + Math.abs(kw).toFixed(1) + " kW";
+      }
+    });
+
+    window.EasyConnTheme = Object.freeze({
+      apiVersion: 1,
+      register(impl) {
+        registeredTheme = impl;
+      }
+    });
+
+    function showError(msg) {
+      if (!msg) {
+        errorBox.style.display = "none";
+        errorBox.textContent = "";
+      } else {
+        errorBox.style.display = "block";
+        errorBox.textContent = msg;
+      }
+    }
+
+    function roundedPath(x, y, w, h, r) {
+      const rr = Math.min(r || 0, Math.min(w, h) / 2);
+      g.beginPath();
+      if (rr > 0.1) {
+        g.roundRect(x, y, w, h, rr);
+      } else {
+        g.rect(x, y, w, h);
+      }
+    }
+
+    function cssFont(style) {
+      const s = style || {};
+      const size = Number(s.size) || 20;
+      const wMap = { medium: 500, semibold: 600, bold: 700, heavy: 800 };
+      const weight = wMap[s.weight] || 700;
+      const fam = s.font === "din" ? '"DIN Alternate", "Roboto Condensed", sans-serif'
+        : (s.font && s.font !== "system" ? `"${s.font}", sans-serif` : '-apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif');
+      return `${weight} ${size}px ${fam}`;
+    }
+
+    function getAssetImage(path) {
+      const key = path + "@" + currentToken;
+      if (imageCache.has(key)) return imageCache.get(key);
+      const img = new Image();
+      img.src = "/theme/" + encodeURI(path) + "?t=" + encodeURIComponent(currentToken);
+      imageCache.set(key, img);
+      return img;
+    }
+
+    function getAssetVideo(path) {
+      const key = path + "@" + currentToken;
+      if (videoCache.has(key)) return videoCache.get(key);
+      const v = document.createElement("video");
+      v.src = "/theme/" + encodeURI(path) + "?t=" + encodeURIComponent(currentToken);
+      v.loop = true;
+      v.muted = true;
+      v.playsInline = true;
+      v.play().catch(() => {});
+      videoCache.set(key, v);
+      return v;
+    }
+
+    function drawSimulatedNavViewport(x, y, w, h, opts, data) {
+      if (!data.nav || !data.nav.active) return;
+      const o = opts || {};
+      const accent = o.accentColor || "#34C759";
+      const bg = o.bgColor || "#0B1018";
+      const r = o.radius != null ? o.radius : 14;
+
+      g.save();
+      g.globalAlpha *= (o.alpha != null ? o.alpha : 1);
+      roundedPath(x, y, w, h, r);
+      g.clip();
+
+      g.fillStyle = bg;
+      g.fillRect(x, y, w, h);
+
+      // 模拟暗色街区网格与导航路线
+      g.strokeStyle = "rgba(148,163,184,0.14)";
+      g.lineWidth = 1;
+      for (let gx = x; gx < x + w; gx += 32) {
+        g.beginPath(); g.moveTo(gx, y); g.lineTo(gx, y + h); g.stroke();
+      }
+      for (let gy = y; gy < y + h; gy += 32) {
+        g.beginPath(); g.moveTo(x, gy); g.lineTo(x + w, gy); g.stroke();
+      }
+
+      const cx = x + w * 0.5;
+      const carY = y + h * 0.68;
+      g.strokeStyle = accent;
+      g.lineWidth = 8;
+      g.lineCap = "round";
+      g.lineJoin = "round";
+      g.beginPath();
+      g.moveTo(cx, y + h * 0.92);
+      g.lineTo(cx, y + h * 0.44);
+      g.lineTo(x + w * 0.24, y + h * 0.44);
+      g.stroke();
+
+      // 自车三角标
+      g.fillStyle = "#FFFFFF";
+      g.beginPath();
+      g.moveTo(cx, carY - 12);
+      g.lineTo(cx - 9, carY + 10);
+      g.lineTo(cx + 9, carY + 10);
+      g.closePath();
+      g.fill();
+
+      // 顶部导航指引条
+      g.fillStyle = "rgba(8,12,18,0.82)";
+      g.fillRect(x, y, w, 54);
+      g.fillStyle = "#FFFFFF";
+      g.font = '700 20px "DIN Alternate", sans-serif';
+      g.textBaseline = "top";
+      g.textAlign = "left";
+      g.fillText(EasyConnUtils.formatDistance(data.nav.turnDistanceM) + "  左转", x + 14, y + 10);
+      g.fillStyle = "rgba(255,255,255,0.68)";
+      g.font = '500 12px -apple-system, sans-serif';
+      g.fillText("进入 " + data.nav.nextRoadName, x + 14, y + 34);
+
+      // 红绿灯倒计时徽章
+      if (data.nav.redLightSec > 0 || data.nav.greenLight) {
+        const isRed = data.nav.redLightSec > 0;
+        g.fillStyle = isRed ? "rgba(255,69,58,0.92)" : "rgba(52,199,89,0.92)";
+        roundedPath(x + w - 76, y + 12, 64, 30, 15);
+        g.fill();
+        g.fillStyle = "#FFFFFF";
+        g.font = '700 15px "DIN Alternate", sans-serif';
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText(isRed ? `${data.nav.redLightSec}s` : "绿灯", x + w - 44, y + 27);
+      }
+
+      // 底部剩余里程与时间
+      g.fillStyle = "rgba(8,12,18,0.82)";
+      g.fillRect(x, y + h - 34, w, 34);
+      g.fillStyle = "#E2E8F0";
+      g.font = '600 13px "DIN Alternate", sans-serif';
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(
+        `剩 ${EasyConnUtils.formatDistance(data.nav.remainDistanceM)} · ${EasyConnUtils.formatDuration(data.nav.remainTimeSec)}`,
+        x + w * 0.5,
+        y + h - 17
+      );
+
+      g.restore();
+    }
+
+    function createStudioCtx(frameData, logicalW, logicalH) {
+      return {
+        save() { g.save(); },
+        restore() { g.restore(); },
+        translate(dx, dy) { g.translate(dx, dy); },
+        scale(sx, sy) { g.scale(sx, sy === undefined ? sx : sy); },
+        rotate(deg) { g.rotate((deg * Math.PI) / 180); },
+        setAlpha(a) { g.globalAlpha = EasyConnUtils.clamp(a, 0, 1); },
+        setShadow(blur, color, ox, oy) {
+          g.shadowBlur = blur || 0;
+          g.shadowColor = color || "rgba(0,0,0,0.5)";
+          g.shadowOffsetX = ox || 0;
+          g.shadowOffsetY = oy || 0;
+        },
+        clearShadow() { g.shadowBlur = 0; g.shadowColor = "transparent"; g.shadowOffsetX = 0; g.shadowOffsetY = 0; },
+        clipRect(x, y, w, h, r) { roundedPath(x, y, w, h, r); g.clip(); },
+        clear(color) { g.fillStyle = color || "#000"; g.fillRect(0, 0, logicalW, logicalH); },
+        fillRect(x, y, w, h, color, r) { g.fillStyle = color || "#fff"; roundedPath(x, y, w, h, r); g.fill(); },
+        strokeRect(x, y, w, h, color, lw, r) { g.strokeStyle = color || "#fff"; g.lineWidth = lw || 1; roundedPath(x, y, w, h, r); g.stroke(); },
+        fillCircle(cx, cy, r, color) { g.fillStyle = color || "#fff"; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); },
+        strokeCircle(cx, cy, r, color, lw) { g.strokeStyle = color || "#fff"; g.lineWidth = lw || 1; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke(); },
+        drawLine(x1, y1, x2, y2, color, lw, cap) {
+          g.strokeStyle = color || "#fff"; g.lineWidth = lw || 1; g.lineCap = cap || "round";
+          g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+        },
+        drawArc(cx, cy, r, startDeg, endDeg, color, lw, cap) {
+          g.strokeStyle = color || "#fff"; g.lineWidth = lw || 4; g.lineCap = cap || "round";
+          g.beginPath(); g.arc(cx, cy, r, (startDeg * Math.PI) / 180, (endDeg * Math.PI) / 180, false); g.stroke();
+        },
+        fillLinearGradient(x, y, w, h, x1, y1, x2, y2, colors, locs, r) {
+          if (!colors || colors.length < 2) return;
+          const grad = g.createLinearGradient(x1, y1, x2, y2);
+          colors.forEach((c, idx) => {
+            const stop = locs && locs.length === colors.length ? locs[idx] : idx / (colors.length - 1);
+            grad.addColorStop(stop, c);
+          });
+          g.fillStyle = grad;
+          roundedPath(x, y, w, h, r);
+          g.fill();
+        },
+        drawRadialGlow(cx, cy, r, inner, outer) {
+          const grad = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+          grad.addColorStop(0, inner || "#fff");
+          grad.addColorStop(1, outer || "rgba(0,0,0,0)");
+          g.fillStyle = grad;
+          g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+        },
+        beginPath() { g.beginPath(); },
+        moveTo(x, y) { g.moveTo(x, y); },
+        lineTo(x, y) { g.lineTo(x, y); },
+        quadTo(cpx, cpy, x, y) { g.quadraticCurveTo(cpx, cpy, x, y); },
+        pathArc(cx, cy, r, s, e, ccw) { g.arc(cx, cy, r, (s * Math.PI) / 180, (e * Math.PI) / 180, Boolean(ccw)); },
+        pathRect(x, y, w, h, r) { if (r > 0) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); },
+        closePath() { g.closePath(); },
+        fillPath(color, evenOdd) { g.fillStyle = color || "#fff"; g.fill(evenOdd ? "evenodd" : "nonzero"); },
+        strokePath(color, lw, cap, join, dash) {
+          g.save();
+          g.strokeStyle = color || "#fff"; g.lineWidth = lw || 1;
+          g.lineCap = cap || "round"; g.lineJoin = join || "round";
+          if (Array.isArray(dash)) g.setLineDash(dash);
+          g.stroke();
+          g.restore();
+        },
+        clipPath(evenOdd) { g.clip(evenOdd ? "evenodd" : "nonzero"); },
+        drawText(text, x, y, style) {
+          const s = style || {};
+          g.save();
+          g.font = cssFont(s);
+          g.fillStyle = s.color || "#FFFFFF";
+          g.textAlign = s.align || "left";
+          g.textBaseline = s.baseline === "middle" ? "middle" : (s.baseline === "bottom" ? "alphabetic" : "top");
+          if (s.glowColor) { g.shadowColor = s.glowColor; g.shadowBlur = Math.max(4, (s.size || 20) * 0.16); }
+          if (s.skew) { g.transform(1, 0, s.skew, 1, 0, 0); }
+          if (s.strokeColor && s.strokeWidth) {
+            g.strokeStyle = s.strokeColor; g.lineWidth = s.strokeWidth;
+            g.strokeText(String(text), x, y, s.maxWidth || undefined);
+          }
+          g.fillText(String(text), x, y, s.maxWidth || undefined);
+          g.restore();
+        },
+        drawGradientText(text, x, y, colors, style) {
+          const s = style || {};
+          const size = Number(s.size) || 20;
+          const grad = g.createLinearGradient(x, y, x, y + size);
+          (colors || ["#fff", "#ccc"]).forEach((c, idx, arr) => grad.addColorStop(idx / Math.max(1, arr.length - 1), c));
+          g.save();
+          g.font = cssFont(s);
+          g.fillStyle = grad;
+          g.textAlign = s.align || "left";
+          g.textBaseline = s.baseline === "middle" ? "middle" : (s.baseline === "bottom" ? "alphabetic" : "top");
+          g.fillText(String(text), x, y, s.maxWidth || undefined);
+          g.restore();
+        },
+        measureText(text, style) {
+          g.save();
+          g.font = cssFont(style);
+          const m = g.measureText(String(text));
+          g.restore();
+          return { width: m.width, height: (style && style.size) || 20 };
+        },
+        drawImage(path, cx, cy, w, h, opts) {
+          const img = getAssetImage(path);
+          if (!img.complete || img.naturalWidth === 0) return;
+          const o = opts || {};
+          g.save();
+          g.globalAlpha *= (o.alpha != null ? o.alpha : 1);
+          if (o.additive) g.globalCompositeOperation = "lighter";
+          g.translate(cx, cy);
+          if (o.rotationDeg) g.rotate((o.rotationDeg * Math.PI) / 180);
+          g.scale(o.scaleX || 1, o.scaleY || 1);
+          const dx = -w * (o.anchorX != null ? o.anchorX : 0.5);
+          const dy = -h * (o.anchorY != null ? o.anchorY : 0.5);
+          g.drawImage(img, dx, dy, w, h);
+          g.restore();
+        },
+        drawMedia(path, x, y, w, h, opts) {
+          const o = opts || {};
+          const lower = String(path).toLowerCase();
+          const isVideo = /\.(mp4|mov|m4v|webm)$/.test(lower);
+          const src = isVideo ? getAssetVideo(path) : getAssetImage(path);
+          const sw = isVideo ? src.videoWidth : src.naturalWidth;
+          const sh = isVideo ? src.videoHeight : src.naturalHeight;
+          if (!sw || !sh) return;
+          const factor = o.scaleMode === "fit" ? Math.min(w / sw, h / sh) : Math.max(w / sw, h / sh);
+          const dw = sw * factor, dh = sh * factor;
+          g.save();
+          g.globalAlpha *= (o.alpha != null ? o.alpha : 1);
+          roundedPath(x, y, w, h, o.radius || 0);
+          g.clip();
+          if (o.blur > 0) g.filter = `blur(${o.blur}px)`;
+          g.drawImage(src, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+          g.filter = "none";
+          if (o.scrimOpacity > 0) {
+            g.fillStyle = `rgba(0,0,0,${o.scrimOpacity})`;
+            g.fillRect(x, y, w, h);
+          }
+          g.restore();
+        },
+        drawNavViewport(x, y, w, h, opts) {
+          drawSimulatedNavViewport(x, y, w, h, opts, frameData);
+        },
+        drawBaseTheme() {}
+      };
+    }
+
+    function buildFrameData(dt, nowSec) {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const weekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+      const speed = sim.speed;
+      const ble = sim.bleConnected;
+      return {
+        time: {
+          nowSec,
+          dt,
+          epochMs: d.getTime(),
+          hhmm: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+          hhmmss: `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`,
+          dateText: `${pad(d.getMonth() + 1)}/${pad(d.getDate())}`,
+          weekday: weekdays[d.getDay()]
+        },
+        speed: {
+          kmh: speed,
+          source: ble ? "vehicle" : "gps",
+          vehicleKmh: ble ? speed : null,
+          gpsKmh: speed,
+          maxKmh: Math.max(64, speed),
+          avgKmh: 36.4,
+          maxScaleKmh: 100,
+          history: sim.speedHistory
+        },
+        drive: {
+          gear: ble ? "D" : null,
+          mode: ble ? "运动" : null,
+          runState: ble ? "行驶" : null,
+          isCruise: false,
+          isFault: false,
+          longitudinalG: Math.sin(simPhase * 1.4) * 0.28,
+          leanDeg: Math.sin(simPhase * 0.9) * 16,
+          throttlePct: ble ? Math.min(100, Math.round(speed * 1.1)) : null,
+          rpm: ble ? Math.round(speed * 18) : null,
+          motorTempC: ble ? 48 : null,
+          controllerTempC: ble ? 41 : null
+        },
+        battery: {
+          soc: ble ? sim.soc : null,
+          voltage: ble ? sim.voltage : null,
+          current: ble ? sim.powerW / sim.voltage : null,
+          powerW: ble ? sim.powerW : null,
+          busPowerW: ble ? sim.powerW : null,
+          peakPowerW: 3200,
+          peakRegenW: -820,
+          tempC: ble ? 32 : null,
+          vdiffV: ble ? 0.014 : null,
+          nominalV: ble ? 72 : null,
+          isCharging: false,
+          source: ble ? "smart_bms" : "none",
+          energyWh: 420
+        },
+        trip: {
+          rangeKm: ble ? Math.round(sim.soc * 0.72) : null,
+          odometerKm: ble ? 1286 : null,
+          distanceKm: 12.6,
+          durationSec: 1245
+        },
+        tire: {
+          frontBar: ble ? 2.4 : null,
+          rearBar: ble ? 2.6 : null,
+          frontTempC: ble ? 27 : null,
+          rearTempC: ble ? 31 : null
+        },
+        gps: { hasFix: true, accuracyM: 3.2, headingDeg: 128, altitudeM: 42 },
+        nav: sim.navActive ? {
+          active: true,
+          simpleMode: false,
+          status: "navigating",
+          maneuver: "left",
+          turnDistanceM: 120,
+          remainDistanceM: 4200,
+          remainTimeSec: 780,
+          roadName: "望京街",
+          nextRoadName: "阜通东大街",
+          instruction: "前方 120 米左转",
+          destination: "王府井",
+          redLightSec: sim.redLightSec,
+          greenLight: sim.greenLight,
+          trafficLightDir: 1
+        } : null,
+        device: {
+          phoneBatteryPct: 86,
+          phoneCharging: false,
+          bleConnected: ble,
+          vehicleName: "ZEEHO AE5"
+        },
+        settings: Object.assign({}, userSettings)
+      };
+    }
+
+    function renderDeclarativePreview(layout, d, W, H) {
+      g.fillStyle = "#080C12";
+      g.fillRect(0, 0, W, H);
+      if (layout.media && layout.media.kind !== "none" && layout.media.file) {
+        createStudioCtx(d, W, H).drawMedia(layout.media.file, 0, 0, W, H, {
+          scaleMode: layout.media.scaleMode,
+          blur: layout.media.blurRadius,
+          scrimOpacity: layout.media.scrimOpacity
+        });
+      }
+      const scale = H / 360;
+      const valMap = {
+        speed: [Math.round(d.speed.kmh) + " km/h", "速度"],
+        soc: [d.battery.soc != null ? d.battery.soc + "%" : "--%", "电量"],
+        power: [EasyConnUtils.formatPower(d.battery.powerW), "功率"],
+        clock: [d.time.hhmm, "时间"],
+        range: [d.trip.rangeKm != null ? d.trip.rangeKm + " km" : "-- km", "续航"],
+        tire_pressure: [d.tire.frontBar != null ? `${d.tire.frontBar}/${d.tire.rearBar} bar` : "-- bar", "胎压"],
+        phone_battery: [d.device.phoneBatteryPct + "%", "手机"],
+      };
+      (layout.items || []).forEach(item => {
+        const [val, defLabel] = valMap[item.field] || ["--", item.field];
+        const label = item.customTitle || defLabel;
+        const text = item.showLabel ? `${label}  ${val}` : val;
+        const fs = (item.fontSize || 16) * scale;
+        const x = item.posX * W;
+        const y = item.posY * H;
+        g.save();
+        g.font = `700 ${fs}px "DIN Alternate", -apple-system, sans-serif`;
+        const tw = g.measureText(text).width;
+        if (item.backgroundColorHex && item.backgroundColorHex !== "clear" && (item.backgroundOpacity || 0) > 0.01) {
+          g.globalAlpha = item.backgroundOpacity;
+          g.fillStyle = item.backgroundColorHex;
+          roundedPath(x - tw / 2 - 12, y - fs * 0.65, tw + 24, fs * 1.3, 10);
+          g.fill();
+          g.globalAlpha = 1;
+        }
+        g.fillStyle = item.textColorHex && item.textColorHex !== "auto" ? item.textColorHex : "#FFFFFF";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText(text, x, y);
+        g.restore();
+      });
+    }
+
+    async function loadFonts(manifest) {
+      for (const f of (manifest.fonts || [])) {
+        try {
+          const ff = new FontFace(f.family, `url(/theme/${encodeURI(f.file)}?t=${encodeURIComponent(currentToken)})`);
+          await ff.load();
+          document.fonts.add(ff);
+        } catch (err) {
+          console.warn("font load failed", f, err);
+        }
+      }
+    }
+
+    function rebuildSettingsUI(manifest) {
+      const sec = document.getElementById("settingsSection");
+      const host = document.getElementById("settingsHost");
+      const list = manifest.settings || [];
+      if (!list.length) {
+        sec.style.display = "none";
+        return;
+      }
+      sec.style.display = "flex";
+      host.innerHTML = "";
+      list.forEach(spec => {
+        if (!(spec.key in userSettings)) userSettings[spec.key] = spec.default;
+        const row = document.createElement("div");
+        row.className = "row";
+        const lbl = document.createElement("label");
+        lbl.textContent = spec.label;
+        row.appendChild(lbl);
+
+        if (spec.type === "bool") {
+          const inp = document.createElement("input");
+          inp.type = "checkbox";
+          inp.checked = Boolean(userSettings[spec.key]);
+          inp.onchange = () => { userSettings[spec.key] = inp.checked; notifySettingsChange(); };
+          row.appendChild(inp);
+        } else if (spec.type === "number") {
+          const inp = document.createElement("input");
+          inp.type = "range";
+          inp.min = spec.min ?? 0; inp.max = spec.max ?? 100; inp.step = spec.step ?? 1;
+          inp.value = userSettings[spec.key];
+          inp.oninput = () => { userSettings[spec.key] = Number(inp.value); notifySettingsChange(); };
+          row.appendChild(inp);
+        } else if (spec.type === "select") {
+          const sel = document.createElement("select");
+          (spec.options || []).forEach(opt => {
+            const o = document.createElement("option"); o.value = opt; o.textContent = opt;
+            if (opt === userSettings[spec.key]) o.selected = true;
+            sel.appendChild(o);
+          });
+          sel.onchange = () => { userSettings[spec.key] = sel.value; notifySettingsChange(); };
+          row.appendChild(sel);
+        } else {
+          const inp = document.createElement("input");
+          inp.type = spec.type === "color" ? "color" : "text";
+          inp.value = String(userSettings[spec.key]);
+          inp.oninput = () => { userSettings[spec.key] = inp.value; notifySettingsChange(); };
+          row.appendChild(inp);
+        }
+        host.appendChild(row);
+      });
+    }
+
+    function notifySettingsChange() {
+      if (registeredTheme && typeof registeredTheme.onSettingsChange === "function") {
+        try { registeredTheme.onSettingsChange(Object.assign({}, userSettings), themeState); } catch (e) { showError(String(e)); }
+      }
+    }
+
+    async function reloadThemeBundle(meta) {
+      currentMeta = meta;
+      const m = meta.manifest || {};
+      document.getElementById("themeTitle").textContent = m.name || "未命名主题";
+      document.getElementById("themeMeta").textContent = `${m.id || "-"} · v${m.version || "-"} · ${m.author || "-"}`;
+      document.getElementById("statKind").textContent = `kind: ${meta.summary.renderKind || "-"}`;
+      document.getElementById("statToken").textContent = `watch: ${meta.token}`;
+      document.getElementById("zipUrlBox").textContent = meta.zipUrl;
+
+      if (meta.errors && meta.errors.length) {
+        showError("校验错误:\n" + meta.errors.join("\n"));
+      } else {
+        showError("");
+      }
+
+      rebuildSettingsUI(m);
+      await loadFonts(m);
+
+      registeredTheme = null;
+      declarativeLayout = null;
+      lastLogicalKey = "";
+
+      if (meta.summary.hasScript) {
+        const res = await fetch("/theme/theme.js?t=" + encodeURIComponent(meta.token));
+        const code = await res.text();
+        try {
+          const fn = new Function(code);
+          fn();
+        } catch (err) {
+          showError("theme.js 加载异常:\n" + err.stack);
+        }
+      } else if (meta.summary.hasLayout) {
+        const res = await fetch("/theme/layout.json?t=" + encodeURIComponent(meta.token));
+        declarativeLayout = await res.json();
+      }
+    }
+
+    async function pollMeta() {
+      try {
+        const res = await fetch("/api/meta");
+        const meta = await res.json();
+        if (meta.token !== currentToken) {
+          currentToken = meta.token;
+          await reloadThemeBundle(meta);
+        }
+      } catch (_) {}
+    }
+
+    function frame(now) {
+      const dt = Math.min(0.1, Math.max(0.008, (now - lastTs) / 1000));
+      lastTs = now;
+      simPhase += dt;
+
+      if (autoSim) {
+        sim.speed = Math.max(0, Math.round(38 + Math.sin(simPhase * 0.7) * 32 + Math.sin(simPhase * 1.9) * 8));
+        sim.powerW = Math.round(Math.cos(simPhase * 0.7) * 2600 + 800);
+        document.getElementById("slSpeed").value = sim.speed;
+        document.getElementById("valSpeed").textContent = sim.speed;
+        document.getElementById("slPower").value = sim.powerW;
+        document.getElementById("valPower").textContent = sim.powerW;
+      }
+
+      const t0 = performance.now();
+      const pw = canvasEl.width;
+      const ph = canvasEl.height;
+      const d = buildFrameData(dt, now / 1000);
+
+      g.save();
+      g.fillStyle = "#000";
+      g.fillRect(0, 0, pw, ph);
+
+      if (registeredTheme && currentMeta) {
+        const m = currentMeta.manifest || {};
+        const isFixed = (m.layoutMode || "fixed") === "fixed";
+        const refW = (m.referenceSize && m.referenceSize.width) || 1024;
+        const refH = (m.referenceSize && m.referenceSize.height) || 480;
+        const lw = isFixed ? refW : pw;
+        const lh = isFixed ? refH : ph;
+
+        if (isFixed) {
+          const scale = Math.min(pw / lw, ph / lh);
+          const dx = (pw - lw * scale) * 0.5;
+          const dy = (ph - lh * scale) * 0.5;
+          g.beginPath();
+          g.rect(dx, dy, lw * scale, lh * scale);
+          g.clip();
+          g.translate(dx, dy);
+          g.scale(scale, scale);
+        }
+
+        const key = `${lw}x${lh}`;
+        if (lastLogicalKey !== key) {
+          lastLogicalKey = key;
+          if (typeof registeredTheme.onInit === "function") {
+            try {
+              registeredTheme.onInit({
+                apiVersion: 1, width: lw, height: lh, pixelWidth: pw, pixelHeight: ph,
+                screenId: document.getElementById("screenSelect").value,
+                insets: { top: 0, bottom: 0, left: 0, right: 0 },
+                isPreview: true
+              }, themeState);
+            } catch (e) { showError("onInit 异常:\n" + e.stack); }
+          }
+        }
+
+        try {
+          registeredTheme.onRender(createStudioCtx(d, lw, lh), d, themeState);
+        } catch (e) {
+          showError("onRender 异常:\n" + e.stack);
+        }
+      } else if (declarativeLayout) {
+        renderDeclarativePreview(declarativeLayout, d, pw, ph);
+      }
+
+      g.restore();
+
+      const renderMs = performance.now() - t0;
+      fpsFrames++;
+      if (now - fpsLast >= 500) {
+        const fps = Math.round((fpsFrames * 1000) / (now - fpsLast));
+        document.getElementById("statFps").textContent = `fps: ${fps}`;
+        document.getElementById("statRender").textContent = `render: ${renderMs.toFixed(1)} ms`;
+        fpsFrames = 0;
+        fpsLast = now;
+      }
+      requestAnimationFrame(frame);
+    }
+
+    // 控件事件绑定
+    document.getElementById("screenSelect").onchange = e => {
+      const [w, h] = e.target.value.split("x").map(Number);
+      canvasEl.width = w;
+      canvasEl.height = h;
+      lastLogicalKey = "";
+    };
+    document.getElementById("toggleSimBtn").onclick = e => {
+      autoSim = !autoSim;
+      e.target.textContent = "自动骑行模拟: " + (autoSim ? "开" : "关");
+      e.target.className = autoSim ? "primary" : "";
+    };
+    document.getElementById("resetStateBtn").onclick = () => {
+      themeState = {};
+      lastLogicalKey = "";
+    };
+    document.getElementById("exportPngBtn").onclick = () => {
+      const a = document.createElement("a");
+      a.download = "preview.png";
+      a.href = canvasEl.toDataURL("image/png");
+      a.click();
+    };
+    document.getElementById("copyZipBtn").onclick = () => {
+      if (currentMeta) navigator.clipboard.writeText(currentMeta.zipUrl);
+    };
+    document.getElementById("copyDeepBtn").onclick = () => {
+      if (currentMeta) navigator.clipboard.writeText(currentMeta.deepLink);
+    };
+
+    const bindRange = (id, outId, setter) => {
+      const el = document.getElementById(id);
+      el.oninput = () => {
+        autoSim = false;
+        document.getElementById("toggleSimBtn").textContent = "自动骑行模拟: 关";
+        document.getElementById("toggleSimBtn").className = "";
+        document.getElementById(outId).textContent = el.value;
+        setter(Number(el.value));
+      };
+    };
+    bindRange("slSpeed", "valSpeed", v => { sim.speed = v; });
+    bindRange("slPower", "valPower", v => { sim.powerW = v; });
+    bindRange("slSoc", "valSoc", v => { sim.soc = v; });
+    bindRange("slRed", "valRed", v => { sim.redLightSec = v; });
+    document.getElementById("chkNav").onchange = e => { sim.navActive = e.target.checked; };
+    document.getElementById("chkBle").onchange = e => { sim.bleConnected = e.target.checked; };
+
+    document.querySelectorAll("[data-preset]").forEach(btn => {
+      btn.onclick = () => {
+        autoSim = false;
+        document.getElementById("toggleSimBtn").textContent = "自动骑行模拟: 关";
+        document.getElementById("toggleSimBtn").className = "";
+        const p = btn.getAttribute("data-preset");
+        if (p === "idle") { sim.speed = 0; sim.powerW = 0; sim.soc = 88; sim.bleConnected = true; sim.navActive = false; }
+        if (p === "cruise") { sim.speed = 46; sim.powerW = 1350; sim.soc = 78; sim.bleConnected = true; sim.navActive = false; }
+        if (p === "boost") { sim.speed = 86; sim.powerW = 5400; sim.soc = 64; sim.bleConnected = true; sim.navActive = false; }
+        if (p === "regen") { sim.speed = 34; sim.powerW = -950; sim.soc = 71; sim.bleConnected = true; sim.navActive = false; }
+        if (p === "lowbat") { sim.speed = 24; sim.powerW = 680; sim.soc = 12; sim.bleConnected = true; sim.navActive = false; }
+        if (p === "gps") { sim.speed = 52; sim.powerW = 0; sim.soc = 80; sim.bleConnected = false; sim.navActive = false; }
+        if (p === "nav") { sim.speed = 42; sim.powerW = 1400; sim.soc = 82; sim.bleConnected = true; sim.navActive = true; sim.redLightSec = 18; sim.greenLight = false; }
+        if (p === "nav_green") { sim.speed = 48; sim.powerW = 1650; sim.soc = 82; sim.bleConnected = true; sim.navActive = true; sim.redLightSec = 0; sim.greenLight = true; }
+        document.getElementById("slSpeed").value = sim.speed; document.getElementById("valSpeed").textContent = sim.speed;
+        document.getElementById("slPower").value = sim.powerW; document.getElementById("valPower").textContent = sim.powerW;
+        document.getElementById("slSoc").value = sim.soc; document.getElementById("valSoc").textContent = sim.soc;
+        document.getElementById("slRed").value = sim.redLightSec; document.getElementById("valRed").textContent = sim.redLightSec;
+        document.getElementById("chkNav").checked = sim.navActive;
+        document.getElementById("chkBle").checked = sim.bleConnected;
+      };
+    });
+
+    pollMeta();
+    setInterval(pollMeta, 800);
+    requestAnimationFrame(frame);
+  })();
+  </script>
+</body>
+</html>
