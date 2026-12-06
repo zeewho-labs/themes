@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "name": "EasyConn 官方主题源",
+  "description": "EasyConnIPA 车机投屏仪表官方与社区主题订阅源",
+  "themes": [
+    {
+      "id": "com.easyconn.demo.pulse",
+      "name": "极光脉冲 Demo",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "shortTag": "脚本示例",
+      "description": "官方 JavaScriptCore 脚本主题示例：含阻尼速度弧表、电池/功率卡片、胎压监测、可调参数与高德内嵌小地图。",
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.easyconn.demo.pulse/preview.png",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.easyconn.demo.pulse.zip",
+      "sha256": "3e83682acf01e0cacf38c6b68d846fe4242c918fc3d036c467e0d4066b9d429c",
+      "sizeBytes": 540750
+    }
+  ]
+}

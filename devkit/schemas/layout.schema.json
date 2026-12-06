@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EasyConn Declarative Theme Layout (layout.json)",
+  "type": "object",
+  "required": ["baseThemeID", "items"],
+  "properties": {
+    "baseThemeID": {
+      "type": "string",
+      "description": "standalone | classic | nb:<ninebotThemeId>"
+    },
+    "media": {
+      "type": "object",
+      "properties": {
+        "kind": { "type": "string", "enum": ["none", "image", "animated_image", "video"] },
+        "file": { "type": ["string", "null"] },
+        "scaleMode": { "type": "string", "enum": ["fill", "fit"] },
+        "scrimOpacity": { "type": "number", "minimum": 0, "maximum": 0.85 },
+        "blurRadius": { "type": "number", "minimum": 0, "maximum": 12 },
+        "playbackSpeed": { "type": "number", "minimum": 0.25, "maximum": 2.5 }
+      }
+    },
+    "items": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "required": ["id", "field", "posX", "posY"],
+        "properties": {
+          "id": { "type": "string" },
+          "field": { "type": "string" },
+          "customTitle": { "type": "string" },
+          "customValue": { "type": "string" },
+          "posX": { "type": "number", "minimum": 0.02, "maximum": 0.98 },
+          "posY": { "type": "number", "minimum": 0.04, "maximum": 0.96 },
+          "fontSize": { "type": "number", "minimum": 10, "maximum": 56 },
+          "textColorHex": { "type": "string" },
+          "labelColorHex": { "type": "string" },
+          "backgroundColorHex": { "type": "string" },
+          "backgroundOpacity": { "type": "number", "minimum": 0, "maximum": 1 },
+          "showLabel": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

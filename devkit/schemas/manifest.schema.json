@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EasyConn Theme Manifest (v1)",
+  "type": "object",
+  "required": ["schemaVersion", "id", "name", "version"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+      "description": "主题唯一标识符（小写字母、数字及 . _ -）"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32
+    },
+    "shortTag": {
+      "type": "string",
+      "maxLength": 12
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24
+    },
+    "minApiVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1
+    },
+    "author": {
+      "type": "string",
+      "maxLength": 48
+    },
+    "authorUrl": {
+      "type": "string",
+      "format": "uri"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "preview": {
+      "type": "string",
+      "description": "包内预览图相对路径，如 preview.png"
+    },
+    "appearance": {
+      "type": "string",
+      "enum": ["dark", "light"]
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["racing", "mechanical", "scifi", "minimal", "pixel", "navigation"]
+      }
+    },
+    "layoutMode": {
+      "type": "string",
+      "enum": ["fixed", "responsive"]
+    },
+    "referenceSize": {
+      "type": "object",
+      "required": ["width", "height"],
+      "properties": {
+        "width": { "type": "number", "minimum": 160, "maximum": 3840 },
+        "height": { "type": "number", "minimum": 120, "maximum": 2160 }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "supportsNavigation": { "type": "boolean" },
+        "usesMapBackdrop": { "type": "boolean" },
+        "continuousDynamic": { "type": "boolean" },
+        "preferredFps": { "type": "integer", "minimum": 2, "maximum": 20 }
+      }
+    },
+    "fonts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["family", "file"],
+        "properties": {
+          "family": { "type": "string", "minLength": 1 },
+          "file": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "settings": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": ["key", "type", "label", "default"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,32}$" },
+          "type": { "type": "string", "enum": ["color", "bool", "number", "text", "select"] },
+          "label": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "default": { "type": ["string", "boolean", "number"] },
+          "min": { "type": "number" },
+          "max": { "type": "number" },
+          "step": { "type": "number" },
+          "options": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,493 @@
+#!/usr/bin/env python3
+"""EasyConn 外部主题开发辅助套件 CLI（零第三方依赖）。
+
+用法:
+  python3 tools/theme_devkit/theme_cli.py init <dir> --template script|declarative
+  python3 tools/theme_devkit/theme_cli.py check <dir>
+  python3 tools/theme_devkit/theme_cli.py pack <dir> -o <out.zip> [--index <index.json>] [--download-url <url>]
+  python3 tools/theme_devkit/theme_cli.py dev <dir> [--port 8765]
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import http.server
+import io
+import json
+import mimetypes
+import os
+import pathlib
+import re
+import shutil
+import socket
+import socketserver
+import sys
+import urllib.parse
+import zipfile
+from typing import Any
+
+DEVKIT_DIR = pathlib.Path(__file__).resolve().parent
+TEMPLATES_DIR = DEVKIT_DIR / "templates"
+STUDIO_HTML = DEVKIT_DIR / "studio.html"
+
+SCHEMA_VERSION = 1
+API_VERSION = 1
+MAX_ARCHIVE_BYTES = 50 * 1024 * 1024
+MAX_TOTAL_UNCOMPRESSED = 100 * 1024 * 1024
+MAX_SINGLE_FILE = 40 * 1024 * 1024
+MAX_ENTRY_COUNT = 200
+
+ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{2,63}$")
+VALID_TAGS = {"racing", "mechanical", "scifi", "minimal", "pixel", "navigation"}
+VALID_SETTING_TYPES = {"color", "bool", "number", "text", "select"}
+FORBIDDEN_JS_PATTERNS = [
+    (re.compile(r"\bfetch\s*\("), "禁止调用网络 API fetch()"),
+    (re.compile(r"\bXMLHttpRequest\b"), "禁止使用 XMLHttpRequest"),
+    (re.compile(r"\bWebSocket\b"), "禁止使用 WebSocket"),
+    (re.compile(r"\bsetTimeout\s*\("), "禁止使用 setTimeout()，请用 data.time.dt 驱动动画"),
+    (re.compile(r"\bsetInterval\s*\("), "禁止使用 setInterval()，请用 data.time.dt 驱动动画"),
+    (re.compile(r"\bdocument\s*\."), "JavaScriptCore 沙箱无 DOM，禁止访问 document"),
+    (re.compile(r"\bwindow\s*\."), "JavaScriptCore 沙箱无 window 对象"),
+]
+
+ALREADY_COMPRESSED_EXTS = {
+    ".png", ".jpg", ".jpeg", ".webp", ".gif", ".heic", ".mp4", ".mov", ".m4v", ".zip"
+}
+
+
+def is_ignored_relpath(rel_parts: tuple[str, ...]) -> bool:
+    if "__MACOSX" in rel_parts:
+        return True
+    for part in rel_parts:
+        if part == ".DS_Store" or part.startswith("._") or part.startswith(".git"):
+            return True
+    return False
+
+
+def resolve_safe_rel(base_dir: pathlib.Path, rel_str: str) -> pathlib.Path | None:
+    s = rel_str.strip()
+    if not s or s.startswith("/") or "\\" in s or "\0" in s:
+        return None
+    parts = [p for p in s.split("/") if p]
+    if not parts or any(p in (".", "..") for p in parts):
+        return None
+    base_real = base_dir.resolve()
+    cand = (base_real / pathlib.Path(*parts)).resolve()
+    try:
+        cand.relative_to(base_real)
+    except ValueError:
+        return None
+    return cand
+
+
+def collect_theme_files(theme_dir: pathlib.Path) -> list[tuple[str, pathlib.Path]]:
+    base = theme_dir.resolve()
+    items: list[tuple[str, pathlib.Path]] = []
+    for root, dirs, files in os.walk(base):
+        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d != "__MACOSX")
+        for fname in sorted(files):
+            full = pathlib.Path(root) / fname
+            if full.is_symlink():
+                continue
+            rel = full.relative_to(base)
+            if is_ignored_relpath(rel.parts):
+                continue
+            items.append((rel.as_posix(), full))
+    return items
+
+
+def check_theme_dir(theme_dir: pathlib.Path) -> tuple[list[str], list[str], dict[str, Any]]:
+    """返回 (errors, warnings, summary)。"""
+    errors: list[str] = []
+    warnings: list[str] = []
+    summary: dict[str, Any] = {}
+
+    if not theme_dir.is_dir():
+        return [f"目录不存在: {theme_dir}"], warnings, summary
+
+    manifest_path = theme_dir / "manifest.json"
+    if not manifest_path.is_file():
+        return ["根目录缺少 manifest.json"], warnings, summary
+
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return [f"manifest.json JSON 解析失败: {exc}"], warnings, summary
+
+    if not isinstance(manifest, dict):
+        return ["manifest.json 根节点必须为对象"], warnings, summary
+
+    if "engine" in manifest or "entry" in manifest:
+        warnings.append("manifest.json 无需填写 engine / entry 字段，App 会按 theme.js / layout.json 自动识别")
+
+    if manifest.get("schemaVersion") != SCHEMA_VERSION:
+        errors.append(f"schemaVersion 必须为 {SCHEMA_VERSION}")
+
+    min_api = manifest.get("minApiVersion", 1)
+    if not isinstance(min_api, int) or min_api < 1 or min_api > API_VERSION:
+        errors.append(f"minApiVersion 无效（当前支持 1..{API_VERSION}）")
+
+    theme_id = manifest.get("id")
+    if not isinstance(theme_id, str) or not ID_PATTERN.match(theme_id) or ".." in theme_id:
+        errors.append(f"id 不合法（需匹配 ^[a-z0-9][a-z0-9._-]{{2,63}}$）: {theme_id!r}")
+
+    name = manifest.get("name")
+    if not isinstance(name, str) or not (1 <= len(name.strip()) <= 32):
+        errors.append("name 必须为 1..32 字符的非空字符串")
+
+    version = manifest.get("version")
+    if not isinstance(version, str) or not version.strip():
+        errors.append("version 必须为非空字符串")
+
+    tags = manifest.get("tags", [])
+    if not isinstance(tags, list) or any(t not in VALID_TAGS for t in tags):
+        errors.append(f"tags 仅允许 {sorted(VALID_TAGS)}")
+
+    layout_mode = manifest.get("layoutMode", "fixed")
+    if layout_mode not in ("fixed", "responsive"):
+        errors.append(f"layoutMode 必须为 fixed 或 responsive: {layout_mode!r}")
+
+    preview = manifest.get("preview")
+    if preview:
+        p = resolve_safe_rel(theme_dir, str(preview))
+        if p is None or not p.is_file():
+            errors.append(f"preview 引用的文件不存在或不安全: {preview}")
+
+    for font in manifest.get("fonts", []) or []:
+        if not isinstance(font, dict) or not font.get("family") or not font.get("file"):
+            errors.append(f"fonts 条目格式无效: {font}")
+            continue
+        fp = resolve_safe_rel(theme_dir, str(font["file"]))
+        if fp is None or not fp.is_file():
+            errors.append(f"字体文件不存在或不安全: {font['file']}")
+
+    settings = manifest.get("settings", []) or []
+    if len(settings) > 12:
+        errors.append("settings 最多允许 12 项")
+    for spec in settings:
+        if not isinstance(spec, dict):
+            errors.append("settings 元素必须为对象")
+            continue
+        if spec.get("type") not in VALID_SETTING_TYPES:
+            errors.append(f"settings[{spec.get('key')}] type 无效: {spec.get('type')}")
+        if not spec.get("key") or not spec.get("label") or "default" not in spec:
+            errors.append(f"settings 项缺少 key/label/default: {spec}")
+
+    # 自动识别入口
+    script_path = theme_dir / "theme.js"
+    layout_path = theme_dir / "layout.json"
+    has_script = script_path.is_file()
+    has_layout = layout_path.is_file()
+    if not has_script and not has_layout:
+        errors.append("根目录必须至少包含 theme.js 或 layout.json 之一")
+
+    if has_script:
+        src = script_path.read_text(encoding="utf-8")
+        if "EasyConnTheme.register" not in src:
+            errors.append("theme.js 未调用 EasyConnTheme.register(...)")
+        if "onRender" not in src:
+            errors.append("theme.js 未实现 onRender(ctx, data, state)")
+        for pat, msg in FORBIDDEN_JS_PATTERNS:
+            if pat.search(src):
+                errors.append(f"theme.js 沙箱检查失败: {msg}")
+
+    if has_layout:
+        try:
+            layout = json.loads(layout_path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            errors.append(f"layout.json JSON 解析失败: {exc}")
+        else:
+            media = layout.get("media") if isinstance(layout, dict) else None
+            if isinstance(media, dict):
+                mfile = media.get("file")
+                mkind = media.get("kind", "none")
+                if mkind != "none" and mfile:
+                    mp = resolve_safe_rel(theme_dir, str(mfile))
+                    if mp is None or not mp.is_file():
+                        errors.append(f"layout.json 引用的媒体文件不存在: {mfile}")
+
+    files = collect_theme_files(theme_dir)
+    if len(files) > MAX_ENTRY_COUNT:
+        errors.append(f"文件总数 ({len(files)}) 超过上限 {MAX_ENTRY_COUNT}")
+    total_bytes = 0
+    for rel, full in files:
+        size = full.stat().st_size
+        if size > MAX_SINGLE_FILE:
+            errors.append(f"单文件 {rel} 体积超过 {MAX_SINGLE_FILE // (1024*1024)} MB 上限")
+        total_bytes += size
+    if total_bytes > MAX_TOTAL_UNCOMPRESSED:
+        errors.append(f"主题包总大小超过 {MAX_TOTAL_UNCOMPRESSED // (1024*1024)} MB 上限")
+
+    summary = {
+        "id": theme_id,
+        "name": name,
+        "version": version,
+        "renderKind": "script" if has_script else "declarative",
+        "hasScript": has_script,
+        "hasLayout": has_layout,
+        "fileCount": len(files),
+        "totalBytes": total_bytes,
+    }
+    return errors, warnings, summary
+
+
+def build_zip_bytes(theme_dir: pathlib.Path) -> bytes:
+    buf = io.BytesIO()
+    files = collect_theme_files(theme_dir)
+    with zipfile.ZipFile(buf, "w") as zf:
+        for rel, full in files:
+            ext = full.suffix.lower()
+            comp = zipfile.ZIP_STORED if ext in ALREADY_COMPRESSED_EXTS else zipfile.ZIP_DEFLATED
+            zf.writestr(
+                zipfile.ZipInfo(rel),
+                full.read_bytes(),
+                compress_type=comp,
+            )
+    return buf.getvalue()
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    target = pathlib.Path(args.dir).resolve()
+    template_name = "script-starter" if args.template == "script" else "declarative-starter"
+    src_dir = TEMPLATES_DIR / template_name
+    if not src_dir.is_dir():
+        print(f"[ERROR] 模板目录缺失: {src_dir}", file=sys.stderr)
+        return 1
+    if target.exists() and any(target.iterdir()):
+        print(f"[ERROR] 目标目录非空: {target}", file=sys.stderr)
+        return 1
+    shutil.copytree(src_dir, target, dirs_exist_ok=True)
+
+    # 覆盖 id / name（如用户指定）
+    manifest_path = target / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if args.id:
+        manifest["id"] = args.id.strip().lower()
+    if args.name:
+        manifest["name"] = args.name.strip()
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    # 拷贝类型声明方便独立目录开发补全
+    if args.template == "script":
+        dts_src = DEVKIT_DIR / "types" / "easyconn-theme.d.ts"
+        if dts_src.is_file():
+            shutil.copy2(dts_src, target / "easyconn-theme.d.ts")
+            js_path = target / "theme.js"
+            js_text = js_path.read_text(encoding="utf-8")
+            js_text = js_text.replace("../../types/easyconn-theme.d.ts", "./easyconn-theme.d.ts")
+            js_path.write_text(js_text, encoding="utf-8")
+
+    print(f"[OK] 已创建 {args.template} 主题模板: {target}")
+    print(f"下一步运行预览: python3 tools/theme_devkit/theme_cli.py dev {target}")
+    return 0
+
+
+def cmd_check(args: argparse.Namespace) -> int:
+    theme_dir = pathlib.Path(args.dir).resolve()
+    errors, warnings, summary = check_theme_dir(theme_dir)
+    for w in warnings:
+        print(f"[WARN] {w}")
+    if errors:
+        for e in errors:
+            print(f"[FAIL] {e}", file=sys.stderr)
+        return 1
+    print(
+        f"[PASS] {summary['name']} ({summary['id']} v{summary['version']}) "
+        f"kind={summary['renderKind']} files={summary['fileCount']} bytes={summary['totalBytes']}"
+    )
+    return 0
+
+
+def cmd_pack(args: argparse.Namespace) -> int:
+    theme_dir = pathlib.Path(args.dir).resolve()
+    errors, warnings, summary = check_theme_dir(theme_dir)
+    for w in warnings:
+        print(f"[WARN] {w}")
+    if errors:
+        for e in errors:
+            print(f"[FAIL] {e}", file=sys.stderr)
+        return 1
+
+    zip_bytes = build_zip_bytes(theme_dir)
+    if len(zip_bytes) > MAX_ARCHIVE_BYTES:
+        print(f"[FAIL] 压缩包大小超过 {MAX_ARCHIVE_BYTES // (1024*1024)} MB 上限", file=sys.stderr)
+        return 1
+
+    out_path = pathlib.Path(args.output).resolve()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_bytes(zip_bytes)
+    sha = hashlib.sha256(zip_bytes).hexdigest()
+    print(f"[OK] 已生成主题包: {out_path} ({len(zip_bytes)} bytes, sha256={sha[:16]}...)")
+
+    if args.index:
+        index_path = pathlib.Path(args.index).resolve()
+        index_path.parent.mkdir(parents=True, exist_ok=True)
+        index_obj = {
+            "id": summary["id"],
+            "name": summary["name"],
+            "version": summary["version"],
+            "downloadUrl": args.download_url or out_path.name,
+            "sha256": sha,
+            "size": len(zip_bytes),
+        }
+        index_path.write_text(json.dumps(index_obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"[OK] 已生成索引清单: {index_path}")
+    return 0
+
+
+def detect_lan_ip() -> str:
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("8.8.8.8", 80))
+            return s.getsockname()[0]
+    except Exception:
+        return "127.0.0.1"
+
+
+def compute_dir_mtime_token(theme_dir: pathlib.Path) -> str:
+    latest = 0.0
+    count = 0
+    for _, full in collect_theme_files(theme_dir):
+        count += 1
+        st = full.stat()
+        if st.st_mtime > latest:
+            latest = st.st_mtime
+    return f"{count}:{latest:.3f}"
+
+
+def cmd_dev(args: argparse.Namespace) -> int:
+    theme_dir = pathlib.Path(args.dir).resolve()
+    if not theme_dir.is_dir():
+        print(f"[ERROR] 目录不存在: {theme_dir}", file=sys.stderr)
+        return 1
+    lan_ip = detect_lan_ip()
+    port = args.port
+
+    class ReusableTCPServer(socketserver.ThreadingTCPServer):
+        allow_reuse_address = True
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, format: str, *msg_args: Any) -> None:
+            return
+
+        def send_bytes(self, code: int, content_type: str, payload: bytes) -> None:
+            self.send_response(code)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(payload)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def do_GET(self) -> None:
+            parsed = urllib.parse.urlsplit(self.path)
+            path = parsed.path
+
+            if path in ("/", "/index.html"):
+                self.send_bytes(200, "text/html; charset=utf-8", STUDIO_HTML.read_bytes())
+                return
+
+            if path == "/api/meta":
+                errors, warnings, summary = check_theme_dir(theme_dir)
+                zip_url = f"http://{lan_ip}:{port}/theme.zip"
+                deep_link = "easyconnipa://theme/import?url=" + urllib.parse.quote(zip_url, safe="")
+                manifest = {}
+                mpath = theme_dir / "manifest.json"
+                if mpath.is_file():
+                    try:
+                        manifest = json.loads(mpath.read_text(encoding="utf-8"))
+                    except Exception:
+                        manifest = {}
+                resp = {
+                    "token": compute_dir_mtime_token(theme_dir),
+                    "errors": errors,
+                    "warnings": warnings,
+                    "summary": summary,
+                    "manifest": manifest,
+                    "zipUrl": zip_url,
+                    "deepLink": deep_link,
+                }
+                self.send_bytes(200, "application/json; charset=utf-8", json.dumps(resp, ensure_ascii=False).encode("utf-8"))
+                return
+
+            if path == "/theme.zip":
+                errors, _, _ = check_theme_dir(theme_dir)
+                if errors:
+                    self.send_bytes(400, "text/plain; charset=utf-8", "\n".join(errors).encode("utf-8"))
+                    return
+                data = build_zip_bytes(theme_dir)
+                self.send_bytes(200, "application/zip", data)
+                return
+
+            if path.startswith("/theme/"):
+                rel = urllib.parse.unquote(path[len("/theme/"):])
+                target = resolve_safe_rel(theme_dir, rel)
+                if target is None or not target.is_file():
+                    self.send_bytes(404, "text/plain; charset=utf-8", b"Not Found")
+                    return
+                mime, _ = mimetypes.guess_type(target.name)
+                if target.suffix.lower() == ".js":
+                    mime = "application/javascript; charset=utf-8"
+                elif target.suffix.lower() == ".json":
+                    mime = "application/json; charset=utf-8"
+                self.send_bytes(200, mime or "application/octet-stream", target.read_bytes())
+                return
+
+            self.send_bytes(404, "text/plain; charset=utf-8", b"Not Found")
+
+    zip_url = f"http://{lan_ip}:{port}/theme.zip"
+    deep_link = "easyconnipa://theme/import?url=" + urllib.parse.quote(zip_url, safe="")
+    print("== EasyConn Theme Studio Dev Server ==")
+    print(f"主题目录:   {theme_dir}")
+    print(f"浏览器预览: http://127.0.0.1:{port}/")
+    print(f"局域网 ZIP: {zip_url}")
+    print(f"真机导入链: {deep_link}")
+    print("按 Ctrl+C 停止服务。")
+
+    with ReusableTCPServer(("0.0.0.0", port), Handler) as httpd:
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            print("\n已停止预览服务。")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(description="EasyConn 外部主题开发辅助套件 CLI")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    p_init = sub.add_parser("init", help="创建主题模板目录")
+    p_init.add_argument("dir", help="目标目录")
+    p_init.add_argument("--template", choices=["script", "declarative"], default="script")
+    p_init.add_argument("--id", help="自定义 manifest.id")
+    p_init.add_argument("--name", help="自定义 manifest.name")
+    p_init.set_defaults(func=cmd_init)
+
+    p_check = sub.add_parser("check", help="校验主题包目录结构、manifest 与脚本规范")
+    p_check.add_argument("dir", help="主题目录")
+    p_check.set_defaults(func=cmd_check)
+
+    p_pack = sub.add_parser("pack", help="打包干净的标准 .zip 主题包")
+    p_pack.add_argument("dir", help="主题目录")
+    p_pack.add_argument("-o", "--output", required=True, help="输出 .zip 路径")
+    p_pack.add_argument("--index", help="可选：同时输出带 sha256 的索引 .json 路径")
+    p_pack.add_argument("--download-url", help="写入索引 .json 的 downloadUrl")
+    p_pack.set_defaults(func=cmd_pack)
+
+    p_dev = sub.add_parser("dev", help="启动浏览器实时预览工作台与局域网真机导入服务")
+    p_dev.add_argument("dir", help="主题目录")
+    p_dev.add_argument("--port", type=int, default=8765)
+    p_dev.set_defaults(func=cmd_dev)
+
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "com.easyconn.demo.pulse",
+  "name": "极光脉冲 Demo",
+  "shortTag": "脚本示例",
+  "version": "1.0.0",
+  "minApiVersion": 1,
+  "author": "zeewho-labs",
+  "authorUrl": "https://github.com/zeewho-labs/themes",
+  "description": "官方 JavaScriptCore 脚本主题示例：含阻尼速度弧表、电池/功率卡片、胎压监测、可调参数与高德内嵌小地图。",
+  "preview": "preview.png",
+  "appearance": "dark",
+  "tags": ["scifi", "racing", "navigation"],
+  "layoutMode": "fixed",
+  "referenceSize": { "width": 1024, "height": 480 },
+  "capabilities": {
+    "supportsNavigation": true,
+    "usesMapBackdrop": true,
+    "continuousDynamic": true,
+    "preferredFps": 15
+  },
+  "settings": [
+    { "key": "accentColor", "type": "color", "label": "主题主色", "default": "#34C759" },
+    { "key": "showTire", "type": "bool", "label": "显示胎压", "default": true },
+    { "key": "signature", "type": "text", "label": "顶部标语", "default": "ZEEHO PULSE" }
+  ]
+}
