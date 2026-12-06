@@ -1,0 +1,32 @@
+name: Validate Theme PR
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Reject manual edits to generated artifacts
+        run: |
+          CHANGED=$(git diff --name-only origin/${{ github.base_ref }}...HEAD)
+          echo "Changed files:"
+          echo "$CHANGED"
+          if echo "$CHANGED" | grep -Eq '^(dist/|feed\.json$)'; then
+            echo "::error::PR 无需手动修改 dist/ 或 feed.json，合并到 main 后 GitHub Actions 会自动打包并更新订阅源。请撤销对 dist/ 与 feed.json 的改动。"
+            exit 1
+          fi
+
+      - name: Validate all themes
+        run: python3 devkit/build_feed.py --check-only
