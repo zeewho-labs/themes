@@ -153,3 +153,31 @@ python3 devkit/theme_cli.py pack ./themes/com.yourname.mytheme -o ./dist/com.you
   ]
 }
 ```
+
+## 八、外部人员贡献主题指南（PR 合并即自动上架）
+
+欢迎任何开发者或车友向本仓库投稿主题。整个流程已通过 GitHub Actions 自动化，**你只需要提交主题源码，不需要手动打包 ZIP 或修改 `feed.json`**：
+
+1. **Fork 本仓库并克隆到本地**。
+2. **创建独立主题目录**：在 `themes/` 下新建目录，**目录名必须与 `manifest.json` 里的 `id` 完全一致**（建议使用反向域名风格，如 `themes/com.yourname.cyber-dial/`，避免与其他作者撞名）。
+   ```sh
+   python3 devkit/theme_cli.py init ./themes/com.yourname.cyber-dial --template script \
+     --id com.yourname.cyber-dial --name "赛博表盘"
+   ```
+3. **本地预览与校验**：
+   - 运行 `python3 devkit/theme_cli.py dev ./themes/com.yourname.cyber-dial` 在浏览器工作台实时调试，建议导出清晰的 `preview.png` 放在主题根目录并在 `manifest.json` 中声明 `"preview": "preview.png"`。
+   - 运行全量校验确保通过：
+     ```sh
+     python3 devkit/build_feed.py --check-only
+     ```
+4. **提交 Pull Request 到 `main`**：
+   - 只提交 `themes/<your-theme-id>/` 目录下的源码与资源，**不要修改 `dist/` 或 `feed.json`**（PR 校验会自动拦截对自动生成产物的手动改动，防止多人 PR 冲突）。
+   - GitHub Actions（`Validate Theme PR`）会自动校验主题清单、目录名匹配、脚本沙箱规则与体积上限。
+5. **合并即自动发布**：
+   - 维护者合并 PR 到 `main` 后，GitHub Actions（`Build Theme Packages & Feed`）会自动打包 `dist/<id>.zip`、计算精确 `sha256` 和 `sizeBytes`，并自动更新 `feed.json`。
+   - 所有 App 用户在「导入主题 → 主题订阅源」刷新官方源即可立刻看到并下载你的主题。
+
+### 审核与更新约定
+
+- **更新已有主题**：直接修改 `themes/<id>/` 下的文件并递增 `manifest.json` 中的 `version`（例如 `1.0.0` → `1.0.1`），提交 PR 合并后 App 会自动提示用户「更新」。
+- **素材与版权**：请确保图片、字体和音视频素材具备可公开分发许可或已注明非商业同人声明；禁止硬编码任何个人令牌、密钥或隐私数据。

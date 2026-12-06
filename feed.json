@@ -8,12 +8,12 @@
       "name": "极光脉冲 Demo",
       "version": "1.0.0",
       "author": "zeewho-labs",
-      "shortTag": "脚本示例",
       "description": "官方 JavaScriptCore 脚本主题示例：含阻尼速度弧表、电池/功率卡片、胎压监测、可调参数与高德内嵌小地图。",
-      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.easyconn.demo.pulse/preview.png",
       "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.easyconn.demo.pulse.zip",
-      "sha256": "3e83682acf01e0cacf38c6b68d846fe4242c918fc3d036c467e0d4066b9d429c",
-      "sizeBytes": 540750
+      "sha256": "2e5e177b0d65700cead9e9ace14d2b90b33c729dd033e656b2cce13eac084f38",
+      "sizeBytes": 540750,
+      "shortTag": "脚本示例",
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.easyconn.demo.pulse/preview.png"
     }
   ]
 }
