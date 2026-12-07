@@ -3,15 +3,15 @@
   "id": "com.zeewho.style.editorial",
   "name": "时尚杂志封面",
   "shortTag": "时尚杂志",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minApiVersion": 1,
   "author": "zeewho-labs",
   "authorUrl": "https://github.com/zeewho-labs/themes",
-  "description": "纯正时尚杂志封面拼贴仪表：居中大片对称双翼排版、克莱因蓝与墨黑叠色大字时速、明黄档位条、条形码刊头与高德导航索引分屏。",
+  "description": "全画幅自适应时尚杂志封面拼贴仪表：居中大片对称双翼排版、克莱因蓝与墨黑叠色大字时速、明黄档位条、条形码刊头、高德导航分屏及屏幕分辨率比例显示。",
   "preview": "preview.png",
   "appearance": "light",
   "tags": ["minimal", "navigation"],
-  "layoutMode": "fixed",
+  "layoutMode": "responsive",
   "referenceSize": { "width": 1024, "height": 480 },
   "capabilities": {
     "supportsNavigation": true,
@@ -23,6 +23,7 @@
     { "key": "accentColor", "type": "color", "label": "杂志强调蓝", "default": "#0B4FE0" },
     { "key": "highlightColor", "type": "color", "label": "明黄标签色", "default": "#F4E832" },
     { "key": "masthead", "type": "text", "label": "刊名标题", "default": "VOGUE" },
-    { "key": "showTire", "type": "bool", "label": "显示胎压", "default": true }
+    { "key": "showTire", "type": "bool", "label": "显示胎压", "default": true },
+    { "key": "showScreenInfo", "type": "bool", "label": "显示屏幕信息", "default": false }
   ]
 }

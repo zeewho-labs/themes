@@ -104,6 +104,7 @@ python3 devkit/theme_cli.py pack ./themes/com.yourname.mytheme -o ./dist/com.you
 | `data.gps` | `hasFix`, `accuracyM`, `headingDeg`, `altitudeM` |
 | `data.nav` | `active`, `simpleMode`, `status`, `maneuver`, `turnDistanceM`, `remainDistanceM`, `remainTimeSec`, `roadName`, `nextRoadName`, `instruction`, `destination`, `redLightSec`, `greenLight`, `trafficLightDir`（非导航时为 `null`） |
 | `data.device` | `phoneBatteryPct`, `phoneCharging`, `bleConnected`, `vehicleName` |
+| `data.screen` | `width`, `height`, `pixelWidth`, `pixelHeight`, `aspectRatio`, `aspectText`, `screenId`, `isPreview`, `showInfo`, `overlayHandledByHost` |
 | `data.settings` | 用户在 App 中调节的 `manifest.settings` 键值对 |
 
 ### `ctx` 绘图接口与 `EasyConnUtils`
@@ -113,7 +114,7 @@ python3 devkit/theme_cli.py pack ./themes/com.yourname.mytheme -o ./dist/com.you
 - 矢量路径：`beginPath`、`moveTo`、`lineTo`、`quadTo`、`pathArc`、`pathRect`、`closePath`、`fillPath`、`strokePath`、`clipPath`
 - 文字与测量：`drawText`、`drawGradientText`、`measureText`
 - 媒体与原生直通：`drawImage`、`drawMedia`（图/GIF/WebP/APNG/MP4 循环视频）、`drawNavViewport`（原生高德小地图+红绿灯倒计时）、`drawBaseTheme`（叠在内置仪表上二次创作）
-- `EasyConnUtils`：`clamp`、`lerp`、`smoothstep`、`damp`、`formatDistance`、`formatDuration`、`formatPower`
+- `EasyConnUtils`：`clamp`、`lerp`、`smoothstep`、`damp`、`formatDistance`、`formatDuration`、`formatPower`、`formatAspectRatio`
 
 完整 TypeScript 定义见 [devkit/types/easyconn-theme.d.ts](devkit/types/easyconn-theme.d.ts)。
 
@@ -176,6 +177,19 @@ python3 devkit/theme_cli.py pack ./themes/com.yourname.mytheme -o ./dist/com.you
 5. **合并即自动发布**：
    - 维护者合并 PR 到 `main` 后，GitHub Actions（`Build Theme Packages & Feed`）会自动打包 `dist/<id>.zip`、计算精确 `sha256` 和 `sizeBytes`，并自动更新 `feed.json`。
    - 所有 App 用户在「导入主题 → 主题订阅源」刷新官方源即可立刻看到并下载你的主题。
+
+### 骑行观感与可读性设计规范
+
+所有面向实际骑行的主题均应以**可读性、字段重要性分级与骑行观感**为第一原则，基于传统仪表布局发散，避免一味追求大幅画面挤压数据：
+
+- **可读性与防眩光优先**：优先使用高对比度暗色或防眩光座舱底色，确保强光不发虚、夜骑不刺眼；变动数字建议开启 `monoDigits: true` 避免跳动。
+- **基于传统仪表架构发散**：以中央主速度区 + 左右对称翼舱 + 顶部状态眉栏 + 底部车况通栏为骨架，通过表圈、指针、切角边框、配色与克制的联名徽章表达风格，装饰与角色绝不遮挡刻度与读数。
+- **字段优先级分层**：
+  - **T0 核心（视觉中心）**：实时车速与速度刻度弧、档位/模式、巡航与故障告警。
+  - **T1 主翼（大字号直读）**：剩余电量 SOC + 预计续航 + 电压、实时功率（明确区分输出与回充）+ 峰值、本次里程、前后双轮胎压（低/高压高亮预警）。
+  - **T2 顶眉**：居中大时钟、BLE/GPS 测速源状态、手机电量。
+  - **T3 底栏**：总里程 ODO、电机/电池温度、电芯压差、实时航向。
+- **导航态无损适配**：开启导航时主表平滑左移让出高德地图视口，被替换的胎压或本次里程等关键信息自动兜底至底栏或左翼。
 
 ### 审核与更新约定
 

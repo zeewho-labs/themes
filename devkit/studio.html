@@ -168,9 +168,12 @@
       </div>
       <div class="toolbar">
         <select id="screenSelect">
-          <option value="1024x480">极核 6.2" (1024x480)</option>
-          <option value="1600x770">极核 AE3 (1600x770)</option>
-          <option value="848x480">九号 5" (848x480)</option>
+          <option value="1024x480">极核 6.2" (1024x480 · 32:15)</option>
+          <option value="1600x770">极核 AE3 (1600x770 · 2.08:1)</option>
+          <option value="848x480">九号 5" (848x480 · ≈16:9)</option>
+          <option value="1280x720">高清 16:9 (1280x720 · 16:9)</option>
+          <option value="800x480">宽屏 5:3 (800x480 · 5:3)</option>
+          <option value="1920x720">超宽屏 (1920x720 · 8:3)</option>
         </select>
         <button id="toggleSimBtn" class="primary">自动骑行模拟: 开</button>
         <button id="resetStateBtn">重置 State</button>
@@ -289,6 +292,23 @@
         if (w === null || w === undefined || !isFinite(w)) return "-- kW";
         const kw = w / 1000;
         return (kw >= 0 ? "" : "-") + Math.abs(kw).toFixed(1) + " kW";
+      },
+      formatAspectRatio(width, height) {
+        const w = Math.round(Number(width) || 0);
+        const h = Math.round(Number(height) || 0);
+        if (w <= 0 || h <= 0) return "--";
+        let a = w, b = h;
+        while (b !== 0) { const t = a % b; a = b; b = t; }
+        const rw = w / Math.max(1, a);
+        const rh = h / Math.max(1, a);
+        const ratio = w / h;
+        const dec = ratio.toFixed(2) + ":1";
+        if (rw <= 32 && rh <= 20) return `${rw}:${rh} (${dec})`;
+        const stds = [[16/9, "16:9"], [16/10, "16:10"], [21/9, "21:9"], [4/3, "4:3"], [3/2, "3:2"], [2, "2:1"], [5/3, "5:3"]];
+        for (const [val, label] of stds) {
+          if (Math.abs(ratio - val) / val <= 0.015) return `≈${label} (${dec})`;
+        }
+        return `${dec} (${rw}:${rh})`;
       }
     });
 
@@ -583,12 +603,18 @@
       };
     }
 
-    function buildFrameData(dt, nowSec) {
+    function buildFrameData(dt, nowSec, logicalW, logicalH, pixelW, pixelH) {
       const d = new Date();
       const pad = n => String(n).padStart(2, "0");
       const weekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
       const speed = sim.speed;
       const ble = sim.bleConnected;
+      const lw = logicalW || canvasEl.width;
+      const lh = logicalH || canvasEl.height;
+      const pw = pixelW || canvasEl.width;
+      const ph = pixelH || canvasEl.height;
+      const aspectRatio = ph > 0 ? pw / ph : 0;
+      const aspectText = EasyConnUtils.formatAspectRatio(pw, ph);
       return {
         time: {
           nowSec,
@@ -671,6 +697,18 @@
           phoneCharging: false,
           bleConnected: ble,
           vehicleName: "ZEEHO AE5"
+        },
+        screen: {
+          width: lw,
+          height: lh,
+          pixelWidth: pw,
+          pixelHeight: ph,
+          aspectRatio,
+          aspectText,
+          screenId: document.getElementById("screenSelect").value,
+          isPreview: true,
+          showInfo: false,
+          overlayHandledByHost: false
         },
         settings: Object.assign({}, userSettings)
       };
@@ -855,7 +893,13 @@
       const t0 = performance.now();
       const pw = canvasEl.width;
       const ph = canvasEl.height;
-      const d = buildFrameData(dt, now / 1000);
+      const mPreview = (currentMeta && currentMeta.manifest) || {};
+      const isFixedPreview = (mPreview.layoutMode || "fixed") === "fixed";
+      const refWPreview = (mPreview.referenceSize && mPreview.referenceSize.width) || 1024;
+      const refHPreview = (mPreview.referenceSize && mPreview.referenceSize.height) || 480;
+      const lwPreview = isFixedPreview ? refWPreview : pw;
+      const lhPreview = isFixedPreview ? refHPreview : ph;
+      const d = buildFrameData(dt, now / 1000, lwPreview, lhPreview, pw, ph);
 
       g.save();
       g.fillStyle = "#000";
@@ -880,13 +924,15 @@
           g.scale(scale, scale);
         }
 
-        const key = `${lw}x${lh}`;
+        const key = `${lw}x${lh}@${pw}x${ph}`;
         if (lastLogicalKey !== key) {
           lastLogicalKey = key;
           if (typeof registeredTheme.onInit === "function") {
             try {
               registeredTheme.onInit({
                 apiVersion: 1, width: lw, height: lh, pixelWidth: pw, pixelHeight: ph,
+                aspectRatio: ph > 0 ? pw / ph : 0,
+                aspectText: EasyConnUtils.formatAspectRatio(pw, ph),
                 screenId: document.getElementById("screenSelect").value,
                 insets: { top: 0, bottom: 0, left: 0, right: 0 },
                 isPreview: true
