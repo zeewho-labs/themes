@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "com.easyconn.style.onepiece",
+  "name": "伟大航路手绘志",
+  "shortTag": "海贼王",
+  "version": "1.0.0",
+  "minApiVersion": 1,
+  "author": "zeewho-labs",
+  "authorUrl": "https://github.com/zeewho-labs/themes",
+  "description": "手绘 G 笔墨线与透明水彩漫画同人仪表：悬赏通缉令深墨高对比时速框、实时转向记录指针罗盘、航海日志与水彩原画高德导航分屏。",
+  "preview": "preview.png",
+  "appearance": "light",
+  "tags": ["mechanical", "minimal", "navigation"],
+  "layoutMode": "fixed",
+  "referenceSize": { "width": 1024, "height": 480 },
+  "capabilities": {
+    "supportsNavigation": true,
+    "usesMapBackdrop": true,
+    "continuousDynamic": true,
+    "preferredFps": 15
+  },
+  "settings": [
+    { "key": "crimsonColor", "type": "color", "label": "草帽丝带红", "default": "#C83228" },
+    { "key": "goldColor", "type": "color", "label": "赏金琥珀金", "default": "#D98A1C" },
+    { "key": "motto", "type": "text", "label": "航路标语", "default": "DEAD OR ALIVE · GRAND LINE" },
+    { "key": "showTire", "type": "bool", "label": "显示胎压", "default": true }
+  ]
+}
