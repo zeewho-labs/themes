@@ -2,7 +2,7 @@
 
 EasyConnTheme.register({
   onInit(env, state) {
-    state.env = env || { width: 1024, height: 480, pixelWidth: 1024, pixelHeight: 480 };
+    state.env = env || { width: 1024, height: 600, pixelWidth: 1024, pixelHeight: 600 };
     if (!state.inited) {
       state.smoothSpeed = 0;
       state.smoothPower = 0;
@@ -13,11 +13,11 @@ EasyConnTheme.register({
   },
 
   onRender(ctx, d, state) {
-    const scr = resolveScreen(d, state);
-    const W = scr.w;
-    const H = scr.h;
-    const sy = H / 480;
-    const u = Math.min(W / 1024, H / 480);
+    const m = getLayoutMetrics(d, state);
+    const W = m.w;
+    const H = m.h;
+    const sy = m.sy;
+    const u = m.u;
 
     const crimson = String(d.settings.crimsonColor || "#C83228");
     const gold = String(d.settings.goldColor || "#D98A1C");
@@ -58,7 +58,7 @@ EasyConnTheme.register({
     ctx.drawMedia("assets/bg.jpg", 0, 0, W, H, { scaleMode: "fill" });
 
     // 2. 左侧悬赏令（WANTED）自适应主海报框架
-    const px = Math.round(18 * u);
+    const px = Math.round((m.isUltraWide ? 24 : 18) * u);
     const py = Math.round(16 * sy);
     const ph = H - py * 2;
     const pw = Math.round(Math.min(344 * sy, W * 0.36));
@@ -228,7 +228,7 @@ EasyConnTheme.register({
     const bleTag = d.device && d.device.bleConnected ? "BLE" : "GPS";
     const phnTag = d.device && d.device.phoneBatteryPct != null ? `${d.device.phoneBatteryPct}%` : "--";
     ctx.drawText(`${d.time.dateText || "--"} · ${bleTag} ${phnTag}`, pillX + pillW - 12 * u, pillY + pillH / 2, {
-      size: 10.5 * u, font: "din", weight: "bold", align: "right", baseline: "middle", color: gold
+      size: 10.5 * u, font: "din", weight: "bold", align: "right", baseline: "middle", color: gold, monoDigits: true
     });
 
     // 6. 导航态：右侧展开深墨黄铜海图高德视口
@@ -253,50 +253,36 @@ EasyConnTheme.register({
       });
     }
 
-    drawScreenInfoBadge(ctx, scr, u);
+    if (typeof EasyConnLayout !== "undefined") {
+      EasyConnLayout.drawScreenInfo(ctx, m, {
+        bg: "rgba(28, 20, 14, 0.86)",
+        border: "rgba(217, 138, 28, 0.55)"
+      });
+    }
   }
 });
 
-function resolveScreen(d, state) {
+function getLayoutMetrics(d, state) {
+  if (typeof EasyConnLayout !== "undefined") {
+    return EasyConnLayout.metrics(d, state, { refW: 1024, refH: 480 });
+  }
   const s = (d && d.screen) || (state && state.env) || {};
   const w = Math.max(160, Number(s.width) || 1024);
   const h = Math.max(120, Number(s.height) || 480);
   const pw = Math.max(1, Math.round(Number(s.pixelWidth) || w));
   const ph = Math.max(1, Math.round(Number(s.pixelHeight) || h));
-  let aspectText = s.aspectText;
-  if (!aspectText) {
-    if (typeof EasyConnUtils.formatAspectRatio === "function") {
-      aspectText = EasyConnUtils.formatAspectRatio(pw, ph);
-    } else {
-      let a = pw, b = ph;
-      while (b !== 0) { const t = a % b; a = b; b = t; }
-      const rw = pw / Math.max(1, a), rh = ph / Math.max(1, a);
-      const r = pw / ph, dec = r.toFixed(2) + ":1";
-      aspectText = (rw <= 32 && rh <= 20) ? `${rw}:${rh} (${dec})` : `${dec} (${rw}:${rh})`;
-    }
-  }
+  const sx = w / 1024;
+  const sy = h / 480;
+  const logicalAspect = w / h;
   return {
-    w, h, pw, ph, aspectText,
-    showInfo: Boolean((d && d.settings && d.settings.showScreenInfo) || (s && s.showInfo)),
+    w, h, pw, ph, sx, sy, u: Math.min(sx, sy),
+    aspect: pw / ph, logicalAspect,
+    aspectText: s.aspectText || `${(pw / ph).toFixed(2)}:1`,
+    isNarrow: logicalAspect < 1.85,
+    isUltraWide: logicalAspect >= 2.3,
+    showScreenInfo: Boolean((d && d.settings && d.settings.showScreenInfo) || (s && s.showInfo)),
     hostHandled: Boolean(s && s.overlayHandledByHost)
   };
-}
-
-function drawScreenInfoBadge(ctx, scr, u) {
-  if (!scr.showInfo || scr.hostHandled) return;
-  const label = `${scr.pw}×${scr.ph} · ${scr.aspectText}`;
-  const fs = Math.max(10, Math.min(15, 12 * Math.max(0.8, u)));
-  const style = { size: fs, font: "din", weight: "bold", align: "center", baseline: "middle", color: "#F1F5F9", monoDigits: true };
-  const tw = ctx.measureText(label, style).width;
-  const padX = Math.max(8, 10 * u);
-  const pillW = Math.min(scr.w - 20, tw + padX * 2);
-  const pillH = Math.max(20, fs + 10 * Math.max(0.8, u));
-  const margin = Math.max(8, 12 * u);
-  const px = scr.w - margin - pillW;
-  const py = scr.h - margin - pillH;
-  ctx.fillRect(px, py, pillW, pillH, "rgba(28, 20, 14, 0.86)", pillH / 2);
-  ctx.strokeRect(px, py, pillW, pillH, "rgba(217, 138, 28, 0.55)", 1, pillH / 2);
-  ctx.drawText(label, px + pillW / 2, py + pillH / 2, style);
 }
 
 function drawBountyMiniCard(ctx, x, y, w, h, bg, accent, ps) {

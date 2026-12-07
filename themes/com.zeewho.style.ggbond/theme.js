@@ -2,7 +2,7 @@
 
 EasyConnTheme.register({
   onInit(env, state) {
-    state.env = env || { width: 1024, height: 480, pixelWidth: 1024, pixelHeight: 480 };
+    state.env = env || { width: 1024, height: 600, pixelWidth: 1024, pixelHeight: 600 };
     if (!state.inited) {
       state.smoothSpeed = 0;
       state.smoothPower = 0;
@@ -13,12 +13,6 @@ EasyConnTheme.register({
   },
 
   onRender(ctx, d, state) {
-    const scr = resolveScreen(d, state);
-    const W = scr.w;
-    const H = scr.h;
-    const sy = H / 480;
-    const u = Math.min(W / 1024, H / 480);
-
     const heroRed = String(d.settings.heroRed || "#E61E2A");
     const gold = String(d.settings.goldColor || "#FFD000");
     const callsign = String(d.settings.callsign || "GG BOND · FIVE ELEMENTS");
@@ -48,6 +42,27 @@ EasyConnTheme.register({
     state.candyDeg = (state.candyDeg + spinRate * dt) % 360;
 
     const navMix = state.navMix;
+    const m = resolveMetrics(d, state);
+    const W = m.w;
+    const H = m.h;
+    const sy = m.sy;
+    const u = m.u;
+
+    const padX = Math.max(16 * u, m.safe.w * 0.0235);
+    const topH = Math.round(46 * sy);
+    const botH = Math.round(44 * sy);
+    const gap = Math.round(14 * u);
+    const z = resolveThreeZone(m, {
+      navMix,
+      topH,
+      botH,
+      padX,
+      gap,
+      leftRatio: 0.25,
+      rightRatio: 0.25,
+      navRatio: 0.435
+    });
+
     const scaleMax = Math.max(40, (d.speed && d.speed.maxScaleKmh) || 100);
     const speedRatio = EasyConnUtils.clamp(state.smoothSpeed / scaleMax, 0, 1);
     const socRatio = EasyConnUtils.clamp(state.smoothSoc / 100, 0, 1);
@@ -70,37 +85,36 @@ EasyConnTheme.register({
     const alertRed = "#FF3B30";
     const okGreen = "#32D74B";
 
-    // 动态全画幅布局几何（自动适配 5:3 / 16:9 / 32:15 / 8:3 等任意车机屏无黑边）
-    const padX = Math.max(16 * u, W * 0.0235);
-    const topH = Math.round(46 * sy);
-    const botY = Math.round(H - 44 * sy);
-    const bodyTop = topH + Math.round(18 * sy);
-    const bodyBot = botY - Math.round(16 * sy);
+    // 动态全画幅三区布局几何（依托 EasyConnLayout 自动适配任意车机屏比例）
+    const topLineY = z.topBar.bottom;
+    const botY = z.botBar.y;
+    const bodyTop = Math.max(z.body.y, topLineY + Math.round(18 * sy));
+    const bodyBot = Math.min(z.body.bottom, botY - Math.round(16 * sy));
     const bodyH = Math.max(160, bodyBot - bodyTop);
     const cardGap = Math.round(14 * sy);
     const topCardH = Math.round((bodyH - cardGap) * 0.503);
     const botCardH = bodyH - cardGap - topCardH;
 
-    const normalWingW = Math.round(EasyConnUtils.clamp(W * 0.25, 178 * u, 340 * sy));
-    const navLeftW = Math.round(EasyConnUtils.clamp(W * 0.175, 140 * u, 250 * sy));
-    const leftW = Math.round(EasyConnUtils.lerp(normalWingW, navLeftW, navMix));
+    const leftX = z.left.x;
+    const leftW = z.left.w;
+    const rightX = z.right.x;
+    const rightW = z.right.w;
+    const navMapX = z.nav.x;
+    const navMapW = z.nav.w;
+    const wingAlpha = z.wingAlpha;
 
-    const navMapW = Math.round(EasyConnUtils.clamp(W * 0.435, 290 * u, 720 * sy));
-    const navMapX = W - padX - navMapW;
-
-    const normalCenterAvail = Math.max(120, W - 2 * padX - 2 * normalWingW);
-    const navMidLeft = padX + navLeftW;
-    const navCenterAvail = Math.max(120, navMapX - navMidLeft);
-
-    const normalDialR = Math.min(bodyH * 0.422, normalCenterAvail * 0.365);
-    const navDialR = Math.min(bodyH * 0.376, navCenterAvail * 0.385);
-    const dialR = EasyConnUtils.lerp(normalDialR, navDialR, navMix);
+    const dialR = Math.min(
+      z.dial.r,
+      bodyH * 0.422,
+      z.center.w * EasyConnUtils.lerp(0.39, 0.425, navMix)
+    );
     const dScale = dialR / 150;
-
-    const normalCx = W * 0.5;
-    const navCx = navMidLeft + navCenterAvail * 0.5;
-    const cx = EasyConnUtils.lerp(normalCx, navCx, navMix);
+    const cx = z.dial.cx;
     const cy = bodyTop + bodyH * 0.472;
+
+    const edgeL = z.body.x;
+    const edgeR = z.body.right;
+    const midX = m.safe.x + m.safe.w * 0.5;
 
     // 1. 全画幅防眩光暗色座舱基底
     ctx.fillLinearGradient(0, 0, W, H, 0, 0, 0, H, [bgTop, bgMid, bgBot]);
@@ -110,32 +124,32 @@ EasyConnTheme.register({
       : (isRegen ? "rgba(41, 182, 246, 0.17)" : (isBoost ? "rgba(230, 30, 42, 0.22)" : "rgba(255, 208, 0, 0.12)"));
     ctx.drawRadialGlow(cx, cy, dialR + 96 * dScale, glowInner, "rgba(0, 0, 0, 0)");
 
-    ctx.drawLine(padX, topH, W - padX, topH, "rgba(255,255,255,0.08)", Math.max(1, u));
-    ctx.drawLine(padX, botY, W - padX, botY, "rgba(255,255,255,0.08)", Math.max(1, u));
-    ctx.drawLine(padX, topH, padX + 48 * u, topH, heroRed, Math.max(2, 2 * u));
-    ctx.drawLine(W - padX - 48 * u, topH, W - padX, topH, gold, Math.max(2, 2 * u));
+    ctx.drawLine(edgeL, topLineY, edgeR, topLineY, "rgba(255,255,255,0.08)", Math.max(1, u));
+    ctx.drawLine(edgeL, botY, edgeR, botY, "rgba(255,255,255,0.08)", Math.max(1, u));
+    ctx.drawLine(edgeL, topLineY, edgeL + 48 * u, topLineY, heroRed, Math.max(2, 2 * u));
+    ctx.drawLine(edgeR - 48 * u, topLineY, edgeR, topLineY, gold, Math.max(2, 2 * u));
 
     // 2. T2 顶部状态眉栏
-    const topMidY = topH * 0.52;
+    const topMidY = z.topBar.y + z.topBar.h * 0.52;
     const bleOn = Boolean(d.device && d.device.bleConnected);
-    ctx.fillCircle(padX + 8 * u, topMidY, 4.5 * u, bleOn ? okGreen : gold);
-    ctx.drawText(bleOn ? "BLE" : "GPS", padX + 19 * u, topMidY, {
+    ctx.fillCircle(edgeL + 8 * u, topMidY, 4.5 * u, bleOn ? okGreen : gold);
+    ctx.drawText(bleOn ? "BLE" : "GPS", edgeL + 19 * u, topMidY, {
       size: 13 * u,
       font: "din",
       weight: "heavy",
       baseline: "middle",
       color: "#F1F5F9"
     });
-    ctx.drawText(callsign, padX + 54 * u, topMidY, {
+    ctx.drawText(callsign, edgeL + 54 * u, topMidY, {
       size: 12.5 * u,
       font: "din",
       weight: "bold",
       baseline: "middle",
       color: "rgba(255,208,0,0.82)",
-      maxWidth: Math.max(80, W * 0.34 - padX - 54 * u)
+      maxWidth: Math.max(80, m.safe.w * 0.34 - (edgeL - m.safe.x) - 54 * u)
     });
 
-    ctx.drawText(d.time.hhmm || "--:--", W * 0.5, topMidY, {
+    ctx.drawText(d.time.hhmm || "--:--", midX, topMidY, {
       size: 26 * u,
       font: "din",
       weight: "heavy",
@@ -149,22 +163,24 @@ EasyConnTheme.register({
     const phnPct = d.device && d.device.phoneBatteryPct != null
       ? `手机 ${d.device.phoneBatteryPct}%${d.device.phoneCharging ? "+" : ""}`
       : "手机 --";
-    ctx.drawText(phnPct, W - padX, topMidY, {
+    ctx.drawText(phnPct, edgeR, topMidY, {
       size: 13.5 * u,
       font: "din",
       weight: "bold",
       align: "right",
       baseline: "middle",
-      color: "#F1F5F9"
+      color: "#F1F5F9",
+      monoDigits: true
     });
-    const phnWidth = ctx.measureText(phnPct, { size: 13.5 * u, font: "din", weight: "bold" }).width;
-    ctx.drawText(dateWeekday || "--/--", W - padX - 14 * u - phnWidth, topMidY, {
+    const phnWidth = ctx.measureText(phnPct, { size: 13.5 * u, font: "din", weight: "bold", monoDigits: true }).width;
+    ctx.drawText(dateWeekday || "--/--", edgeR - 14 * u - phnWidth, topMidY, {
       size: 12.5 * u,
       font: "din",
       weight: "semibold",
       align: "right",
       baseline: "middle",
-      color: "rgba(255,255,255,0.52)"
+      color: "rgba(255,255,255,0.52)",
+      monoDigits: true
     });
 
     // 3. T0 中央五灵锁 270° 主时速表盘
@@ -176,8 +192,7 @@ EasyConnTheme.register({
     ctx.strokeCircle(cx, cy, dialR - 50 * dScale, "rgba(255, 255, 255, 0.05)", Math.max(1, dScale));
 
     // 双翼外护弧（仅非导航态且横向空间充足时显示）
-    const wingAlpha = EasyConnUtils.clamp(1 - navMix * 2.2, 0, 1);
-    if (wingAlpha > 0.01 && normalCenterAvail >= dialR * 2.38) {
+    if (wingAlpha > 0.01 && z.center.w + gap >= dialR * 2.38) {
       const outerArcR = dialR + 22 * dScale;
       ctx.save();
       ctx.setAlpha(wingAlpha);
@@ -336,7 +351,6 @@ EasyConnTheme.register({
     ctx.drawImage("assets/hero.png", cx, medalY, medalSize, medalSize);
 
     // 4. T1 左侧常驻机甲翼舱
-    const leftX = padX;
     const lScale = Math.min(leftW / 256, topCardH / 172);
     const lPad = Math.max(11 * u, 16 * lScale);
 
@@ -470,8 +484,6 @@ EasyConnTheme.register({
 
     // 5. T1 右侧翼舱：非导航态（本次里程 + 双轮胎压） / 导航态（高德地图视口）
     if (wingAlpha > 0.01) {
-      const rightW = normalWingW;
-      const rightX = W - padX - rightW;
       const rScale = Math.min(rightW / 256, topCardH / 172);
       const rPad = Math.max(12 * u, 16 * rScale);
       ctx.save();
@@ -484,7 +496,7 @@ EasyConnTheme.register({
       });
       const durStr = d.trip && d.trip.durationSec != null ? EasyConnUtils.formatDuration(d.trip.durationSec) : "--";
       ctx.drawText(`用时 ${durStr}`, rightX + rightW - rPad, bodyTop + topCardH * 0.09, {
-        size: Math.max(10.5, 13 * u), font: "din", weight: "bold", align: "right", color: "rgba(255,255,255,0.75)"
+        size: Math.max(10.5, 13 * u), font: "din", weight: "bold", align: "right", color: "rgba(255,255,255,0.75)", monoDigits: true
       });
 
       const tripStr = d.trip && d.trip.distanceKm != null ? `${d.trip.distanceKm.toFixed(1)}` : "--";
@@ -492,7 +504,7 @@ EasyConnTheme.register({
       ctx.drawText(tripStr, rightX + rPad, bodyTop + topCardH * 0.22, {
         size: tripSize, font: "din", weight: "heavy", color: "#FFFFFF", monoDigits: true
       });
-      const tripNumW = ctx.measureText(tripStr, { size: tripSize, font: "din", weight: "heavy" }).width;
+      const tripNumW = ctx.measureText(tripStr, { size: tripSize, font: "din", weight: "heavy", monoDigits: true }).width;
       ctx.drawText("km", rightX + rPad + 6 * u + tripNumW, bodyTop + topCardH * 0.37, {
         size: Math.max(12, 16 * rScale), font: "din", weight: "bold", color: "rgba(255,255,255,0.58)"
       });
@@ -577,9 +589,9 @@ EasyConnTheme.register({
     }
 
     // 6. T3 底栏车况通栏
-    const footMidY = botY + (H - botY) * 0.5;
+    const footMidY = z.botBar.y + z.botBar.h * 0.5;
     const odoStr = d.trip && d.trip.odometerKm != null ? `总里程 ${Math.round(d.trip.odometerKm)} km` : "总里程 --";
-    ctx.drawText(odoStr, padX, footMidY, {
+    ctx.drawText(odoStr, edgeL, footMidY, {
       size: 13.5 * u, font: "din", weight: "bold", baseline: "middle", color: "rgba(255,255,255,0.75)", monoDigits: true
     });
 
@@ -593,61 +605,81 @@ EasyConnTheme.register({
       const rB = d.tire && d.tire.rearBar != null ? d.tire.rearBar.toFixed(1) : "--";
       centerHealth = `胎压 ${fB}/${rB} bar     ${motorT}     ${battT}`;
     }
-    ctx.drawText(centerHealth, W * 0.5, footMidY, {
+    ctx.drawText(centerHealth, midX, footMidY, {
       size: 13.5 * u, font: "din", weight: "semibold", align: "center", baseline: "middle", color: "rgba(255,255,255,0.62)", monoDigits: true
     });
 
-    const hdgDeg = d.gps && d.gps.headingDeg != null ? Math.round(d.gps.headingDeg) : null;
-    const hdgText = hdgDeg != null ? `航向 ${compassDir(hdgDeg)} ${hdgDeg}°` : "航向 --";
-    ctx.drawText(hdgText, W - padX, footMidY, {
-      size: 13.5 * u, font: "din", weight: "bold", align: "right", baseline: "middle", color: "rgba(255,255,255,0.75)", monoDigits: true
-    });
+    if (!m.showScreenInfo) {
+      const hdgDeg = d.gps && d.gps.headingDeg != null ? Math.round(d.gps.headingDeg) : null;
+      const hdgText = hdgDeg != null ? `航向 ${compassDir(hdgDeg)} ${hdgDeg}°` : "航向 --";
+      ctx.drawText(hdgText, edgeR, footMidY, {
+        size: 13.5 * u, font: "din", weight: "bold", align: "right", baseline: "middle", color: "rgba(255,255,255,0.75)", monoDigits: true
+      });
+    }
 
-    // 7. 可选屏幕分辨率与比例信息浮层
-    drawScreenInfoBadge(ctx, scr, u);
+    // 7. 可选屏幕分辨率与比例信息浮层（由 EasyConnLayout 统一绘制）
+    if (typeof EasyConnLayout !== "undefined") {
+      EasyConnLayout.drawScreenInfo(ctx, m);
+    }
   }
 });
 
-function resolveScreen(d, state) {
+function resolveMetrics(d, state) {
+  if (typeof EasyConnLayout !== "undefined") {
+    return EasyConnLayout.metrics(d, state, { refW: 1024, refH: 480 });
+  }
   const s = (d && d.screen) || (state && state.env) || {};
   const w = Math.max(160, Number(s.width) || 1024);
   const h = Math.max(120, Number(s.height) || 480);
   const pw = Math.max(1, Math.round(Number(s.pixelWidth) || w));
   const ph = Math.max(1, Math.round(Number(s.pixelHeight) || h));
-  let aspectText = s.aspectText;
-  if (!aspectText) {
-    if (typeof EasyConnUtils.formatAspectRatio === "function") {
-      aspectText = EasyConnUtils.formatAspectRatio(pw, ph);
-    } else {
-      let a = pw, b = ph;
-      while (b !== 0) { const t = a % b; a = b; b = t; }
-      const rw = pw / Math.max(1, a), rh = ph / Math.max(1, a);
-      const r = pw / ph, dec = r.toFixed(2) + ":1";
-      aspectText = (rw <= 32 && rh <= 20) ? `${rw}:${rh} (${dec})` : `${dec} (${rw}:${rh})`;
-    }
-  }
+  const sx = w / 1024, sy = h / 480, u = Math.min(sx, sy);
   return {
-    w, h, pw, ph, aspectText,
-    showInfo: Boolean((d && d.settings && d.settings.showScreenInfo) || (s && s.showInfo)),
-    hostHandled: Boolean(s && s.overlayHandledByHost)
+    w, h, pw, ph, sx, sy, u, aspect: pw / ph, logicalAspect: w / h,
+    aspectText: s.aspectText || (typeof EasyConnUtils.formatAspectRatio === "function"
+      ? EasyConnUtils.formatAspectRatio(pw, ph) : `${(pw / ph).toFixed(2)}:1`),
+    insets: { top: 0, right: 0, bottom: 0, left: 0 },
+    safe: { x: 0, y: 0, w, h, right: w, bottom: h },
+    isNarrow: w / h < 1.85, isUltraWide: w / h >= 2.3,
+    showScreenInfo: Boolean((d && d.settings && d.settings.showScreenInfo) || (s && s.showInfo)),
+    hostHandled: Boolean(s && s.overlayHandledByHost),
+    px(v) { return v * sx; }, py(v) { return v * sy; }, sp(v) { return v * u; }
   };
 }
 
-function drawScreenInfoBadge(ctx, scr, u) {
-  if (!scr.showInfo || scr.hostHandled) return;
-  const label = `${scr.pw}×${scr.ph} · ${scr.aspectText}`;
-  const fs = Math.max(10, Math.min(15, 12 * Math.max(0.8, u)));
-  const style = { size: fs, font: "din", weight: "bold", align: "center", baseline: "middle", color: "#F1F5F9", monoDigits: true };
-  const tw = ctx.measureText(label, style).width;
-  const padX = Math.max(8, 10 * u);
-  const pillW = Math.min(scr.w - 20, tw + padX * 2);
-  const pillH = Math.max(20, fs + 10 * Math.max(0.8, u));
-  const margin = Math.max(8, 12 * u);
-  const px = scr.w - margin - pillW;
-  const py = scr.h - margin - pillH;
-  ctx.fillRect(px, py, pillW, pillH, "rgba(12, 16, 24, 0.86)", pillH / 2);
-  ctx.strokeRect(px, py, pillW, pillH, "rgba(255, 255, 255, 0.24)", 1, pillH / 2);
-  ctx.drawText(label, px + pillW / 2, py + pillH / 2, style);
+function resolveThreeZone(m, opts) {
+  if (typeof EasyConnLayout !== "undefined") {
+    return EasyConnLayout.threeZone(m, opts);
+  }
+  const o = opts || {};
+  const navMix = EasyConnUtils.clamp(o.navMix || 0, 0, 1);
+  const u = m.u, sf = m.safe;
+  const topH = o.topH != null ? o.topH : Math.round(EasyConnUtils.clamp(sf.h * 0.108, 36 * u, 64 * u));
+  const botH = o.botH != null ? o.botH : Math.round(EasyConnUtils.clamp(sf.h * 0.088, 30 * u, 52 * u));
+  const padX = o.padX != null ? o.padX : Math.round(EasyConnUtils.clamp(sf.w * 0.025, 16 * u, 36 * u));
+  const gap = o.gap != null ? o.gap : Math.round(EasyConnUtils.clamp(sf.w * 0.018, 12 * u, 26 * u));
+  const bx = sf.x + padX, by = sf.y + topH, bw = Math.max(1, sf.w - padX * 2), bh = Math.max(120, sf.h - topH - botH);
+  const lr = o.leftRatio != null ? o.leftRatio : 0.255;
+  const rr = o.rightRatio != null ? o.rightRatio : 0.255;
+  const nr = o.navRatio != null ? o.navRatio : 0.42;
+  const lw = Math.round(EasyConnUtils.clamp(bw * EasyConnUtils.lerp(lr, lr * 0.86, navMix), 150 * u, 340 * u));
+  const rw = Math.round(EasyConnUtils.clamp(bw * rr, 150 * u, 340 * u));
+  const nw = Math.round(EasyConnUtils.clamp(bw * nr, 240 * u, bw * 0.48));
+  const rx = bx + bw - rw, nx = bx + bw - nw;
+  const cx1 = bx + lw + gap, cx2 = EasyConnUtils.lerp(rx - gap, nx - gap, navMix);
+  const cw = Math.max(80, cx2 - cx1);
+  const mk = (x, y, ww, hh) => ({ x, y, w: ww, h: hh, right: x + ww, bottom: y + hh });
+  return {
+    topBar: mk(bx, sf.y, bw, topH),
+    botBar: mk(bx, sf.bottom - botH, bw, botH),
+    body: mk(bx, by, bw, bh),
+    left: mk(bx, by, lw, bh),
+    center: mk(cx1, by, cw, bh),
+    right: mk(rx, by, rw, bh),
+    nav: mk(nx, by, nw, bh),
+    dial: { cx: cx1 + cw * 0.5, cy: by + bh * 0.5, r: Math.max(40, Math.min(cw * 0.47, bh * 0.47)) },
+    wingAlpha: EasyConnUtils.clamp(1 - navMix * 2.2, 0, 1)
+  };
 }
 
 function drawMechaModule(ctx, x, y, w, h, bg, border, accent, side, u) {

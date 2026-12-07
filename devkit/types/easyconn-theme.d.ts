@@ -30,6 +30,12 @@ declare interface ThemeScreenInfo {
   readonly isPreview: boolean;
   readonly showInfo?: boolean;
   readonly overlayHandledByHost?: boolean;
+  readonly insets?: {
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+    readonly left: number;
+  };
 }
 
 declare type ThemeNavManeuver =
@@ -257,4 +263,93 @@ declare const EasyConnUtils: {
   formatDuration(seconds: number): string;
   formatPower(watts: number | null | undefined): string;
   formatAspectRatio?(width: number, height: number): string;
+};
+
+declare interface ThemeRect {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+declare interface ThemeFittedRect extends ThemeRect {
+  readonly scale: number;
+}
+
+declare interface ThemeLayoutMetricsOptions {
+  refW?: number;
+  refH?: number;
+}
+
+declare interface ThemeLayoutMetrics {
+  readonly w: number;
+  readonly h: number;
+  readonly pw: number;
+  readonly ph: number;
+  readonly sx: number;
+  readonly sy: number;
+  readonly u: number;
+  readonly aspect: number;
+  readonly logicalAspect: number;
+  readonly aspectText: string;
+  readonly insets: {
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+    readonly left: number;
+  };
+  readonly safe: ThemeRect;
+  readonly isNarrow: boolean;
+  readonly isUltraWide: boolean;
+  readonly showScreenInfo: boolean;
+  readonly hostHandled: boolean;
+  px(v: number): number;
+  py(v: number): number;
+  sp(v: number): number;
+}
+
+declare interface ThemeThreeZoneOptions {
+  navMix?: number;
+  topH?: number;
+  botH?: number;
+  padX?: number;
+  gap?: number;
+  leftRatio?: number;
+  rightRatio?: number;
+  navRatio?: number;
+}
+
+declare interface ThemeThreeZoneLayout {
+  readonly topBar: ThemeRect;
+  readonly botBar: ThemeRect;
+  readonly body: ThemeRect;
+  readonly left: ThemeRect;
+  readonly center: ThemeRect;
+  readonly right: ThemeRect;
+  readonly nav: ThemeRect;
+  readonly dial: {
+    readonly cx: number;
+    readonly cy: number;
+    readonly r: number;
+  };
+  readonly wingAlpha: number;
+}
+
+declare interface ThemeScreenInfoBadgeOptions {
+  bg?: string;
+  border?: string;
+  color?: string;
+  margin?: number;
+  align?: "bottom-right" | "top-right" | "bottom-left" | "top-left";
+}
+
+declare const EasyConnLayout: {
+  metrics(data: ThemeFrameData, state?: Record<string, any>, opts?: ThemeLayoutMetricsOptions): ThemeLayoutMetrics;
+  inset(rect: ThemeRect, top?: number, right?: number, bottom?: number, left?: number): ThemeRect;
+  fitRect(container: ThemeRect, targetAspect: number): ThemeFittedRect;
+  coverRect(container: ThemeRect, targetAspect: number): ThemeFittedRect;
+  threeZone(metrics: ThemeLayoutMetrics, opts?: ThemeThreeZoneOptions): ThemeThreeZoneLayout;
+  drawScreenInfo(ctx: ThemeCanvasContext, metrics: ThemeLayoutMetrics, opts?: ThemeScreenInfoBadgeOptions): void;
 };

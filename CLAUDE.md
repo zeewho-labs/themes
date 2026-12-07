@@ -16,7 +16,7 @@
 ## 技术与仓库提交规范
 
 - 严格遵守 [AI_PROMPT.md](AI_PROMPT.md) 的离线 `JavaScriptCore` 沙箱红线：禁用 `window`/`document`/`fetch`/`XMLHttpRequest`/`setTimeout`/`setInterval`，禁止任何 emoji，`manifest.json` 不写 `engine`/`entry`，所有可能为 `null` 的传感器优雅降级为 `--`，平滑动效统一使用 `EasyConnUtils.damp`。
-- 主题统一采用 `layoutMode: "responsive"` 按 `data.screen || state.env` 全画幅铺满适配多分辨率车机屏（无黑边），并在 `manifest.settings` 中统一提供 `showScreenInfo`（「显示屏幕信息」）开关，开启后清晰展示当前屏幕分辨率与比例。
-- 主题目录名必须与 `manifest.json` 的 `id` 完全一致，放在 `themes/<id>/` 下，并提供通过 `devkit/studio.html` 实渲染导出的 `1024x480` `preview.png`。
+- 主题统一采用 `layoutMode: "responsive"` 并优先基于内置标准响应式布局框架 `EasyConnLayout`（`EasyConnLayout.metrics`、`threeZone`、`inset`、`fitRect`、`coverRect`、`drawScreenInfo`，兼容旧版 App 时可配轻量 `typeof EasyConnLayout !== "undefined"` 兜底）全画幅铺满适配多分辨率车机屏（无黑边，以极核全屏 `1024×600` / 对齐帧 `1024×592` 为主基准，同时兼顾极核窗口 `1024×480`、AE3 `1600×770`、16:9 `848×480` 及超宽屏），并在 `manifest.settings` 中统一提供 `showScreenInfo`（「显示屏幕信息」）开关，开启后通过 `EasyConnLayout.drawScreenInfo` 清晰展示当前屏幕分辨率与比例。
+- 主题目录名必须与 `manifest.json` 的 `id` 完全一致，放在 `themes/<id>/` 下，并提供通过 `devkit/studio.html` 实渲染导出的 `1024x600` `preview.png`。
 - 提交 PR 前必须运行 `python devkit/build_feed.py --check-only` 全量校验，并在浏览器预览工作台验证标准骑行、纯 GPS 缺省、低电/回充与导航分屏工况。
 - 贡献主题 PR 时**只提交 `themes/<id>/` 源码与资源，不要手动修改 `dist/` 或 `feed.json`**（合入 `main` 后由 `.github/workflows/build-feed.yml` 自动打包并更新订阅源）。
