@@ -2,7 +2,7 @@
 
 EasyConnTheme.register({
   onInit(env, state) {
-    state.env = env || { width: 1024, height: 480, pixelWidth: 1024, pixelHeight: 480 };
+    state.env = env || { width: 1024, height: 600, pixelWidth: 1024, pixelHeight: 600 };
     if (!state.inited) {
       state.smoothSpeed = 0;
       state.smoothPower = 0;
@@ -12,11 +12,11 @@ EasyConnTheme.register({
   },
 
   onRender(ctx, d, state) {
-    const scr = resolveScreen(d, state);
-    const W = scr.w;
-    const H = scr.h;
-    const sy = H / 480;
-    const u = Math.min(W / 1024, H / 480);
+    const m = getLayoutMetrics(d, state);
+    const W = m.w;
+    const H = m.h;
+    const sy = m.sy;
+    const u = m.u;
 
     const pink = String(d.settings.accentColor || "#FF1898");
     const cyan = String(d.settings.secondaryColor || "#00D4FF");
@@ -63,7 +63,7 @@ EasyConnTheme.register({
       size: 11 * u, font: "din", weight: "bold", color: "rgba(255,255,255,0.92)", kern: 1.2 * u
     });
     ctx.drawText(signature.toUpperCase(), 106 * u, 28 * sy, {
-      size: 13 * u, font: "din", weight: "heavy", color: "#FFFFFF", kern: 1.4 * u
+      size: 13 * u, font: "din", weight: "heavy", color: "#FFFFFF", kern: 1.4 * u, maxWidth: 152 * u
     });
 
     const chevronCount = 5;
@@ -101,7 +101,7 @@ EasyConnTheme.register({
       : "PHN --";
     const bleStr = d.device && d.device.bleConnected ? "BLE" : "GPS";
     ctx.drawText(`${bleStr} · ${phoneStr}`, metaX, 31 * sy, {
-      size: 11 * u, font: "din", weight: "semibold", color: "rgba(255,255,255,0.84)"
+      size: 11 * u, font: "din", weight: "semibold", color: "rgba(255,255,255,0.84)", monoDigits: true
     });
 
     ctx.drawLine(padX, 46 * sy, Math.min(626 * u, W * 0.62), 46 * sy, "rgba(255,255,255,0.55)", 1);
@@ -286,12 +286,12 @@ EasyConnTheme.register({
     const hdgStr = d.gps && d.gps.headingDeg != null ? `HDG ${Math.round(d.gps.headingDeg)}°` : "HDG --";
     const vehName = (d.device && d.device.vehicleName) ? d.device.vehicleName.toUpperCase() : "ZEEWHO";
     ctx.drawText(`${vehName}  //  ${hdgStr}  //  NO.01`, 166 * u, footY + 1 * sy, {
-      size: 11 * u, font: "din", weight: "bold", color: "rgba(250,247,242,0.62)", kern: 1 * u
+      size: 11 * u, font: "din", weight: "bold", color: "rgba(250,247,242,0.62)", kern: 1 * u, monoDigits: true
     });
 
     // 6. 右侧导航态展开高德小地图
     if (navActive && state.navMix > 0.05) {
-      const navW = Math.min(410 * sy, W * 0.40);
+      const navW = Math.min(410 * sy, W * (m.isUltraWide ? 0.36 : (m.isNarrow ? 0.38 : 0.40)));
       const navX = W - 26 * u - navW;
       const navY = 58 * sy;
       const navH = H - 82 * sy;
@@ -310,56 +310,42 @@ EasyConnTheme.register({
       ctx.drawNavViewport(navX, navY, navW, navH, {
         style: "seamless", accentColor: pink, bgColor: "#0D0C14", radius: 6 * u, alpha: state.navMix
       });
-    } else if (!scr.showInfo) {
+    } else if (!m.showScreenInfo) {
       ctx.drawText("— 258", W - 22 * u, H - 24 * sy, {
         size: 11 * u, font: "din", weight: "bold", align: "right", color: "rgba(255,255,255,0.75)", kern: 1 * u
       });
     }
 
-    drawScreenInfoBadge(ctx, scr, u);
+    if (typeof EasyConnLayout !== "undefined") {
+      EasyConnLayout.drawScreenInfo(ctx, m, {
+        bg: "rgba(12, 12, 18, 0.86)",
+        border: "rgba(255, 24, 152, 0.55)"
+      });
+    }
   }
 });
 
-function resolveScreen(d, state) {
+function getLayoutMetrics(d, state) {
+  if (typeof EasyConnLayout !== "undefined") {
+    return EasyConnLayout.metrics(d, state, { refW: 1024, refH: 480 });
+  }
   const s = (d && d.screen) || (state && state.env) || {};
   const w = Math.max(160, Number(s.width) || 1024);
   const h = Math.max(120, Number(s.height) || 480);
   const pw = Math.max(1, Math.round(Number(s.pixelWidth) || w));
   const ph = Math.max(1, Math.round(Number(s.pixelHeight) || h));
-  let aspectText = s.aspectText;
-  if (!aspectText) {
-    if (typeof EasyConnUtils.formatAspectRatio === "function") {
-      aspectText = EasyConnUtils.formatAspectRatio(pw, ph);
-    } else {
-      let a = pw, b = ph;
-      while (b !== 0) { const t = a % b; a = b; b = t; }
-      const rw = pw / Math.max(1, a), rh = ph / Math.max(1, a);
-      const r = pw / ph, dec = r.toFixed(2) + ":1";
-      aspectText = (rw <= 32 && rh <= 20) ? `${rw}:${rh} (${dec})` : `${dec} (${rw}:${rh})`;
-    }
-  }
+  const sx = w / 1024;
+  const sy = h / 480;
+  const logicalAspect = w / h;
   return {
-    w, h, pw, ph, aspectText,
-    showInfo: Boolean((d && d.settings && d.settings.showScreenInfo) || (s && s.showInfo)),
+    w, h, pw, ph, sx, sy, u: Math.min(sx, sy),
+    aspect: pw / ph, logicalAspect,
+    aspectText: s.aspectText || `${(pw / ph).toFixed(2)}:1`,
+    isNarrow: logicalAspect < 1.85,
+    isUltraWide: logicalAspect >= 2.3,
+    showScreenInfo: Boolean((d && d.settings && d.settings.showScreenInfo) || (s && s.showInfo)),
     hostHandled: Boolean(s && s.overlayHandledByHost)
   };
-}
-
-function drawScreenInfoBadge(ctx, scr, u) {
-  if (!scr.showInfo || scr.hostHandled) return;
-  const label = `${scr.pw}×${scr.ph} · ${scr.aspectText}`;
-  const fs = Math.max(10, Math.min(15, 12 * Math.max(0.8, u)));
-  const style = { size: fs, font: "din", weight: "bold", align: "center", baseline: "middle", color: "#F1F5F9", monoDigits: true };
-  const tw = ctx.measureText(label, style).width;
-  const padX = Math.max(8, 10 * u);
-  const pillW = Math.min(scr.w - 20, tw + padX * 2);
-  const pillH = Math.max(20, fs + 10 * Math.max(0.8, u));
-  const margin = Math.max(8, 12 * u);
-  const px = scr.w - margin - pillW;
-  const py = scr.h - margin - pillH;
-  ctx.fillRect(px, py, pillW, pillH, "rgba(12, 12, 18, 0.86)", pillH / 2);
-  ctx.strokeRect(px, py, pillW, pillH, "rgba(255, 24, 152, 0.55)", 1, pillH / 2);
-  ctx.drawText(label, px + pillW / 2, py + pillH / 2, style);
 }
 
 function drawBarcode(ctx, x, y, w, h, color) {

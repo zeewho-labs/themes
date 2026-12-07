@@ -3,7 +3,7 @@
   "id": "com.zeewho.style.onepiece",
   "name": "伟大航路手绘志",
   "shortTag": "海贼王",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "minApiVersion": 1,
   "author": "zeewho-labs",
   "authorUrl": "https://github.com/zeewho-labs/themes",
@@ -12,7 +12,7 @@
   "appearance": "light",
   "tags": ["mechanical", "minimal", "navigation"],
   "layoutMode": "responsive",
-  "referenceSize": { "width": 1024, "height": 480 },
+  "referenceSize": { "width": 1024, "height": 600 },
   "capabilities": {
     "supportsNavigation": true,
     "usesMapBackdrop": true,

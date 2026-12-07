@@ -10,7 +10,7 @@
   "appearance": "dark",
   "tags": ["minimal"],
   "layoutMode": "responsive",
-  "referenceSize": { "width": 1024, "height": 480 },
+  "referenceSize": { "width": 1024, "height": 600 },
   "capabilities": {
     "supportsNavigation": true,
     "usesMapBackdrop": false,
