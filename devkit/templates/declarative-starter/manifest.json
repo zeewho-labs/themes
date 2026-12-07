@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "id": "com.easyconn.starter.clean-layout",
+  "id": "com.zeewho.starter.clean-layout",
   "name": "极简数字布局",
   "shortTag": "声明式示例",
   "version": "1.0.0",
   "minApiVersion": 1,
-  "author": "EasyConn DevKit",
+  "author": "ZEEWHO DevKit",
   "description": "无代码声明式 layout.json 示例主题，导入后可直接载入 App 内自定义工坊继续拖拽编辑或替换背景图/视频。",
   "appearance": "dark",
   "tags": ["minimal"],
