@@ -1,6 +1,6 @@
-# EasyConn 仪表主题 AI 创作提示词
+# ZEEWHO Themes 仪表主题 AI 创作提示词
 
-把本文件内容粘贴给任意 AI（ChatGPT / Claude / Cursor），再附上你想要的视觉风格描述（例如“帮我做一个极简机械指针风格的极核仪表”），即可直接生成可导入 EasyConnIPA 的主题源码。
+把本文件内容粘贴给任意 AI（ChatGPT / Claude / Cursor），再附上你想要的视觉风格描述（例如“帮我做一个极简机械指针风格的极核仪表”），即可直接生成可导入 ZEEWHO 的主题源码。
 
 ## 硬性规则
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "EasyConn Theme Manifest (v1)",
+  "title": "ZEEWHO Theme Manifest (v1)",
   "type": "object",
   "required": ["schemaVersion", "id", "name", "version"],
   "additionalProperties": false,

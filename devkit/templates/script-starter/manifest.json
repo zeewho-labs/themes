@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "id": "com.easyconn.starter.pulse",
+  "id": "com.zeewho.starter.pulse",
   "name": "极光脉冲",
   "shortTag": "脚本示例",
   "version": "1.0.0",
   "minApiVersion": 1,
-  "author": "EasyConn DevKit",
+  "author": "ZEEWHO DevKit",
   "description": "基于 JavaScriptCore 原生画布的示例脚本主题：含阻尼速度弧表、功率条、胎压状态、自定义参数与高德内嵌小地图。",
   "appearance": "dark",
   "tags": ["scifi", "racing", "navigation"],

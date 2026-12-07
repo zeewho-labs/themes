@@ -1,4 +1,4 @@
-// EasyConn Theme Script API v1 Type Definitions
+// ZEEWHO Themes Script API v1 Type Definitions
 // 在 theme.js 首行加入 `/// <reference path="./easyconn-theme.d.ts" />` 即可获得完整智能补全。
 
 declare interface ThemeEnv {

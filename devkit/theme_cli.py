@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""EasyConn 外部主题开发辅助套件 CLI（零第三方依赖）。
+"""ZEEWHO Themes 外部主题开发辅助套件 CLI（零第三方依赖）。
 
 用法:
   python3 tools/theme_devkit/theme_cli.py init <dir> --template script|declarative
@@ -438,7 +438,7 @@ def cmd_dev(args: argparse.Namespace) -> int:
 
     zip_url = f"http://{lan_ip}:{port}/theme.zip"
     deep_link = "easyconnipa://theme/import?url=" + urllib.parse.quote(zip_url, safe="")
-    print("== EasyConn Theme Studio Dev Server ==")
+    print("== ZEEWHO Theme Studio Dev Server ==")
     print(f"主题目录:   {theme_dir}")
     print(f"浏览器预览: http://127.0.0.1:{port}/")
     print(f"局域网 ZIP: {zip_url}")
@@ -454,7 +454,7 @@ def cmd_dev(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(description="EasyConn 外部主题开发辅助套件 CLI")
+    p = argparse.ArgumentParser(description="ZEEWHO Themes 外部主题开发辅助套件 CLI")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     p_init = sub.add_parser("init", help="创建主题模板目录")

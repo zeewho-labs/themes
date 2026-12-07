@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "EasyConn Declarative Theme Layout (layout.json)",
+  "title": "ZEEWHO Declarative Theme Layout (layout.json)",
   "type": "object",
   "required": ["baseThemeID", "items"],
   "properties": {
