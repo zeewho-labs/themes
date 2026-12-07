@@ -376,7 +376,7 @@ EasyConnTheme.register({
     });
 
     ctx.drawLine(rightColX, 434, rightEdge, 434, ink, 1.5);
-    const veh = (d.device && d.device.vehicleName) ? d.device.vehicleName.toUpperCase() : "EASYCONN";
+    const veh = (d.device && d.device.vehicleName) ? d.device.vehicleName.toUpperCase() : "ZEEWHO";
     ctx.drawText(`665 · ${veh}`, rightColX, 443, {
       size: 11,
       font: "din",

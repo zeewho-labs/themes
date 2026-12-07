@@ -87,7 +87,7 @@ def discover_and_validate() -> tuple[list[tuple[pathlib.Path, dict[str, Any]]], 
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="校验并构建 EasyConn 主题订阅源")
+    parser = argparse.ArgumentParser(description="校验并构建 ZEEWHO Themes 主题订阅源")
     parser.add_argument("--check-only", action="store_true", help="仅执行全量校验，不写入 dist/ 和 feed.json")
     parser.add_argument("--raw-base", default=RAW_BASE_URL, help="静态文件 Raw 基础 URL")
     args = parser.parse_args()
@@ -108,7 +108,7 @@ def main() -> int:
     raw_base = args.raw_base.rstrip("/")
 
     # Demo 主题置顶，其余按 id 字母序稳定排列
-    valid_themes.sort(key=lambda item: (0 if item[1]["id"].startswith("com.easyconn.demo.") else 1, item[1]["id"]))
+    valid_themes.sort(key=lambda item: (0 if item[1]["id"].startswith("com.zeewho.demo.") else 1, item[1]["id"]))
 
     for theme_dir, manifest in valid_themes:
         theme_id = manifest["id"]
@@ -149,8 +149,8 @@ def main() -> int:
 
     feed = {
         "schemaVersion": 1,
-        "name": "EasyConn 官方主题源",
-        "description": "EasyConnIPA 车机投屏仪表官方与社区主题订阅源",
+        "name": "ZEEWHO 官方主题源",
+        "description": "ZEEWHO Themes 车机投屏仪表官方与社区主题订阅源",
         "themes": feed_entries,
     }
     FEED_PATH.write_text(json.dumps(feed, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

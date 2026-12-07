@@ -388,7 +388,7 @@ EasyConnTheme.register({
       ctx.fillRect(28 + i * 16, footY + 3, 13, 8, swatches[i], 0);
     }
     const hdgStr = d.gps && d.gps.headingDeg != null ? `HDG ${Math.round(d.gps.headingDeg)}°` : "HDG --";
-    const vehName = (d.device && d.device.vehicleName) ? d.device.vehicleName.toUpperCase() : "EASYCONN";
+    const vehName = (d.device && d.device.vehicleName) ? d.device.vehicleName.toUpperCase() : "ZEEWHO";
     ctx.drawText(`${vehName}  //  ${hdgStr}  //  NO.01`, 166, footY + 1, {
       size: 11,
       font: "din",

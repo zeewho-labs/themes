@@ -1,10 +1,10 @@
-# EasyConn Themes（官方与社区仪表主题仓库）
+# ZEEWHO Themes（官方与社区仪表主题仓库）
 
-本仓库是 **EasyConnIPA** 车机投屏仪表的官方默认主题订阅源与主题开发套件仓库。
+本仓库是 **ZEEWHO** 车机投屏仪表的官方默认主题订阅源与主题开发套件仓库。
 
 - 默认订阅源地址：`https://raw.githubusercontent.com/zeewho-labs/themes/main/feed.json`
-- Demo 主题源码：`themes/com.easyconn.demo.pulse/`
-- Demo 主题下载包：`dist/com.easyconn.demo.pulse.zip`
+- Demo 主题源码：`themes/com.zeewho.demo.pulse/`
+- Demo 主题下载包：`dist/com.zeewho.demo.pulse.zip`
 
 ## 一、快速导入到 App
 
@@ -139,14 +139,14 @@ python3 devkit/theme_cli.py pack ./themes/com.yourname.mytheme -o ./dist/com.you
   "description": "个人或车队共享主题合集",
   "themes": [
     {
-      "id": "com.easyconn.demo.pulse",
+      "id": "com.zeewho.demo.pulse",
       "name": "极光脉冲 Demo",
       "version": "1.0.0",
       "author": "zeewho-labs",
       "shortTag": "脚本示例",
       "description": "官方脚本主题示例",
-      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.easyconn.demo.pulse/preview.png",
-      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.easyconn.demo.pulse.zip",
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.demo.pulse/preview.png",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.demo.pulse.zip",
       "sha256": "<zip sha256>",
       "sizeBytes": 12345
     }
