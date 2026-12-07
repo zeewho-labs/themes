@@ -7,6 +7,8 @@ declare interface ThemeEnv {
   readonly height: number;
   readonly pixelWidth: number;
   readonly pixelHeight: number;
+  readonly aspectRatio?: number;
+  readonly aspectText?: string;
   readonly screenId: string;
   readonly insets: {
     readonly top: number;
@@ -15,6 +17,19 @@ declare interface ThemeEnv {
     readonly right: number;
   };
   readonly isPreview: boolean;
+}
+
+declare interface ThemeScreenInfo {
+  readonly width: number;
+  readonly height: number;
+  readonly pixelWidth: number;
+  readonly pixelHeight: number;
+  readonly aspectRatio: number;
+  readonly aspectText: string;
+  readonly screenId: string;
+  readonly isPreview: boolean;
+  readonly showInfo?: boolean;
+  readonly overlayHandledByHost?: boolean;
 }
 
 declare type ThemeNavManeuver =
@@ -120,6 +135,7 @@ declare interface ThemeFrameData {
     readonly bleConnected: boolean;
     readonly vehicleName: string;
   };
+  readonly screen?: ThemeScreenInfo;
   readonly settings: Record<string, string | number | boolean>;
 }
 
@@ -240,4 +256,5 @@ declare const EasyConnUtils: {
   formatDistance(meters: number): string;
   formatDuration(seconds: number): string;
   formatPower(watts: number | null | undefined): string;
+  formatAspectRatio?(width: number, height: number): string;
 };

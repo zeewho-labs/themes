@@ -3,13 +3,13 @@
   "id": "com.zeewho.starter.pulse",
   "name": "极光脉冲",
   "shortTag": "脚本示例",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minApiVersion": 1,
   "author": "ZEEWHO DevKit",
-  "description": "基于 JavaScriptCore 原生画布的示例脚本主题：含阻尼速度弧表、功率条、胎压状态、自定义参数与高德内嵌小地图。",
+  "description": "基于 JavaScriptCore 原生画布的全画幅自适应示例脚本主题：含阻尼速度弧表、功率条、胎压状态、屏幕信息开关与高德内嵌小地图。",
   "appearance": "dark",
   "tags": ["scifi", "racing", "navigation"],
-  "layoutMode": "fixed",
+  "layoutMode": "responsive",
   "referenceSize": { "width": 1024, "height": 480 },
   "capabilities": {
     "supportsNavigation": true,
@@ -20,6 +20,7 @@
   "settings": [
     { "key": "accentColor", "type": "color", "label": "主题主色", "default": "#34C759" },
     { "key": "showTire", "type": "bool", "label": "显示胎压", "default": true },
-    { "key": "signature", "type": "text", "label": "顶部标语", "default": "ZEEHO PULSE" }
+    { "key": "signature", "type": "text", "label": "顶部标语", "default": "ZEEHO PULSE" },
+    { "key": "showScreenInfo", "type": "bool", "label": "显示屏幕信息", "default": false }
   ]
 }
