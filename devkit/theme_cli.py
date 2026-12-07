@@ -184,8 +184,8 @@ def check_theme_dir(theme_dir: pathlib.Path) -> tuple[list[str], list[str], dict
 
     if has_script:
         src = script_path.read_text(encoding="utf-8")
-        if "EasyConnTheme.register" not in src:
-            errors.append("theme.js 未调用 EasyConnTheme.register(...)")
+        if "ZeewhoTheme.register" not in src:
+            errors.append("theme.js 未调用 ZeewhoTheme.register(...)")
         if "onRender" not in src:
             errors.append("theme.js 未实现 onRender(ctx, data, state)")
         for pat, msg in FORBIDDEN_JS_PATTERNS:
@@ -270,12 +270,12 @@ def cmd_init(args: argparse.Namespace) -> int:
 
     # 拷贝类型声明方便独立目录开发补全
     if args.template == "script":
-        dts_src = DEVKIT_DIR / "types" / "easyconn-theme.d.ts"
+        dts_src = DEVKIT_DIR / "types" / "zeewho-theme.d.ts"
         if dts_src.is_file():
-            shutil.copy2(dts_src, target / "easyconn-theme.d.ts")
+            shutil.copy2(dts_src, target / "zeewho-theme.d.ts")
             js_path = target / "theme.js"
             js_text = js_path.read_text(encoding="utf-8")
-            js_text = js_text.replace("../../types/easyconn-theme.d.ts", "./easyconn-theme.d.ts")
+            js_text = js_text.replace("../../types/zeewho-theme.d.ts", "./zeewho-theme.d.ts")
             js_path.write_text(js_text, encoding="utf-8")
 
     print(f"[OK] 已创建 {args.template} 主题模板: {target}")
@@ -391,7 +391,7 @@ def cmd_dev(args: argparse.Namespace) -> int:
             if path == "/api/meta":
                 errors, warnings, summary = check_theme_dir(theme_dir)
                 zip_url = f"http://{lan_ip}:{port}/theme.zip"
-                deep_link = "easyconnipa://theme/import?url=" + urllib.parse.quote(zip_url, safe="")
+                deep_link = "zeewho://theme/import?url=" + urllib.parse.quote(zip_url, safe="")
                 manifest = {}
                 mpath = theme_dir / "manifest.json"
                 if mpath.is_file():
@@ -437,7 +437,7 @@ def cmd_dev(args: argparse.Namespace) -> int:
             self.send_bytes(404, "text/plain; charset=utf-8", b"Not Found")
 
     zip_url = f"http://{lan_ip}:{port}/theme.zip"
-    deep_link = "easyconnipa://theme/import?url=" + urllib.parse.quote(zip_url, safe="")
+    deep_link = "zeewho://theme/import?url=" + urllib.parse.quote(zip_url, safe="")
     print("== ZEEWHO Theme Studio Dev Server ==")
     print(f"主题目录:   {theme_dir}")
     print(f"浏览器预览: http://127.0.0.1:{port}/")

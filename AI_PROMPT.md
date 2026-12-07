@@ -8,7 +8,7 @@
 2. `manifest.json` **不要写 `engine` 或 `entry` 字段**，App 按根目录是否存在 `theme.js` / `layout.json` 自动识别。
 3. 禁止使用任何 emoji（包括文案与图表标签），图标用矢量几何或简短中文/英文。
 4. `theme.js` 运行在离线 `JavaScriptCore` 沙箱，**严禁调用** `window`、`document`、`fetch`、`XMLHttpRequest`、`setTimeout`、`setInterval`。
-5. 每帧纯同步绘制，动画平滑使用 `EasyConnUtils.damp(current, target, lambda, data.time.dt)`。
+5. 每帧纯同步绘制，动画平滑使用 `ZeewhoUtils.damp(current, target, lambda, data.time.dt)`。
 6. 所有可能缺失的传感器字段（`soc`、`powerW`、`voltage`、`gear`、`tire.frontBar`、`nav` 等）都可能为 `null`，必须优雅降级显示 `--`。
 
 ## 骑行观感与可读性设计规范（首要原则）
@@ -64,13 +64,13 @@
 入口注册：
 
 ```js
-EasyConnTheme.register({
+ZeewhoTheme.register({
   onInit(env, state) { state.speed = 0; },
   onRender(ctx, data, state) { /* 绘图 */ }
 });
 ```
 
-- 坐标系：左上角 `(0, 0)`，推荐使用 `layoutMode: "responsive"` 搭配内置全局布局框架 `EasyConnLayout` 全画幅铺满（无黑边；默认参考基准为极核全屏 `1024×600` / 编码对齐帧 `1024×592`，同时自适应极核窗口 `1024×480`、极核 AE3 `1600×770`、16:9 `848×480`、`800×480` 与超宽屏 `1920×720`）；角度 `0` 在 3 点钟方向、顺时针增加。
+- 坐标系：左上角 `(0, 0)`，推荐使用 `layoutMode: "responsive"` 搭配内置全局布局框架 `ZeewhoLayout` 全画幅铺满（无黑边；默认参考基准为极核全屏 `1024×600` / 编码对齐帧 `1024×592`，同时自适应极核窗口 `1024×480`、极核 AE3 `1600×770`、16:9 `848×480`、`800×480` 与超宽屏 `1920×720`）；角度 `0` 在 3 点钟方向、顺时针增加。
 - 颜色：支持 `#RRGGBB`、`#RRGGBBAA`、`rgba(r,g,b,a)`。
 - 绘图 `ctx`：
   - `save()`, `restore()`, `translate(dx, dy)`, `scale(sx, sy)`, `rotate(deg)`, `setAlpha(a)`, `setShadow(blur, color, ox, oy)`, `clearShadow()`, `clipRect(x, y, w, h, radius)`
@@ -94,11 +94,11 @@ EasyConnTheme.register({
   - `data.device`: `phoneBatteryPct`, `phoneCharging`, `bleConnected`, `vehicleName`
   - `data.screen`: `width`, `height`, `pixelWidth`, `pixelHeight`, `aspectRatio`, `aspectText`, `screenId`, `isPreview`, `showInfo`, `overlayHandledByHost`
   - `data.settings`: 用户在 App 中调节的参数字典
-- 工具 `EasyConnUtils`：`clamp`, `lerp`, `smoothstep`, `damp`, `formatDistance`, `formatDuration`, `formatPower`, `formatAspectRatio`。
-- 响应式布局框架 `EasyConnLayout`（优先使用，避免手写 `resolveScreen` / `drawScreenInfoBadge` / `gcd` 样板代码）：
-  - `EasyConnLayout.metrics(data, state, { refW = 1024, refH = 600 })`：返回 `{ w, h, pw, ph, sx, sy, u, aspect, logicalAspect, aspectText, insets, safe, isNarrow, isUltraWide, showScreenInfo, hostHandled, px(v), py(v), sp(v) }`。
-  - `EasyConnLayout.inset(rect, top, right, bottom, left)`：支持 CSS 1/2/3/4 参简写，返回非负宽高的 `{ x, y, w, h, right, bottom }`。
-  - `EasyConnLayout.fitRect(container, targetAspect)` / `EasyConnLayout.coverRect(container, targetAspect)`：居中计算等比适配 / 铺满矩形 `{ x, y, w, h, right, bottom, scale }`。
-  - `EasyConnLayout.threeZone(m, { navMix, topH, botH, padX, gap, leftRatio, rightRatio, navRatio })`：一键生成标准三区骑行座舱布局 `{ topBar, botBar, body, left, center, right, nav, dial: { cx, cy, r }, wingAlpha }`，自动随 `navMix` 平滑过渡导航分屏。
-  - `EasyConnLayout.drawScreenInfo(ctx, m, { bg, border, color, margin, align })`：当 `m.showScreenInfo && !m.hostHandled` 时在 `m.safe` 内绘制高对比度分辨率/比例角标（若需隐藏可能冲突的角落装饰字，可判断 `m.showScreenInfo`）。
-  - 向后兼容提示：如需兼容尚未内置 `EasyConnLayout` 的旧版 App，可通过 `typeof EasyConnLayout !== "undefined"` 提供精简降级实现。
+- 工具 `ZeewhoUtils`：`clamp`, `lerp`, `smoothstep`, `damp`, `formatDistance`, `formatDuration`, `formatPower`, `formatAspectRatio`。
+- 响应式布局框架 `ZeewhoLayout`（优先使用，避免手写 `resolveScreen` / `drawScreenInfoBadge` / `gcd` 样板代码）：
+  - `ZeewhoLayout.metrics(data, state, { refW = 1024, refH = 600 })`：返回 `{ w, h, pw, ph, sx, sy, u, aspect, logicalAspect, aspectText, insets, safe, isNarrow, isUltraWide, showScreenInfo, hostHandled, px(v), py(v), sp(v) }`。
+  - `ZeewhoLayout.inset(rect, top, right, bottom, left)`：支持 CSS 1/2/3/4 参简写，返回非负宽高的 `{ x, y, w, h, right, bottom }`。
+  - `ZeewhoLayout.fitRect(container, targetAspect)` / `ZeewhoLayout.coverRect(container, targetAspect)`：居中计算等比适配 / 铺满矩形 `{ x, y, w, h, right, bottom, scale }`。
+  - `ZeewhoLayout.threeZone(m, { navMix, topH, botH, padX, gap, leftRatio, rightRatio, navRatio })`：一键生成标准三区骑行座舱布局 `{ topBar, botBar, body, left, center, right, nav, dial: { cx, cy, r }, wingAlpha }`，自动随 `navMix` 平滑过渡导航分屏。
+  - `ZeewhoLayout.drawScreenInfo(ctx, m, { bg, border, color, margin, align })`：当 `m.showScreenInfo && !m.hostHandled` 时在 `m.safe` 内绘制高对比度分辨率/比例角标（若需隐藏可能冲突的角落装饰字，可判断 `m.showScreenInfo`）。
+  - 向后兼容提示：如需兼容尚未内置 `ZeewhoLayout` 的旧版 App，可通过 `typeof ZeewhoLayout !== "undefined"` 提供精简降级实现。

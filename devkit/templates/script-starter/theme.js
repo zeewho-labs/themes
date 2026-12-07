@@ -1,6 +1,6 @@
-/// <reference path="../../types/easyconn-theme.d.ts" />
+/// <reference path="../../types/zeewho-theme.d.ts" />
 
-EasyConnTheme.register({
+ZeewhoTheme.register({
   onInit(env, state) {
     state.env = env || { width: 1024, height: 600, pixelWidth: 1024, pixelHeight: 600 };
     if (!state.inited) {
@@ -32,9 +32,9 @@ EasyConnTheme.register({
       state.navMix = navActive ? 1 : 0;
       state.inited = true;
     } else {
-      state.smoothSpeed = EasyConnUtils.damp(state.smoothSpeed, rawSpeed, 12, dt);
-      state.smoothPower = EasyConnUtils.damp(state.smoothPower, rawPower, 10, dt);
-      state.navMix = EasyConnUtils.damp(state.navMix, navActive ? 1 : 0, 10, dt);
+      state.smoothSpeed = ZeewhoUtils.damp(state.smoothSpeed, rawSpeed, 12, dt);
+      state.smoothPower = ZeewhoUtils.damp(state.smoothPower, rawPower, 10, dt);
+      state.navMix = ZeewhoUtils.damp(state.navMix, navActive ? 1 : 0, 10, dt);
     }
 
     const navMix = state.navMix;
@@ -81,7 +81,7 @@ EasyConnTheme.register({
 
     // 3. 中央速度弧表
     const scaleMax = Math.max(40, (d.speed && d.speed.maxScaleKmh) || 80);
-    const ratio = EasyConnUtils.clamp(state.smoothSpeed / scaleMax, 0, 1);
+    const ratio = ZeewhoUtils.clamp(state.smoothSpeed / scaleMax, 0, 1);
     const startDeg = 135;
     const sweepDeg = 270;
 
@@ -173,7 +173,7 @@ EasyConnTheme.register({
     ctx.strokeRect(z.left.x, c2Y, z.left.w, cardH, "rgba(255,255,255,0.10)", 1, cardR);
     const isRegen = d.battery && d.battery.powerW != null && d.battery.powerW < -10;
     ctx.drawText(isRegen ? "能量回充" : "实时功率", z.left.x + lPad, c2Y + cardH * 0.13, { size: 13 * lScale, color: "rgba(255,255,255,0.55)" });
-    ctx.drawText(EasyConnUtils.formatPower(d.battery && d.battery.powerW), z.left.x + lPad, c2Y + cardH * 0.34, {
+    ctx.drawText(ZeewhoUtils.formatPower(d.battery && d.battery.powerW), z.left.x + lPad, c2Y + cardH * 0.34, {
       size: Math.round(28 * lScale),
       font: "din",
       color: isRegen ? "#38BDF8" : "#F2F5F9",
@@ -272,10 +272,10 @@ EasyConnTheme.register({
   }
 });
 
-// 兼容尚未内置 EasyConnLayout 的旧版 App 沙箱
+// 兼容尚未内置 ZeewhoLayout 的旧版 App 沙箱
 function resolveLayoutAPI() {
-  if (typeof EasyConnLayout !== "undefined") return EasyConnLayout;
-  const U = EasyConnUtils;
+  if (typeof ZeewhoLayout !== "undefined") return ZeewhoLayout;
+  const U = ZeewhoUtils;
   const rect = (x, y, w, h) => ({ x, y, w: Math.max(0, w), h: Math.max(0, h), right: x + Math.max(0, w), bottom: y + Math.max(0, h) });
   return {
     metrics(d, state, opts) {

@@ -1,6 +1,6 @@
-/// <reference path="../../devkit/types/easyconn-theme.d.ts" />
+/// <reference path="../../devkit/types/zeewho-theme.d.ts" />
 
-EasyConnTheme.register({
+ZeewhoTheme.register({
   onInit(env, state) {
     state.env = env || { width: 1024, height: 600, pixelWidth: 1024, pixelHeight: 600 };
     if (!state.inited) {
@@ -32,10 +32,10 @@ EasyConnTheme.register({
       state.navMix = navActive ? 1 : 0;
       state.inited = true;
     } else {
-      state.smoothSpeed = EasyConnUtils.damp(state.smoothSpeed, rawSpeed, 12, dt);
-      state.smoothPower = EasyConnUtils.damp(state.smoothPower, rawPower, 10, dt);
-      state.smoothSoc = EasyConnUtils.damp(state.smoothSoc, rawSoc, 8, dt);
-      state.navMix = EasyConnUtils.damp(state.navMix, navActive ? 1 : 0, 10, dt);
+      state.smoothSpeed = ZeewhoUtils.damp(state.smoothSpeed, rawSpeed, 12, dt);
+      state.smoothPower = ZeewhoUtils.damp(state.smoothPower, rawPower, 10, dt);
+      state.smoothSoc = ZeewhoUtils.damp(state.smoothSoc, rawSoc, 8, dt);
+      state.navMix = ZeewhoUtils.damp(state.navMix, navActive ? 1 : 0, 10, dt);
     }
 
     const spinRate = 18 + Math.min(240, state.smoothSpeed * 2.2 + Math.abs(state.smoothPower) * 0.02);
@@ -64,8 +64,8 @@ EasyConnTheme.register({
     });
 
     const scaleMax = Math.max(40, (d.speed && d.speed.maxScaleKmh) || 100);
-    const speedRatio = EasyConnUtils.clamp(state.smoothSpeed / scaleMax, 0, 1);
-    const socRatio = EasyConnUtils.clamp(state.smoothSoc / 100, 0, 1);
+    const speedRatio = ZeewhoUtils.clamp(state.smoothSpeed / scaleMax, 0, 1);
+    const socRatio = ZeewhoUtils.clamp(state.smoothSoc / 100, 0, 1);
 
     const hasSoc = Boolean(d.battery && d.battery.soc != null);
     const isLowSoc = hasSoc && d.battery.soc <= 20;
@@ -85,7 +85,7 @@ EasyConnTheme.register({
     const alertRed = "#FF3B30";
     const okGreen = "#32D74B";
 
-    // 动态全画幅三区布局几何（依托 EasyConnLayout 自动适配任意车机屏比例）
+    // 动态全画幅三区布局几何（依托 ZeewhoLayout 自动适配任意车机屏比例）
     const topLineY = z.topBar.bottom;
     const botY = z.botBar.y;
     const bodyTop = Math.max(z.body.y, topLineY + Math.round(18 * sy));
@@ -106,7 +106,7 @@ EasyConnTheme.register({
     const dialR = Math.min(
       z.dial.r,
       bodyH * 0.422,
-      z.center.w * EasyConnUtils.lerp(0.39, 0.425, navMix)
+      z.center.w * ZeewhoUtils.lerp(0.39, 0.425, navMix)
     );
     const dScale = dialR / 150;
     const cx = z.dial.cx;
@@ -202,7 +202,7 @@ EasyConnTheme.register({
         ctx.drawArc(cx, cy, outerArcR, 148, 148 + 64 * socRatio, socCol, 5 * dScale, "round");
       }
       ctx.drawArc(cx, cy, outerArcR, 328, 392, "rgba(255,255,255,0.08)", 5 * dScale, "round");
-      const pWingRatio = EasyConnUtils.clamp(Math.abs(state.smoothPower) / 4500, 0, 1);
+      const pWingRatio = ZeewhoUtils.clamp(Math.abs(state.smoothPower) / 4500, 0, 1);
       if (pWingRatio > 0.01) {
         const pSpan = 64 * pWingRatio;
         ctx.drawArc(cx, cy, outerArcR, 392 - pSpan, 392, isRegen ? regenCyan : heroRed, 5 * dScale, "round");
@@ -436,7 +436,7 @@ EasyConnTheme.register({
     });
     drawMiniLollipop(ctx, leftX + leftW - lPad - 6 * u, pCardY + botCardH * 0.14, 10.5 * u, state.candyDeg, isRegen ? regenCyan : heroRed, gold);
 
-    ctx.drawText(EasyConnUtils.formatPower(d.battery && d.battery.powerW), leftX + lPad, pCardY + botCardH * 0.22, {
+    ctx.drawText(ZeewhoUtils.formatPower(d.battery && d.battery.powerW), leftX + lPad, pCardY + botCardH * 0.22, {
       size: Math.round(Math.min(44 * sy, 46 * lScale)),
       font: "din",
       weight: "heavy",
@@ -448,11 +448,11 @@ EasyConnTheme.register({
     const zeroX = barPadX + barTotalW * 0.28;
     ctx.fillRect(barPadX, pBarY, barTotalW, cellH, "rgba(255,255,255,0.10)", 2 * u);
     if (state.smoothPower < -10) {
-      const rRatio = EasyConnUtils.clamp(Math.abs(state.smoothPower) / 1500, 0, 1);
+      const rRatio = ZeewhoUtils.clamp(Math.abs(state.smoothPower) / 1500, 0, 1);
       const rw = (zeroX - barPadX) * rRatio;
       ctx.fillRect(zeroX - rw, pBarY, rw, cellH, regenCyan, 2 * u);
     } else if (state.smoothPower > 10) {
-      const oRatio = EasyConnUtils.clamp(state.smoothPower / 4500, 0, 1);
+      const oRatio = ZeewhoUtils.clamp(state.smoothPower / 4500, 0, 1);
       const ow = (barPadX + barTotalW - zeroX) * oRatio;
       ctx.fillLinearGradient(zeroX, pBarY, ow, cellH, zeroX, pBarY, barPadX + barTotalW, pBarY, [gold, heroRed], null, 2 * u);
     }
@@ -494,7 +494,7 @@ EasyConnTheme.register({
       ctx.drawText("本次里程", rightX + rPad, bodyTop + topCardH * 0.09, {
         size: Math.max(10.5, 12.5 * u), font: "din", weight: "bold", color: "rgba(255,255,255,0.58)"
       });
-      const durStr = d.trip && d.trip.durationSec != null ? EasyConnUtils.formatDuration(d.trip.durationSec) : "--";
+      const durStr = d.trip && d.trip.durationSec != null ? ZeewhoUtils.formatDuration(d.trip.durationSec) : "--";
       ctx.drawText(`用时 ${durStr}`, rightX + rightW - rPad, bodyTop + topCardH * 0.09, {
         size: Math.max(10.5, 13 * u), font: "din", weight: "bold", align: "right", color: "rgba(255,255,255,0.75)", monoDigits: true
       });
@@ -617,16 +617,16 @@ EasyConnTheme.register({
       });
     }
 
-    // 7. 可选屏幕分辨率与比例信息浮层（由 EasyConnLayout 统一绘制）
-    if (typeof EasyConnLayout !== "undefined") {
-      EasyConnLayout.drawScreenInfo(ctx, m);
+    // 7. 可选屏幕分辨率与比例信息浮层（由 ZeewhoLayout 统一绘制）
+    if (typeof ZeewhoLayout !== "undefined") {
+      ZeewhoLayout.drawScreenInfo(ctx, m);
     }
   }
 });
 
 function resolveMetrics(d, state) {
-  if (typeof EasyConnLayout !== "undefined") {
-    return EasyConnLayout.metrics(d, state, { refW: 1024, refH: 480 });
+  if (typeof ZeewhoLayout !== "undefined") {
+    return ZeewhoLayout.metrics(d, state, { refW: 1024, refH: 480 });
   }
   const s = (d && d.screen) || (state && state.env) || {};
   const w = Math.max(160, Number(s.width) || 1024);
@@ -636,8 +636,8 @@ function resolveMetrics(d, state) {
   const sx = w / 1024, sy = h / 480, u = Math.min(sx, sy);
   return {
     w, h, pw, ph, sx, sy, u, aspect: pw / ph, logicalAspect: w / h,
-    aspectText: s.aspectText || (typeof EasyConnUtils.formatAspectRatio === "function"
-      ? EasyConnUtils.formatAspectRatio(pw, ph) : `${(pw / ph).toFixed(2)}:1`),
+    aspectText: s.aspectText || (typeof ZeewhoUtils.formatAspectRatio === "function"
+      ? ZeewhoUtils.formatAspectRatio(pw, ph) : `${(pw / ph).toFixed(2)}:1`),
     insets: { top: 0, right: 0, bottom: 0, left: 0 },
     safe: { x: 0, y: 0, w, h, right: w, bottom: h },
     isNarrow: w / h < 1.85, isUltraWide: w / h >= 2.3,
@@ -648,25 +648,25 @@ function resolveMetrics(d, state) {
 }
 
 function resolveThreeZone(m, opts) {
-  if (typeof EasyConnLayout !== "undefined") {
-    return EasyConnLayout.threeZone(m, opts);
+  if (typeof ZeewhoLayout !== "undefined") {
+    return ZeewhoLayout.threeZone(m, opts);
   }
   const o = opts || {};
-  const navMix = EasyConnUtils.clamp(o.navMix || 0, 0, 1);
+  const navMix = ZeewhoUtils.clamp(o.navMix || 0, 0, 1);
   const u = m.u, sf = m.safe;
-  const topH = o.topH != null ? o.topH : Math.round(EasyConnUtils.clamp(sf.h * 0.108, 36 * u, 64 * u));
-  const botH = o.botH != null ? o.botH : Math.round(EasyConnUtils.clamp(sf.h * 0.088, 30 * u, 52 * u));
-  const padX = o.padX != null ? o.padX : Math.round(EasyConnUtils.clamp(sf.w * 0.025, 16 * u, 36 * u));
-  const gap = o.gap != null ? o.gap : Math.round(EasyConnUtils.clamp(sf.w * 0.018, 12 * u, 26 * u));
+  const topH = o.topH != null ? o.topH : Math.round(ZeewhoUtils.clamp(sf.h * 0.108, 36 * u, 64 * u));
+  const botH = o.botH != null ? o.botH : Math.round(ZeewhoUtils.clamp(sf.h * 0.088, 30 * u, 52 * u));
+  const padX = o.padX != null ? o.padX : Math.round(ZeewhoUtils.clamp(sf.w * 0.025, 16 * u, 36 * u));
+  const gap = o.gap != null ? o.gap : Math.round(ZeewhoUtils.clamp(sf.w * 0.018, 12 * u, 26 * u));
   const bx = sf.x + padX, by = sf.y + topH, bw = Math.max(1, sf.w - padX * 2), bh = Math.max(120, sf.h - topH - botH);
   const lr = o.leftRatio != null ? o.leftRatio : 0.255;
   const rr = o.rightRatio != null ? o.rightRatio : 0.255;
   const nr = o.navRatio != null ? o.navRatio : 0.42;
-  const lw = Math.round(EasyConnUtils.clamp(bw * EasyConnUtils.lerp(lr, lr * 0.86, navMix), 150 * u, 340 * u));
-  const rw = Math.round(EasyConnUtils.clamp(bw * rr, 150 * u, 340 * u));
-  const nw = Math.round(EasyConnUtils.clamp(bw * nr, 240 * u, bw * 0.48));
+  const lw = Math.round(ZeewhoUtils.clamp(bw * ZeewhoUtils.lerp(lr, lr * 0.86, navMix), 150 * u, 340 * u));
+  const rw = Math.round(ZeewhoUtils.clamp(bw * rr, 150 * u, 340 * u));
+  const nw = Math.round(ZeewhoUtils.clamp(bw * nr, 240 * u, bw * 0.48));
   const rx = bx + bw - rw, nx = bx + bw - nw;
-  const cx1 = bx + lw + gap, cx2 = EasyConnUtils.lerp(rx - gap, nx - gap, navMix);
+  const cx1 = bx + lw + gap, cx2 = ZeewhoUtils.lerp(rx - gap, nx - gap, navMix);
   const cw = Math.max(80, cx2 - cx1);
   const mk = (x, y, ww, hh) => ({ x, y, w: ww, h: hh, right: x + ww, bottom: y + hh });
   return {
@@ -678,7 +678,7 @@ function resolveThreeZone(m, opts) {
     right: mk(rx, by, rw, bh),
     nav: mk(nx, by, nw, bh),
     dial: { cx: cx1 + cw * 0.5, cy: by + bh * 0.5, r: Math.max(40, Math.min(cw * 0.47, bh * 0.47)) },
-    wingAlpha: EasyConnUtils.clamp(1 - navMix * 2.2, 0, 1)
+    wingAlpha: ZeewhoUtils.clamp(1 - navMix * 2.2, 0, 1)
   };
 }
 

@@ -1,6 +1,6 @@
-/// <reference path="../../devkit/types/easyconn-theme.d.ts" />
+/// <reference path="../../devkit/types/zeewho-theme.d.ts" />
 
-EasyConnTheme.register({
+ZeewhoTheme.register({
   onInit(env, state) {
     state.env = env || { width: 1024, height: 600, pixelWidth: 1024, pixelHeight: 600 };
     if (!state.inited) {
@@ -39,11 +39,11 @@ EasyConnTheme.register({
       state.navMix = navActive ? 1 : 0;
       state.inited = true;
     } else {
-      state.smoothSpeed = EasyConnUtils.damp(state.smoothSpeed, rawSpeed, 12, dt);
-      state.smoothPower = EasyConnUtils.damp(state.smoothPower, rawPower, 10, dt);
-      state.smoothSoc = EasyConnUtils.damp(state.smoothSoc, rawSoc, 8, dt);
-      state.smoothHeading = EasyConnUtils.damp(state.smoothHeading, rawHdg, 7, dt);
-      state.navMix = EasyConnUtils.damp(state.navMix, navActive ? 1 : 0, 10, dt);
+      state.smoothSpeed = ZeewhoUtils.damp(state.smoothSpeed, rawSpeed, 12, dt);
+      state.smoothPower = ZeewhoUtils.damp(state.smoothPower, rawPower, 10, dt);
+      state.smoothSoc = ZeewhoUtils.damp(state.smoothSoc, rawSoc, 8, dt);
+      state.smoothHeading = ZeewhoUtils.damp(state.smoothHeading, rawHdg, 7, dt);
+      state.navMix = ZeewhoUtils.damp(state.navMix, navActive ? 1 : 0, 10, dt);
     }
 
     const ink = "#22160E";
@@ -51,7 +51,7 @@ EasyConnTheme.register({
     const darkPanel = "#1C140E";
     const cream = "#FAF3E3";
     const scaleMax = Math.max(40, (d.speed && d.speed.maxScaleKmh) || 100);
-    const speedRatio = EasyConnUtils.clamp(state.smoothSpeed / scaleMax, 0, 1);
+    const speedRatio = ZeewhoUtils.clamp(state.smoothSpeed / scaleMax, 0, 1);
 
     // 1. 全画幅手绘 G 笔墨线与透明水彩底图
     ctx.clear("#FBF6EA");
@@ -192,7 +192,7 @@ EasyConnTheme.register({
     ctx.drawText(isRegen ? "回充 REGEN" : "动力 POWER", rx + 10 * ps, midY + 75 * sy, {
       size: 10 * ps, font: "din", weight: "bold", color: isRegen ? "#38BDF8" : "#FF8A7A"
     });
-    ctx.drawText(EasyConnUtils.formatPower(d.battery && d.battery.powerW), rx + 10 * ps, midY + 89 * sy, {
+    ctx.drawText(ZeewhoUtils.formatPower(d.battery && d.battery.powerW), rx + 10 * ps, midY + 89 * sy, {
       size: 22 * ps, font: "din", weight: "heavy", color: isRegen ? "#38BDF8" : cream, monoDigits: true
     });
     ctx.drawText(`本次 ${distStr}`, rx + rw - 10 * ps, midY + 95 * sy, {
@@ -253,8 +253,8 @@ EasyConnTheme.register({
       });
     }
 
-    if (typeof EasyConnLayout !== "undefined") {
-      EasyConnLayout.drawScreenInfo(ctx, m, {
+    if (typeof ZeewhoLayout !== "undefined") {
+      ZeewhoLayout.drawScreenInfo(ctx, m, {
         bg: "rgba(28, 20, 14, 0.86)",
         border: "rgba(217, 138, 28, 0.55)"
       });
@@ -263,8 +263,8 @@ EasyConnTheme.register({
 });
 
 function getLayoutMetrics(d, state) {
-  if (typeof EasyConnLayout !== "undefined") {
-    return EasyConnLayout.metrics(d, state, { refW: 1024, refH: 480 });
+  if (typeof ZeewhoLayout !== "undefined") {
+    return ZeewhoLayout.metrics(d, state, { refW: 1024, refH: 480 });
   }
   const s = (d && d.screen) || (state && state.env) || {};
   const w = Math.max(160, Number(s.width) || 1024);

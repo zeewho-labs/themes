@@ -272,10 +272,10 @@
       speedHistory: [12, 22, 31, 38, 44, 48, 52, 49, 46, 48],
     };
 
-    window.EasyConnUtils = Object.freeze({
+    window.ZeewhoUtils = Object.freeze({
       clamp(v, lo, hi) { const n = Number(v); return !isFinite(n) ? lo : Math.min(hi, Math.max(lo, n)); },
-      lerp(a, b, t) { const u = EasyConnUtils.clamp(t, 0, 1); return a + (b - a) * u; },
-      smoothstep(t) { const u = EasyConnUtils.clamp(t, 0, 1); return u * u * (3 - 2 * u); },
+      lerp(a, b, t) { const u = ZeewhoUtils.clamp(t, 0, 1); return a + (b - a) * u; },
+      smoothstep(t) { const u = ZeewhoUtils.clamp(t, 0, 1); return u * u * (3 - 2 * u); },
       damp(cur, target, lambda, dt) {
         const k = 1 - Math.exp(-Math.max(0.01, Number(lambda) || 8) * Math.max(0, Number(dt) || 0.016));
         return cur + (target - cur) * k;
@@ -313,8 +313,8 @@
       }
     });
 
-    window.EasyConnLayout = (function() {
-      var U = window.EasyConnUtils;
+    window.ZeewhoLayout = (function() {
+      var U = window.ZeewhoUtils;
       function makeRect(x, y, w, h) {
         var rx = Number(x) || 0;
         var ry = Number(y) || 0;
@@ -534,10 +534,10 @@
       });
     })();
     if (typeof globalThis !== "undefined") {
-      globalThis.EasyConnLayout = window.EasyConnLayout;
+      globalThis.ZeewhoLayout = window.ZeewhoLayout;
     }
 
-    window.EasyConnTheme = Object.freeze({
+    window.ZeewhoTheme = Object.freeze({
       apiVersion: 1,
       register(impl) {
         registeredTheme = impl;
@@ -649,7 +649,7 @@
       g.font = '700 20px "DIN Alternate", sans-serif';
       g.textBaseline = "top";
       g.textAlign = "left";
-      g.fillText(EasyConnUtils.formatDistance(data.nav.turnDistanceM) + "  左转", x + 14, y + 10);
+      g.fillText(ZeewhoUtils.formatDistance(data.nav.turnDistanceM) + "  左转", x + 14, y + 10);
       g.fillStyle = "rgba(255,255,255,0.68)";
       g.font = '500 12px -apple-system, sans-serif';
       g.fillText("进入 " + data.nav.nextRoadName, x + 14, y + 34);
@@ -675,7 +675,7 @@
       g.textAlign = "center";
       g.textBaseline = "middle";
       g.fillText(
-        `剩 ${EasyConnUtils.formatDistance(data.nav.remainDistanceM)} · ${EasyConnUtils.formatDuration(data.nav.remainTimeSec)}`,
+        `剩 ${ZeewhoUtils.formatDistance(data.nav.remainDistanceM)} · ${ZeewhoUtils.formatDuration(data.nav.remainTimeSec)}`,
         x + w * 0.5,
         y + h - 17
       );
@@ -690,7 +690,7 @@
         translate(dx, dy) { g.translate(dx, dy); },
         scale(sx, sy) { g.scale(sx, sy === undefined ? sx : sy); },
         rotate(deg) { g.rotate((deg * Math.PI) / 180); },
-        setAlpha(a) { g.globalAlpha = EasyConnUtils.clamp(a, 0, 1); },
+        setAlpha(a) { g.globalAlpha = ZeewhoUtils.clamp(a, 0, 1); },
         setShadow(blur, color, ox, oy) {
           g.shadowBlur = blur || 0;
           g.shadowColor = color || "rgba(0,0,0,0.5)";
@@ -839,7 +839,7 @@
       const pw = pixelW || canvasEl.width;
       const ph = pixelH || canvasEl.height;
       const aspectRatio = ph > 0 ? pw / ph : 0;
-      const aspectText = EasyConnUtils.formatAspectRatio(pw, ph);
+      const aspectText = ZeewhoUtils.formatAspectRatio(pw, ph);
       return {
         time: {
           nowSec,
@@ -953,7 +953,7 @@
       const valMap = {
         speed: [Math.round(d.speed.kmh) + " km/h", "速度"],
         soc: [d.battery.soc != null ? d.battery.soc + "%" : "--%", "电量"],
-        power: [EasyConnUtils.formatPower(d.battery.powerW), "功率"],
+        power: [ZeewhoUtils.formatPower(d.battery.powerW), "功率"],
         clock: [d.time.hhmm, "时间"],
         range: [d.trip.rangeKm != null ? d.trip.rangeKm + " km" : "-- km", "续航"],
         tire_pressure: [d.tire.frontBar != null ? `${d.tire.frontBar}/${d.tire.rearBar} bar` : "-- bar", "胎压"],
@@ -1157,7 +1157,7 @@
               registeredTheme.onInit({
                 apiVersion: 1, width: lw, height: lh, pixelWidth: pw, pixelHeight: ph,
                 aspectRatio: ph > 0 ? pw / ph : 0,
-                aspectText: EasyConnUtils.formatAspectRatio(pw, ph),
+                aspectText: ZeewhoUtils.formatAspectRatio(pw, ph),
                 screenId: document.getElementById("screenSelect").value,
                 insets: { top: 0, bottom: 0, left: 0, right: 0 },
                 isPreview: true
