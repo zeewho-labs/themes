@@ -1,5 +1,5 @@
 // ZEEWHO Themes Script API v1 Type Definitions
-// 在 theme.js 首行加入 `/// <reference path="./easyconn-theme.d.ts" />` 即可获得完整智能补全。
+// 在 theme.js 首行加入 `/// <reference path="./zeewho-theme.d.ts" />` 即可获得完整智能补全。
 
 declare interface ThemeEnv {
   readonly apiVersion: number;
@@ -249,12 +249,12 @@ declare interface ThemeLifecycle<S extends Record<string, any> = Record<string, 
   onSettingsChange?(settings: Record<string, string | number | boolean>, state: S): void;
 }
 
-declare const EasyConnTheme: {
+declare const ZeewhoTheme: {
   readonly apiVersion: number;
   register<S extends Record<string, any> = Record<string, any>>(impl: ThemeLifecycle<S>): void;
 };
 
-declare const EasyConnUtils: {
+declare const ZeewhoUtils: {
   clamp(v: number, lo: number, hi: number): number;
   lerp(a: number, b: number, t: number): number;
   smoothstep(t: number): number;
@@ -345,7 +345,7 @@ declare interface ThemeScreenInfoBadgeOptions {
   align?: "bottom-right" | "top-right" | "bottom-left" | "top-left";
 }
 
-declare const EasyConnLayout: {
+declare const ZeewhoLayout: {
   metrics(data: ThemeFrameData, state?: Record<string, any>, opts?: ThemeLayoutMetricsOptions): ThemeLayoutMetrics;
   inset(rect: ThemeRect, top?: number, right?: number, bottom?: number, left?: number): ThemeRect;
   fitRect(container: ThemeRect, targetAspect: number): ThemeFittedRect;

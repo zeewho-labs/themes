@@ -1,6 +1,6 @@
-/// <reference path="../../devkit/types/easyconn-theme.d.ts" />
+/// <reference path="../../devkit/types/zeewho-theme.d.ts" />
 
-EasyConnTheme.register({
+ZeewhoTheme.register({
   onInit(env, state) {
     state.env = env || { width: 1024, height: 600, pixelWidth: 1024, pixelHeight: 600 };
     if (!state.inited) {
@@ -36,14 +36,14 @@ EasyConnTheme.register({
       state.navMix = navActive ? 1 : 0;
       state.inited = true;
     } else {
-      state.smoothSpeed = EasyConnUtils.damp(state.smoothSpeed, rawSpeed, 12, dt);
-      state.smoothPower = EasyConnUtils.damp(state.smoothPower, rawPower, 10, dt);
-      state.smoothSoc = EasyConnUtils.damp(state.smoothSoc, rawSoc, 8, dt);
-      state.navMix = EasyConnUtils.damp(state.navMix, navActive ? 1 : 0, 10, dt);
+      state.smoothSpeed = ZeewhoUtils.damp(state.smoothSpeed, rawSpeed, 12, dt);
+      state.smoothPower = ZeewhoUtils.damp(state.smoothPower, rawPower, 10, dt);
+      state.smoothSoc = ZeewhoUtils.damp(state.smoothSoc, rawSoc, 8, dt);
+      state.navMix = ZeewhoUtils.damp(state.navMix, navActive ? 1 : 0, 10, dt);
     }
 
     const scaleMax = Math.max(40, (d.speed && d.speed.maxScaleKmh) || 100);
-    const speedRatio = EasyConnUtils.clamp(state.smoothSpeed / scaleMax, 0, 1);
+    const speedRatio = ZeewhoUtils.clamp(state.smoothSpeed / scaleMax, 0, 1);
     const now = (d.time && d.time.nowSec) || 0;
 
     // 1. 全画幅底图与阅读保护渐变
@@ -68,7 +68,7 @@ EasyConnTheme.register({
 
     const chevronCount = 5;
     const throttleRatio = d.drive && d.drive.throttlePct != null
-      ? EasyConnUtils.clamp(d.drive.throttlePct / 100, 0, 1)
+      ? ZeewhoUtils.clamp(d.drive.throttlePct / 100, 0, 1)
       : speedRatio;
     for (let i = 0; i < chevronCount; i++) {
       const bx = (266 + i * 16) * u;
@@ -223,7 +223,7 @@ EasyConnTheme.register({
     ctx.drawText(socStr, c1, panelTop + 20 * sy, {
       size: 38 * u, font: "din", weight: "heavy", color: isLowSoc ? "#FF455E" : "#FAF7F2", monoDigits: true
     });
-    const socRatio = EasyConnUtils.clamp(state.smoothSoc / 100, 0, 1);
+    const socRatio = ZeewhoUtils.clamp(state.smoothSoc / 100, 0, 1);
     for (let i = 0; i < 10; i++) {
       const lit = d.battery && d.battery.soc != null && (i + 0.5) / 10 <= socRatio;
       const col = !lit ? "rgba(255,255,255,0.14)" : (isLowSoc ? "#FF455E" : (i < 5 ? cyan : pink));
@@ -242,10 +242,10 @@ EasyConnTheme.register({
     ctx.drawText(isRegen ? "REGEN" : "POWER", c2 + 6 * u, panelTop + 8 * sy, {
       size: 10 * u, font: "din", weight: "heavy", baseline: "middle", color: "#0C0C12"
     });
-    ctx.drawText(EasyConnUtils.formatPower(d.battery && d.battery.powerW), c2, panelTop + 22 * sy, {
+    ctx.drawText(ZeewhoUtils.formatPower(d.battery && d.battery.powerW), c2, panelTop + 22 * sy, {
       size: 33 * u, font: "din", weight: "heavy", color: isRegen ? cyan : "#FAF7F2", monoDigits: true
     });
-    const pRatio = EasyConnUtils.clamp(Math.abs(state.smoothPower) / 4000, 0, 1);
+    const pRatio = ZeewhoUtils.clamp(Math.abs(state.smoothPower) / 4000, 0, 1);
     ctx.fillRect(c2, panelTop + 65 * sy, 122 * u, 7 * sy, "rgba(255,255,255,0.14)", 1);
     if (pRatio > 0.01) ctx.fillRect(c2, panelTop + 65 * sy, 122 * u * pRatio, 7 * sy, isRegen ? cyan : pink, 1);
     const peakStr = d.battery && d.battery.peakPowerW != null
@@ -316,8 +316,8 @@ EasyConnTheme.register({
       });
     }
 
-    if (typeof EasyConnLayout !== "undefined") {
-      EasyConnLayout.drawScreenInfo(ctx, m, {
+    if (typeof ZeewhoLayout !== "undefined") {
+      ZeewhoLayout.drawScreenInfo(ctx, m, {
         bg: "rgba(12, 12, 18, 0.86)",
         border: "rgba(255, 24, 152, 0.55)"
       });
@@ -326,8 +326,8 @@ EasyConnTheme.register({
 });
 
 function getLayoutMetrics(d, state) {
-  if (typeof EasyConnLayout !== "undefined") {
-    return EasyConnLayout.metrics(d, state, { refW: 1024, refH: 480 });
+  if (typeof ZeewhoLayout !== "undefined") {
+    return ZeewhoLayout.metrics(d, state, { refW: 1024, refH: 480 });
   }
   const s = (d && d.screen) || (state && state.env) || {};
   const w = Math.max(160, Number(s.width) || 1024);

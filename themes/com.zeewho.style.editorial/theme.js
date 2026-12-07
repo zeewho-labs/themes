@@ -1,6 +1,6 @@
-/// <reference path="../../devkit/types/easyconn-theme.d.ts" />
+/// <reference path="../../devkit/types/zeewho-theme.d.ts" />
 
-EasyConnTheme.register({
+ZeewhoTheme.register({
   onInit(env, state) {
     state.env = env || { width: 1024, height: 600, pixelWidth: 1024, pixelHeight: 600 };
     if (!state.inited) {
@@ -36,17 +36,17 @@ EasyConnTheme.register({
       state.navMix = navActive ? 1 : 0;
       state.inited = true;
     } else {
-      state.smoothSpeed = EasyConnUtils.damp(state.smoothSpeed, rawSpeed, 12, dt);
-      state.smoothPower = EasyConnUtils.damp(state.smoothPower, rawPower, 10, dt);
-      state.smoothSoc = EasyConnUtils.damp(state.smoothSoc, rawSoc, 8, dt);
-      state.navMix = EasyConnUtils.damp(state.navMix, navActive ? 1 : 0, 10, dt);
+      state.smoothSpeed = ZeewhoUtils.damp(state.smoothSpeed, rawSpeed, 12, dt);
+      state.smoothPower = ZeewhoUtils.damp(state.smoothPower, rawPower, 10, dt);
+      state.smoothSoc = ZeewhoUtils.damp(state.smoothSoc, rawSoc, 8, dt);
+      state.navMix = ZeewhoUtils.damp(state.navMix, navActive ? 1 : 0, 10, dt);
     }
 
     const ink = "#111216";
     const muted = "#5A5D66";
     const rule = "rgba(17,18,22,0.22)";
     const scaleMax = Math.max(40, (d.speed && d.speed.maxScaleKmh) || 100);
-    const speedRatio = EasyConnUtils.clamp(state.smoothSpeed / scaleMax, 0, 1);
+    const speedRatio = ZeewhoUtils.clamp(state.smoothSpeed / scaleMax, 0, 1);
 
     // 1. 全画幅居中人物大片纯白纸底
     ctx.clear("#F6F4EF");
@@ -85,7 +85,7 @@ EasyConnTheme.register({
       size: 10 * cScale, font: "din", weight: "bold", color: ink, kern: 0.8 * cScale
     });
     const throttleRatio = d.drive && d.drive.throttlePct != null
-      ? EasyConnUtils.clamp(d.drive.throttlePct / 100, 0, 1)
+      ? ZeewhoUtils.clamp(d.drive.throttlePct / 100, 0, 1)
       : speedRatio;
     for (let i = 0; i < 5; i++) {
       const bx = leftX + 70 * cScale + i * 14 * cScale;
@@ -234,7 +234,7 @@ EasyConnTheme.register({
       ctx.drawText(rangeStr, rightEdge, 116 * sy, {
         size: 12 * cScale, font: "din", weight: "semibold", align: "right", color: muted, monoDigits: true
       });
-      const socRatio = EasyConnUtils.clamp(state.smoothSoc / 100, 0, 1);
+      const socRatio = ZeewhoUtils.clamp(state.smoothSoc / 100, 0, 1);
       ctx.fillRect(rightColX, 138 * sy, rw, 8 * sy, "rgba(17,18,22,0.14)", 0);
       if (d.battery && d.battery.soc != null && socRatio > 0.01) {
         ctx.fillRect(rightColX, 138 * sy, rw * socRatio, 8 * sy, isLowSoc ? "#D92626" : blue, 0);
@@ -246,7 +246,7 @@ EasyConnTheme.register({
       ctx.drawText(isRegen ? "02 / REGEN" : "02 / POWER", rightColX + 6 * cScale, 185 * sy, {
         size: 10 * cScale, font: "din", weight: "heavy", baseline: "middle", color: "#FFFFFF", kern: 0.8 * cScale
       });
-      ctx.drawText(EasyConnUtils.formatPower(d.battery && d.battery.powerW), rightColX, 200 * sy, {
+      ctx.drawText(ZeewhoUtils.formatPower(d.battery && d.battery.powerW), rightColX, 200 * sy, {
         size: 40 * cScale, font: "din", weight: "heavy", color: isRegen ? blue : ink, monoDigits: true
       });
       const peakStr = d.battery && d.battery.peakPowerW != null
@@ -255,7 +255,7 @@ EasyConnTheme.register({
       ctx.drawText(peakStr, rightColX, 248 * sy, {
         size: 12.5 * cScale, font: "din", weight: "semibold", color: muted, monoDigits: true
       });
-      const pRatio = EasyConnUtils.clamp(Math.abs(state.smoothPower) / 4000, 0, 1);
+      const pRatio = ZeewhoUtils.clamp(Math.abs(state.smoothPower) / 4000, 0, 1);
       ctx.fillRect(rightColX, 268 * sy, rw, 6 * sy, "rgba(17,18,22,0.14)", 0);
       if (pRatio > 0.01) {
         ctx.fillRect(rightColX, 268 * sy, rw * pRatio, 6 * sy, isRegen ? blue : ink, 0);
@@ -302,8 +302,8 @@ EasyConnTheme.register({
       drawEditorialBarcode(ctx, rightEdge - 72 * cScale, 441 * sy, 72 * cScale, 20 * sy, ink);
     }
 
-    if (typeof EasyConnLayout !== "undefined") {
-      EasyConnLayout.drawScreenInfo(ctx, m, {
+    if (typeof ZeewhoLayout !== "undefined") {
+      ZeewhoLayout.drawScreenInfo(ctx, m, {
         bg: "rgba(17, 18, 22, 0.86)",
         border: "rgba(255, 255, 255, 0.24)"
       });
@@ -312,8 +312,8 @@ EasyConnTheme.register({
 });
 
 function getLayoutMetrics(d, state) {
-  if (typeof EasyConnLayout !== "undefined") {
-    return EasyConnLayout.metrics(d, state, { refW: 1024, refH: 480 });
+  if (typeof ZeewhoLayout !== "undefined") {
+    return ZeewhoLayout.metrics(d, state, { refW: 1024, refH: 480 });
   }
   const s = (d && d.screen) || (state && state.env) || {};
   const w = Math.max(160, Number(s.width) || 1024);

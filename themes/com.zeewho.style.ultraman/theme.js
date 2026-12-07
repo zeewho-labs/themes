@@ -1,6 +1,6 @@
-/// <reference path="../../devkit/types/easyconn-theme.d.ts" />
+/// <reference path="../../devkit/types/zeewho-theme.d.ts" />
 
-EasyConnTheme.register({
+ZeewhoTheme.register({
   onInit(env, state) {
     state.env = env || { width: 1024, height: 600, pixelWidth: 1024, pixelHeight: 600 };
     if (!state.inited) {
@@ -37,17 +37,17 @@ EasyConnTheme.register({
       state.navMix = navActive ? 1 : 0;
       state.inited = true;
     } else {
-      state.smoothSpeed = EasyConnUtils.damp(state.smoothSpeed, rawSpeed, 12, dt);
-      state.smoothPower = EasyConnUtils.damp(state.smoothPower, rawPower, 10, dt);
-      state.smoothSoc = EasyConnUtils.damp(state.smoothSoc, rawSoc, 8, dt);
-      state.navMix = EasyConnUtils.damp(state.navMix, navActive ? 1 : 0, 10, dt);
+      state.smoothSpeed = ZeewhoUtils.damp(state.smoothSpeed, rawSpeed, 12, dt);
+      state.smoothPower = ZeewhoUtils.damp(state.smoothPower, rawPower, 10, dt);
+      state.smoothSoc = ZeewhoUtils.damp(state.smoothSoc, rawSoc, 8, dt);
+      state.navMix = ZeewhoUtils.damp(state.navMix, navActive ? 1 : 0, 10, dt);
     }
 
     const navy = "#151F33";
     const navyDeep = "#0D1524";
     const paper = "#EFECE6";
     const scaleMax = Math.max(40, (d.speed && d.speed.maxScaleKmh) || 100);
-    const speedRatio = EasyConnUtils.clamp(state.smoothSpeed / scaleMax, 0, 1);
+    const speedRatio = ZeewhoUtils.clamp(state.smoothSpeed / scaleMax, 0, 1);
     const now = (d.time && d.time.nowSec) || 0;
 
     const isLowSoc = d.battery && d.battery.soc != null && d.battery.soc <= 20;
@@ -174,7 +174,7 @@ EasyConnTheme.register({
     ctx.drawText(rangeStr, cardX + c1W - 12 * cs, c1Y + 54 * sy, {
       size: 12 * cs, font: "din", weight: "semibold", align: "right", color: "rgba(255,255,255,0.68)", monoDigits: true
     });
-    const socRatio = EasyConnUtils.clamp(state.smoothSoc / 100, 0, 1);
+    const socRatio = ZeewhoUtils.clamp(state.smoothSoc / 100, 0, 1);
     const cellTotalW = c1W - 26 * cs;
     const cellGap = 3.5 * cs;
     const cellW = (cellTotalW - cellGap * 11) / 12;
@@ -191,7 +191,7 @@ EasyConnTheme.register({
     ctx.drawText(isRegen ? "ENERGY REGEN" : "SPECIUM OUTPUT", cardX + 14 * cs, c2Y + 10 * sy, {
       size: 10.5 * cs, font: "din", weight: "heavy", color: isRegen ? beam : "#FF7070", kern: 1 * cs
     });
-    ctx.drawText(EasyConnUtils.formatPower(d.battery && d.battery.powerW), cardX + 14 * cs, c2Y + 30 * sy, {
+    ctx.drawText(ZeewhoUtils.formatPower(d.battery && d.battery.powerW), cardX + 14 * cs, c2Y + 30 * sy, {
       size: 32 * cs, font: "din", weight: "heavy", color: isRegen ? beam : "#FFFFFF", monoDigits: true
     });
     const peakStr = d.battery && d.battery.peakPowerW != null
@@ -200,7 +200,7 @@ EasyConnTheme.register({
     ctx.drawText(peakStr, cardX + 14 * cs, c2Y + 68 * sy, {
       size: 12 * cs, font: "din", weight: "semibold", color: "rgba(255,255,255,0.68)", monoDigits: true
     });
-    const pRatio = EasyConnUtils.clamp(Math.abs(state.smoothPower) / 4000, 0, 1);
+    const pRatio = ZeewhoUtils.clamp(Math.abs(state.smoothPower) / 4000, 0, 1);
     const pBarW = Math.max(40 * cs, c2W - 124 * cs);
     const pBarX = cardX + c2W - 12 * cs - pBarW;
     ctx.fillRect(pBarX, c2Y + 72 * sy, pBarW, 7 * sy, "rgba(255,255,255,0.16)", 1);
@@ -281,8 +281,8 @@ EasyConnTheme.register({
     }
 
     // 7. 可选屏幕分辨率与比例信息浮层（深海军蓝 + 光线青描边）
-    if (typeof EasyConnLayout !== "undefined") {
-      EasyConnLayout.drawScreenInfo(ctx, m, {
+    if (typeof ZeewhoLayout !== "undefined") {
+      ZeewhoLayout.drawScreenInfo(ctx, m, {
         bg: "rgba(13, 21, 36, 0.88)",
         border: "rgba(41, 182, 246, 0.45)"
       });
@@ -291,8 +291,8 @@ EasyConnTheme.register({
 });
 
 function resolveMetrics(d, state) {
-  if (typeof EasyConnLayout !== "undefined") {
-    return EasyConnLayout.metrics(d, state, { refW: 1024, refH: 480 });
+  if (typeof ZeewhoLayout !== "undefined") {
+    return ZeewhoLayout.metrics(d, state, { refW: 1024, refH: 480 });
   }
   const s = (d && d.screen) || (state && state.env) || {};
   const w = Math.max(160, Number(s.width) || 1024);
@@ -302,8 +302,8 @@ function resolveMetrics(d, state) {
   const sx = w / 1024, sy = h / 480, u = Math.min(sx, sy);
   return {
     w, h, pw, ph, sx, sy, u, aspect: pw / ph, logicalAspect: w / h,
-    aspectText: s.aspectText || (typeof EasyConnUtils.formatAspectRatio === "function"
-      ? EasyConnUtils.formatAspectRatio(pw, ph) : `${(pw / ph).toFixed(2)}:1`),
+    aspectText: s.aspectText || (typeof ZeewhoUtils.formatAspectRatio === "function"
+      ? ZeewhoUtils.formatAspectRatio(pw, ph) : `${(pw / ph).toFixed(2)}:1`),
     insets: { top: 0, right: 0, bottom: 0, left: 0 },
     safe: { x: 0, y: 0, w, h, right: w, bottom: h },
     isNarrow: w / h < 1.85, isUltraWide: w / h >= 2.3,
