@@ -2,17 +2,23 @@
 
 EasyConnTheme.register({
   onInit(env, state) {
-    state.smoothSpeed = 0;
-    state.smoothPower = 0;
-    state.smoothSoc = 0;
-    state.candyDeg = 0;
-    state.navMix = 0;
-    state.inited = false;
+    state.env = env || { width: 1024, height: 480, pixelWidth: 1024, pixelHeight: 480 };
+    if (!state.inited) {
+      state.smoothSpeed = 0;
+      state.smoothPower = 0;
+      state.smoothSoc = 0;
+      state.candyDeg = 0;
+      state.navMix = 0;
+    }
   },
 
   onRender(ctx, d, state) {
-    const W = 1024;
-    const H = 480;
+    const scr = resolveScreen(d, state);
+    const W = scr.w;
+    const H = scr.h;
+    const sy = H / 480;
+    const u = Math.min(W / 1024, H / 480);
+
     const heroRed = String(d.settings.heroRed || "#E61E2A");
     const gold = String(d.settings.goldColor || "#FFD000");
     const callsign = String(d.settings.callsign || "GG BOND · FIVE ELEMENTS");
@@ -64,51 +70,73 @@ EasyConnTheme.register({
     const alertRed = "#FF3B30";
     const okGreen = "#32D74B";
 
-    // =========================================================================
-    // 1. 防眩光暗色骑行座舱基底 + 状态感知环境光晕
-    // =========================================================================
-    ctx.fillLinearGradient(0, 0, W, H, 0, 0, 0, H, [bgTop, bgMid, bgBot]);
+    // 动态全画幅布局几何（自动适配 5:3 / 16:9 / 32:15 / 8:3 等任意车机屏无黑边）
+    const padX = Math.max(16 * u, W * 0.0235);
+    const topH = Math.round(46 * sy);
+    const botY = Math.round(H - 44 * sy);
+    const bodyTop = topH + Math.round(18 * sy);
+    const bodyBot = botY - Math.round(16 * sy);
+    const bodyH = Math.max(160, bodyBot - bodyTop);
+    const cardGap = Math.round(14 * sy);
+    const topCardH = Math.round((bodyH - cardGap) * 0.503);
+    const botCardH = bodyH - cardGap - topCardH;
 
-    const cx = EasyConnUtils.lerp(512, 376, navMix);
-    const cy = 232;
-    const dialR = EasyConnUtils.lerp(150, 134, navMix);
+    const normalWingW = Math.round(EasyConnUtils.clamp(W * 0.25, 178 * u, 340 * sy));
+    const navLeftW = Math.round(EasyConnUtils.clamp(W * 0.175, 140 * u, 250 * sy));
+    const leftW = Math.round(EasyConnUtils.lerp(normalWingW, navLeftW, navMix));
+
+    const navMapW = Math.round(EasyConnUtils.clamp(W * 0.435, 290 * u, 720 * sy));
+    const navMapX = W - padX - navMapW;
+
+    const normalCenterAvail = Math.max(120, W - 2 * padX - 2 * normalWingW);
+    const navMidLeft = padX + navLeftW;
+    const navCenterAvail = Math.max(120, navMapX - navMidLeft);
+
+    const normalDialR = Math.min(bodyH * 0.422, normalCenterAvail * 0.365);
+    const navDialR = Math.min(bodyH * 0.376, navCenterAvail * 0.385);
+    const dialR = EasyConnUtils.lerp(normalDialR, navDialR, navMix);
+    const dScale = dialR / 150;
+
+    const normalCx = W * 0.5;
+    const navCx = navMidLeft + navCenterAvail * 0.5;
+    const cx = EasyConnUtils.lerp(normalCx, navCx, navMix);
+    const cy = bodyTop + bodyH * 0.472;
+
+    // 1. 全画幅防眩光暗色座舱基底
+    ctx.fillLinearGradient(0, 0, W, H, 0, 0, 0, H, [bgTop, bgMid, bgBot]);
 
     const glowInner = isLowSoc
       ? "rgba(255, 59, 48, 0.22)"
       : (isRegen ? "rgba(41, 182, 246, 0.17)" : (isBoost ? "rgba(230, 30, 42, 0.22)" : "rgba(255, 208, 0, 0.12)"));
-    ctx.drawRadialGlow(cx, cy, dialR + 98, glowInner, "rgba(0, 0, 0, 0)");
+    ctx.drawRadialGlow(cx, cy, dialR + 96 * dScale, glowInner, "rgba(0, 0, 0, 0)");
 
-    // 顶栏与底栏座舱基准线
-    ctx.drawLine(24, 46, W - 24, 46, "rgba(255,255,255,0.08)", 1);
-    ctx.drawLine(24, 436, W - 24, 436, "rgba(255,255,255,0.08)", 1);
-    ctx.drawLine(24, 46, 72, 46, heroRed, 2);
-    ctx.drawLine(W - 72, 46, W - 24, 46, gold, 2);
+    ctx.drawLine(padX, topH, W - padX, topH, "rgba(255,255,255,0.08)", Math.max(1, u));
+    ctx.drawLine(padX, botY, W - padX, botY, "rgba(255,255,255,0.08)", Math.max(1, u));
+    ctx.drawLine(padX, topH, padX + 48 * u, topH, heroRed, Math.max(2, 2 * u));
+    ctx.drawLine(W - padX - 48 * u, topH, W - padX, topH, gold, Math.max(2, 2 * u));
 
-    // =========================================================================
-    // 2. T2 顶部状态眉栏（连接状态 + 联名铭牌 / 中央大时钟 / 日期与手机电量）
-    // =========================================================================
+    // 2. T2 顶部状态眉栏
+    const topMidY = topH * 0.52;
     const bleOn = Boolean(d.device && d.device.bleConnected);
-    ctx.fillCircle(34, 24, 4.5, bleOn ? okGreen : gold);
-    const srcLabel = bleOn ? "BLE" : "GPS";
-    ctx.drawText(srcLabel, 45, 24, {
-      size: 13,
+    ctx.fillCircle(padX + 8 * u, topMidY, 4.5 * u, bleOn ? okGreen : gold);
+    ctx.drawText(bleOn ? "BLE" : "GPS", padX + 19 * u, topMidY, {
+      size: 13 * u,
       font: "din",
       weight: "heavy",
       baseline: "middle",
       color: "#F1F5F9"
     });
-    ctx.drawText(callsign, 82, 24, {
-      size: 12.5,
+    ctx.drawText(callsign, padX + 54 * u, topMidY, {
+      size: 12.5 * u,
       font: "din",
       weight: "bold",
       baseline: "middle",
       color: "rgba(255,208,0,0.82)",
-      maxWidth: 280
+      maxWidth: Math.max(80, W * 0.34 - padX - 54 * u)
     });
 
-    // 居中通勤大时钟（骑行高频扫视点）
-    ctx.drawText(d.time.hhmm || "--:--", 512, 24, {
-      size: 26,
+    ctx.drawText(d.time.hhmm || "--:--", W * 0.5, topMidY, {
+      size: 26 * u,
       font: "din",
       weight: "heavy",
       align: "center",
@@ -117,22 +145,21 @@ EasyConnTheme.register({
       monoDigits: true
     });
 
-    // 右上日期与手机电量
     const dateWeekday = [d.time.dateText, d.time.weekday].filter(Boolean).join(" ");
     const phnPct = d.device && d.device.phoneBatteryPct != null
       ? `手机 ${d.device.phoneBatteryPct}%${d.device.phoneCharging ? "+" : ""}`
       : "手机 --";
-    ctx.drawText(phnPct, W - 28, 24, {
-      size: 13.5,
+    ctx.drawText(phnPct, W - padX, topMidY, {
+      size: 13.5 * u,
       font: "din",
       weight: "bold",
       align: "right",
       baseline: "middle",
       color: "#F1F5F9"
     });
-    const phnWidth = ctx.measureText(phnPct, { size: 13.5, font: "din", weight: "bold" }).width;
-    ctx.drawText(dateWeekday || "--/--", W - 42 - phnWidth, 24, {
-      size: 12.5,
+    const phnWidth = ctx.measureText(phnPct, { size: 13.5 * u, font: "din", weight: "bold" }).width;
+    ctx.drawText(dateWeekday || "--/--", W - padX - 14 * u - phnWidth, topMidY, {
+      size: 12.5 * u,
       font: "din",
       weight: "semibold",
       align: "right",
@@ -140,74 +167,70 @@ EasyConnTheme.register({
       color: "rgba(255,255,255,0.52)"
     });
 
-    // =========================================================================
-    // 3. T0 中央核心主视区：「五灵锁」270° 主时速表盘 + 档位胶囊 + 猪猪侠徽章
-    // =========================================================================
+    // 3. T0 中央五灵锁 270° 主时速表盘
     const startDeg = 135;
     const sweepDeg = 270;
     const endDeg = startDeg + sweepDeg;
 
-    // 内凹物理表盘底衬，强化中央数字对比层次
-    ctx.fillCircle(cx, cy, dialR - 8, "rgba(9, 12, 19, 0.78)");
-    ctx.strokeCircle(cx, cy, dialR - 50, "rgba(255, 255, 255, 0.05)", 1);
+    ctx.fillCircle(cx, cy, dialR - 8 * dScale, "rgba(9, 12, 19, 0.78)");
+    ctx.strokeCircle(cx, cy, dialR - 50 * dScale, "rgba(255, 255, 255, 0.05)", Math.max(1, dScale));
 
-    // 3.1 非导航态双翼外护弧（左翼：SOC 电量弧；右翼：实时功率/回充弧）
+    // 双翼外护弧（仅非导航态且横向空间充足时显示）
     const wingAlpha = EasyConnUtils.clamp(1 - navMix * 2.2, 0, 1);
-    if (wingAlpha > 0.01) {
-      const outerArcR = dialR + 25;
+    if (wingAlpha > 0.01 && normalCenterAvail >= dialR * 2.38) {
+      const outerArcR = dialR + 22 * dScale;
       ctx.save();
       ctx.setAlpha(wingAlpha);
-
-      ctx.drawArc(cx, cy, outerArcR, 148, 212, "rgba(255,255,255,0.08)", 5, "round");
+      ctx.drawArc(cx, cy, outerArcR, 148, 212, "rgba(255,255,255,0.08)", 5 * dScale, "round");
       if (hasSoc && socRatio > 0.01) {
         const socCol = isLowSoc ? alertRed : (isWarnSoc ? "#FF9F0A" : gold);
-        ctx.drawArc(cx, cy, outerArcR, 148, 148 + 64 * socRatio, socCol, 5, "round");
+        ctx.drawArc(cx, cy, outerArcR, 148, 148 + 64 * socRatio, socCol, 5 * dScale, "round");
       }
-
-      ctx.drawArc(cx, cy, outerArcR, 328, 392, "rgba(255,255,255,0.08)", 5, "round");
+      ctx.drawArc(cx, cy, outerArcR, 328, 392, "rgba(255,255,255,0.08)", 5 * dScale, "round");
       const pWingRatio = EasyConnUtils.clamp(Math.abs(state.smoothPower) / 4500, 0, 1);
       if (pWingRatio > 0.01) {
         const pSpan = 64 * pWingRatio;
-        ctx.drawArc(cx, cy, outerArcR, 392 - pSpan, 392, isRegen ? regenCyan : heroRed, 5, "round");
+        ctx.drawArc(cx, cy, outerArcR, 392 - pSpan, 392, isRegen ? regenCyan : heroRed, 5 * dScale, "round");
       }
       ctx.restore();
     }
 
-    // 3.2 五灵锁装甲外圈与 12 点钟猪猪侠护目镜猪耳冠冕
-    ctx.strokeCircle(cx, cy, dialR + 12, "rgba(255,255,255,0.08)", 1.5);
+    // 装甲外圈与 12 点钟冠冕
+    ctx.strokeCircle(cx, cy, dialR + 12 * dScale, "rgba(255,255,255,0.08)", 1.5 * dScale);
     for (let k = 0; k < 5; k++) {
-      if (k === 2) continue; // 顶部留给猪耳护目镜冠冕，避免线条重叠
+      if (k === 2) continue;
       const notchCenter = 162 + k * 54;
-      ctx.drawArc(cx, cy, dialR + 12, notchCenter - 7, notchCenter + 7, "rgba(230,30,42,0.62)", 3, "round");
+      ctx.drawArc(cx, cy, dialR + 12 * dScale, notchCenter - 7, notchCenter + 7, "rgba(230,30,42,0.62)", 3 * dScale, "round");
     }
-    drawGGBondCrown(ctx, cx, cy - dialR - 14, heroRed, gold);
+    drawGGBondCrown(ctx, cx, cy - dialR - 13 * dScale, dScale, heroRed, gold);
 
-    // 3.3 主速度环底轨 + 高速红区预警带 + 动态高亮弧
-    ctx.drawArc(cx, cy, dialR, startDeg, endDeg, "rgba(255,255,255,0.10)", 15, "round");
-    ctx.drawArc(cx, cy, dialR, startDeg + sweepDeg * 0.78, endDeg, "rgba(230,30,42,0.24)", 15, "butt");
+    // 主速度环与高速红区
+    const arcW = 15 * dScale;
+    ctx.drawArc(cx, cy, dialR, startDeg, endDeg, "rgba(255,255,255,0.10)", arcW, "round");
+    ctx.drawArc(cx, cy, dialR, startDeg + sweepDeg * 0.78, endDeg, "rgba(230,30,42,0.24)", arcW, "butt");
 
     const activeArcCol = isFault ? alertRed : (isBoost ? heroRed : gold);
     if (speedRatio > 0.005) {
       const curDeg = startDeg + sweepDeg * speedRatio;
-      ctx.setShadow(12, activeArcCol, 0, 0);
-      ctx.drawArc(cx, cy, dialR, startDeg, curDeg, activeArcCol, 15, "round");
+      ctx.setShadow(12 * dScale, activeArcCol, 0, 0);
+      ctx.drawArc(cx, cy, dialR, startDeg, curDeg, activeArcCol, arcW, "round");
       ctx.clearShadow();
 
       const tipRad = (curDeg * Math.PI) / 180;
       const tipX = cx + Math.cos(tipRad) * dialR;
       const tipY = cy + Math.sin(tipRad) * dialR;
-      drawSolidStar(ctx, tipX, tipY, 8.5, 4.0, "#FFFFFF", "#10141F", 1.5);
+      drawSolidStar(ctx, tipX, tipY, 8.5 * dScale, 4.0 * dScale, "#FFFFFF", "#10141F", 1.5 * dScale);
     }
 
-    // 3.4 内圈精细刻度与整十速度标尺数字
+    // 刻度与数字标尺
     const totalTicks = 25;
     for (let i = 0; i <= totalTicks; i++) {
       const t = i / totalTicks;
       const deg = startDeg + sweepDeg * t;
       const rad = (deg * Math.PI) / 180;
       const isMajor = i % 5 === 0;
-      const rOuter = dialR - 12;
-      const rInner = dialR - (isMajor ? 22 : 17);
+      const rOuter = dialR - 12 * dScale;
+      const rInner = dialR - (isMajor ? 22 : 17) * dScale;
       const lit = t <= speedRatio + 0.002;
       const tickCol = lit
         ? (t >= 0.78 ? heroRed : gold)
@@ -219,15 +242,15 @@ EasyConnTheme.register({
         cx + Math.cos(rad) * rOuter,
         cy + Math.sin(rad) * rOuter,
         tickCol,
-        isMajor ? 2.4 : 1.2,
+        (isMajor ? 2.4 : 1.2) * dScale,
         "round"
       );
 
       if (isMajor) {
         const val = Math.round((scaleMax * i) / totalTicks);
-        const numR = dialR - 36;
+        const numR = dialR - 36 * dScale;
         ctx.drawText(String(val), cx + Math.cos(rad) * numR, cy + Math.sin(rad) * numR, {
-          size: navMix > 0.5 ? 10.5 : 11.5,
+          size: Math.max(9, 11.5 * dScale),
           font: "din",
           weight: "bold",
           align: "center",
@@ -238,11 +261,11 @@ EasyConnTheme.register({
       }
     }
 
-    // 3.5 中央巨幅纯白车速（骑行最高优先级 T0）
+    // 中央巨幅纯白车速
     const speedInt = Math.round(state.smoothSpeed);
-    const speedFontSize = Math.round(EasyConnUtils.lerp(122, 104, navMix));
+    const speedFontSize = Math.round(122 * dScale);
     if (isBoost) {
-      ctx.drawText(String(speedInt), cx + 3, cy - 17, {
+      ctx.drawText(String(speedInt), cx + 3 * dScale, cy - 17 * dScale, {
         size: speedFontSize,
         font: "din",
         weight: "heavy",
@@ -252,7 +275,7 @@ EasyConnTheme.register({
         monoDigits: true
       });
     }
-    ctx.drawText(String(speedInt), cx, cy - 20, {
+    ctx.drawText(String(speedInt), cx, cy - 20 * dScale, {
       size: speedFontSize,
       font: "din",
       weight: "heavy",
@@ -262,76 +285,75 @@ EasyConnTheme.register({
       monoDigits: true
     });
 
-    ctx.drawText("km/h", cx, cy + 38, {
-      size: 14,
+    ctx.drawText("km/h", cx, cy + 38 * dScale, {
+      size: 14 * dScale,
       font: "din",
       weight: "bold",
       align: "center",
       baseline: "middle",
       color: "rgba(255,255,255,0.52)",
-      kern: 1.2
+      kern: 1.2 * dScale
     });
 
-    // 3.6 档位 / 模式 / 巡航 / 故障高对比胶囊
+    // 档位 / 巡航 / 故障胶囊
     const gearBase = d.drive && d.drive.gear
       ? (d.drive.mode ? `${d.drive.gear} · ${d.drive.mode}` : d.drive.gear)
       : (bleOn ? "P · 驻车" : "GPS 骑行");
     const pillText = isFault ? "车辆故障告警" : (isCruise ? `定速巡航 · ${gearBase}` : gearBase);
-    const pillW = EasyConnUtils.lerp(128, 114, navMix);
-    const pillH = 28;
-    const pillY = cy + 55;
+    const pillW = 128 * dScale;
+    const pillH = 28 * dScale;
+    const pillY = cy + 55 * dScale;
+    const pillR = pillH * 0.5;
 
     if (isFault) {
-      ctx.fillRect(cx - pillW / 2, pillY, pillW, pillH, alertRed, 14);
+      ctx.fillRect(cx - pillW / 2, pillY, pillW, pillH, alertRed, pillR);
       ctx.drawText(pillText, cx, pillY + pillH / 2, {
-        size: 13.5, font: "din", weight: "heavy", align: "center", baseline: "middle", color: "#FFFFFF", maxWidth: pillW - 16
+        size: 13.5 * dScale, font: "din", weight: "heavy", align: "center", baseline: "middle", color: "#FFFFFF", maxWidth: pillW - 14 * dScale
       });
     } else if (isCruise) {
-      ctx.fillRect(cx - pillW / 2, pillY, pillW, pillH, "rgba(41,182,246,0.22)", 14);
-      ctx.strokeRect(cx - pillW / 2, pillY, pillW, pillH, regenCyan, 1.5, 14);
+      ctx.fillRect(cx - pillW / 2, pillY, pillW, pillH, "rgba(41,182,246,0.22)", pillR);
+      ctx.strokeRect(cx - pillW / 2, pillY, pillW, pillH, regenCyan, 1.5 * dScale, pillR);
       ctx.drawText(pillText, cx, pillY + pillH / 2, {
-        size: 13.5, font: "din", weight: "heavy", align: "center", baseline: "middle", color: regenCyan, maxWidth: pillW - 16
+        size: 13.5 * dScale, font: "din", weight: "heavy", align: "center", baseline: "middle", color: regenCyan, maxWidth: pillW - 14 * dScale
       });
     } else {
-      ctx.fillRect(cx - pillW / 2, pillY, pillW, pillH, "rgba(230,30,42,0.18)", 14);
-      ctx.strokeRect(cx - pillW / 2, pillY, pillW, pillH, gold, 1.4, 14);
+      ctx.fillRect(cx - pillW / 2, pillY, pillW, pillH, "rgba(230,30,42,0.18)", pillR);
+      ctx.strokeRect(cx - pillW / 2, pillY, pillW, pillH, gold, 1.4 * dScale, pillR);
       ctx.drawText(pillText, cx, pillY + pillH / 2, {
-        size: 14, font: "din", weight: "heavy", align: "center", baseline: "middle", color: gold, maxWidth: pillW - 16
+        size: 14 * dScale, font: "din", weight: "heavy", align: "center", baseline: "middle", color: gold, maxWidth: pillW - 14 * dScale
       });
     }
 
-    // 3.7 表盘下方 90° 缺口「五灵锁胸章」托架（左右金属翼线收拢表环）
-    const medalSize = EasyConnUtils.lerp(70, 60, navMix);
+    // 底部 90° 缺口五灵锁猪猪侠胸章
+    const medalSize = 70 * dScale;
     const medalR = medalSize / 2;
-    const medalY = cy + EasyConnUtils.lerp(132, 121, navMix);
-    ctx.drawLine(cx - medalR - 26, medalY, cx - medalR - 8, medalY, "rgba(255,208,0,0.45)", 1.5, "round");
-    ctx.drawLine(cx + medalR + 8, medalY, cx + medalR + 26, medalY, "rgba(255,208,0,0.45)", 1.5, "round");
-    ctx.fillCircle(cx, medalY, medalR + 4, "#151924");
-    ctx.strokeCircle(cx, medalY, medalR + 4, heroRed, 2.2);
-    ctx.strokeCircle(cx, medalY, medalR + 1.5, gold, 1.4);
+    const medalY = Math.min(bodyBot - medalR - 4 * sy, cy + 132 * dScale);
+    ctx.drawLine(cx - medalR - 24 * dScale, medalY, cx - medalR - 7 * dScale, medalY, "rgba(255,208,0,0.45)", 1.5 * dScale, "round");
+    ctx.drawLine(cx + medalR + 7 * dScale, medalY, cx + medalR + 24 * dScale, medalY, "rgba(255,208,0,0.45)", 1.5 * dScale, "round");
+    ctx.fillCircle(cx, medalY, medalR + 4 * dScale, "#151924");
+    ctx.strokeCircle(cx, medalY, medalR + 4 * dScale, heroRed, 2.2 * dScale);
+    ctx.strokeCircle(cx, medalY, medalR + 1.5 * dScale, gold, 1.4 * dScale);
     ctx.drawImage("assets/hero.png", cx, medalY, medalSize, medalSize);
 
-    // =========================================================================
-    // 4. T1 左侧常驻生命线机甲翼舱（电量续航卡 + 双向功率卡）
-    // =========================================================================
-    const leftX = 24;
-    const leftW = Math.round(EasyConnUtils.lerp(256, 178, navMix));
+    // 4. T1 左侧常驻机甲翼舱
+    const leftX = padX;
+    const lScale = Math.min(leftW / 256, topCardH / 172);
+    const lPad = Math.max(11 * u, 16 * lScale);
 
-    // --- 4.1 左上：剩余电量 SOC & 预计续航 ---
-    const bCardY = 64;
-    const bCardH = 172;
+    // 4.1 剩余电量 & 预计续航
+    const bCardY = bodyTop;
     const socAccent = isLowSoc ? alertRed : (isWarnSoc ? "#FF9F0A" : gold);
-    drawMechaModule(ctx, leftX, bCardY, leftW, bCardH, panelBg, panelBorder, socAccent, "left");
+    drawMechaModule(ctx, leftX, bCardY, leftW, topCardH, panelBg, panelBorder, socAccent, "left", u);
 
-    ctx.drawText(isLowSoc ? "低电量告警" : "剩余电量", leftX + 16, bCardY + 15, {
-      size: 12.5,
+    ctx.drawText(isLowSoc ? "低电量告警" : "剩余电量", leftX + lPad, bCardY + topCardH * 0.09, {
+      size: Math.max(10.5, 12.5 * u),
       font: "din",
       weight: "bold",
       color: isLowSoc ? alertRed : "rgba(255,255,255,0.58)"
     });
     const voltStr = d.battery && d.battery.voltage != null ? `${d.battery.voltage.toFixed(1)} V` : "-- V";
-    ctx.drawText(voltStr, leftX + leftW - 14, bCardY + 15, {
-      size: 13.5,
+    ctx.drawText(voltStr, leftX + leftW - lPad * 0.85, bCardY + topCardH * 0.09, {
+      size: Math.max(11, 13.5 * u),
       font: "din",
       weight: "bold",
       align: "right",
@@ -342,8 +364,8 @@ EasyConnTheme.register({
     const socStr = hasSoc ? `${Math.round(d.battery.soc)}%` : "--%";
     ctx.save();
     ctx.setAlpha(lowPulse);
-    ctx.drawText(socStr, leftX + 16, bCardY + 36, {
-      size: Math.round(EasyConnUtils.lerp(50, 40, navMix)),
+    ctx.drawText(socStr, leftX + lPad, bCardY + topCardH * 0.21, {
+      size: Math.round(Math.min(50 * sy, 52 * lScale)),
       font: "din",
       weight: "heavy",
       color: isLowSoc ? alertRed : "#FFFFFF",
@@ -352,30 +374,33 @@ EasyConnTheme.register({
     ctx.restore();
 
     const cells = 10;
-    const barPadX = leftX + 16;
-    const barTotalW = leftW - 30;
-    const cellGap = 4;
+    const barPadX = leftX + lPad;
+    const barTotalW = leftW - lPad * 1.85;
+    const cellGap = Math.max(2.5, 4 * lScale);
     const cellW = (barTotalW - cellGap * (cells - 1)) / cells;
-    const cellY = bCardY + 98;
+    const cellY = bCardY + topCardH * 0.57;
+    const cellH = Math.max(6, 9 * sy);
     for (let i = 0; i < cells; i++) {
       const lit = hasSoc && (i + 0.4) / cells <= socRatio;
       const cCol = !lit
         ? "rgba(255,255,255,0.10)"
         : (isLowSoc ? alertRed : (i < 2 ? heroRed : gold));
-      ctx.fillRect(barPadX + i * (cellW + cellGap), cellY, cellW, 9, cCol, 2);
+      ctx.fillRect(barPadX + i * (cellW + cellGap), cellY, cellW, cellH, cCol, 2 * u);
     }
 
-    ctx.drawLine(leftX + 16, bCardY + 120, leftX + leftW - 14, bCardY + 120, "rgba(255,255,255,0.07)", 1);
-    ctx.drawText("预计续航", leftX + 16, bCardY + 144, {
-      size: 12.5,
+    const bDivY = bCardY + topCardH * 0.70;
+    ctx.drawLine(barPadX, bDivY, leftX + leftW - lPad * 0.85, bDivY, "rgba(255,255,255,0.07)", 1);
+    const rangeRowY = bCardY + topCardH * 0.84;
+    ctx.drawText("预计续航", barPadX, rangeRowY, {
+      size: Math.max(10.5, 12.5 * u),
       font: "din",
       weight: "semibold",
       baseline: "middle",
       color: "rgba(255,255,255,0.55)"
     });
     const rangeVal = d.trip && d.trip.rangeKm != null ? `${Math.round(d.trip.rangeKm)} km` : "-- km";
-    ctx.drawText(rangeVal, leftX + leftW - 14, bCardY + 144, {
-      size: Math.round(EasyConnUtils.lerp(26, 21, navMix)),
+    ctx.drawText(rangeVal, leftX + leftW - lPad * 0.85, rangeRowY, {
+      size: Math.round(Math.min(26 * sy, 28 * lScale)),
       font: "din",
       weight: "heavy",
       align: "right",
@@ -384,215 +409,178 @@ EasyConnTheme.register({
       monoDigits: true
     });
 
-    // --- 4.2 左下：实时功率 & 双向输出/回充条 + 旋转超级棒棒糖 ---
-    const pCardY = 250;
-    const pCardH = 170;
+    // 4.2 实时功率 & 双向输出/回充条
+    const pCardY = bodyTop + topCardH + cardGap;
     const pAccent = isRegen ? regenCyan : heroRed;
-    drawMechaModule(ctx, leftX, pCardY, leftW, pCardH, panelBg, panelBorder, pAccent, "left");
+    drawMechaModule(ctx, leftX, pCardY, leftW, botCardH, panelBg, panelBorder, pAccent, "left", u);
 
-    ctx.drawText(isRegen ? "能量回充" : "实时功率", leftX + 16, pCardY + 15, {
-      size: 12.5,
+    ctx.drawText(isRegen ? "能量回充" : "实时功率", leftX + lPad, pCardY + botCardH * 0.09, {
+      size: Math.max(10.5, 12.5 * u),
       font: "din",
       weight: "bold",
       color: isRegen ? regenCyan : "rgba(255,255,255,0.58)"
     });
+    drawMiniLollipop(ctx, leftX + leftW - lPad - 6 * u, pCardY + botCardH * 0.14, 10.5 * u, state.candyDeg, isRegen ? regenCyan : heroRed, gold);
 
-    drawMiniLollipop(ctx, leftX + leftW - 22, pCardY + 23, 10.5, state.candyDeg, isRegen ? regenCyan : heroRed, gold);
-
-    ctx.drawText(EasyConnUtils.formatPower(d.battery && d.battery.powerW), leftX + 16, pCardY + 38, {
-      size: Math.round(EasyConnUtils.lerp(44, 34, navMix)),
+    ctx.drawText(EasyConnUtils.formatPower(d.battery && d.battery.powerW), leftX + lPad, pCardY + botCardH * 0.22, {
+      size: Math.round(Math.min(44 * sy, 46 * lScale)),
       font: "din",
       weight: "heavy",
       color: isRegen ? regenCyan : "#FFFFFF",
       monoDigits: true
     });
 
-    const pBarX = leftX + 16;
-    const pBarY = pCardY + 98;
-    const pBarW = leftW - 30;
-    const zeroX = pBarX + pBarW * 0.28;
-    ctx.fillRect(pBarX, pBarY, pBarW, 9, "rgba(255,255,255,0.10)", 2);
+    const pBarY = pCardY + botCardH * 0.58;
+    const zeroX = barPadX + barTotalW * 0.28;
+    ctx.fillRect(barPadX, pBarY, barTotalW, cellH, "rgba(255,255,255,0.10)", 2 * u);
     if (state.smoothPower < -10) {
       const rRatio = EasyConnUtils.clamp(Math.abs(state.smoothPower) / 1500, 0, 1);
-      const rw = (zeroX - pBarX) * rRatio;
-      ctx.fillRect(zeroX - rw, pBarY, rw, 9, regenCyan, 2);
+      const rw = (zeroX - barPadX) * rRatio;
+      ctx.fillRect(zeroX - rw, pBarY, rw, cellH, regenCyan, 2 * u);
     } else if (state.smoothPower > 10) {
       const oRatio = EasyConnUtils.clamp(state.smoothPower / 4500, 0, 1);
-      const ow = (pBarX + pBarW - zeroX) * oRatio;
-      ctx.fillLinearGradient(zeroX, pBarY, ow, 9, zeroX, pBarY, pBarX + pBarW, pBarY, [gold, heroRed], null, 2);
+      const ow = (barPadX + barTotalW - zeroX) * oRatio;
+      ctx.fillLinearGradient(zeroX, pBarY, ow, cellH, zeroX, pBarY, barPadX + barTotalW, pBarY, [gold, heroRed], null, 2 * u);
     }
-    ctx.drawLine(zeroX, pBarY - 3, zeroX, pBarY + 12, "rgba(255,255,255,0.65)", 1.5);
+    ctx.drawLine(zeroX, pBarY - 3 * sy, zeroX, pBarY + cellH + 3 * sy, "rgba(255,255,255,0.65)", 1.5 * u);
 
-    ctx.drawLine(leftX + 16, pCardY + 120, leftX + leftW - 14, pCardY + 120, "rgba(255,255,255,0.07)", 1);
+    const pDivY = pCardY + botCardH * 0.71;
+    ctx.drawLine(barPadX, pDivY, leftX + leftW - lPad * 0.85, pDivY, "rgba(255,255,255,0.07)", 1);
+    const pFootY = pCardY + botCardH * 0.85;
     const peakStr = d.battery && d.battery.peakPowerW != null
       ? `峰值 ${(d.battery.peakPowerW / 1000).toFixed(1)} kW`
       : "峰值 --";
     if (navMix > 0.5) {
       const dKm = d.trip && d.trip.distanceKm != null ? `${d.trip.distanceKm.toFixed(1)} km` : "-- km";
-      ctx.drawText("本次里程", leftX + 16, pCardY + 144, {
-        size: 12, font: "din", weight: "semibold", baseline: "middle", color: "rgba(255,255,255,0.55)"
+      ctx.drawText("本次里程", barPadX, pFootY, {
+        size: Math.max(10, 12 * u), font: "din", weight: "semibold", baseline: "middle", color: "rgba(255,255,255,0.55)"
       });
-      ctx.drawText(dKm, leftX + leftW - 14, pCardY + 144, {
-        size: 18, font: "din", weight: "heavy", align: "right", baseline: "middle", color: "#F8FAFC", monoDigits: true
+      ctx.drawText(dKm, leftX + leftW - lPad * 0.85, pFootY, {
+        size: Math.round(Math.min(19 * sy, 21 * lScale)), font: "din", weight: "heavy", align: "right", baseline: "middle", color: "#F8FAFC", monoDigits: true
       });
     } else {
-      ctx.drawText(peakStr, leftX + 16, pCardY + 144, {
-        size: 13.5, font: "din", weight: "semibold", baseline: "middle", color: "rgba(255,255,255,0.68)", monoDigits: true
+      ctx.drawText(peakStr, barPadX, pFootY, {
+        size: Math.max(11, 13.5 * u), font: "din", weight: "semibold", baseline: "middle", color: "rgba(255,255,255,0.68)", monoDigits: true
       });
       const curStr = d.battery && d.battery.current != null ? `${d.battery.current.toFixed(1)} A` : "-- A";
-      ctx.drawText(curStr, leftX + leftW - 14, pCardY + 144, {
-        size: 14, font: "din", weight: "bold", align: "right", baseline: "middle", color: "rgba(255,255,255,0.78)", monoDigits: true
+      ctx.drawText(curStr, leftX + leftW - lPad * 0.85, pFootY, {
+        size: Math.max(11, 14 * u), font: "din", weight: "bold", align: "right", baseline: "middle", color: "rgba(255,255,255,0.78)", monoDigits: true
       });
     }
 
-    // =========================================================================
-    // 5. T1 右侧翼舱：非导航态为「行程统计 + 独立双轮胎压」，导航态平滑展开高德地图
-    // =========================================================================
+    // 5. T1 右侧翼舱：非导航态（本次里程 + 双轮胎压） / 导航态（高德地图视口）
     if (wingAlpha > 0.01) {
-      const rightW = 256;
-      const rightX = W - 24 - rightW;
+      const rightW = normalWingW;
+      const rightX = W - padX - rightW;
+      const rScale = Math.min(rightW / 256, topCardH / 172);
+      const rPad = Math.max(12 * u, 16 * rScale);
       ctx.save();
       ctx.setAlpha(wingAlpha);
 
-      // --- 5.1 右上：本次行程 + 骑行用时 + 极速/均速 ---
-      const tCardY = 64;
-      const tCardH = 172;
-      drawMechaModule(ctx, rightX, tCardY, rightW, tCardH, panelBg, panelBorder, gold, "right");
-
-      ctx.drawText("本次里程", rightX + 16, tCardY + 15, {
-        size: 12.5,
-        font: "din",
-        weight: "bold",
-        color: "rgba(255,255,255,0.58)"
+      // 5.1 本次里程与极速/均速
+      drawMechaModule(ctx, rightX, bodyTop, rightW, topCardH, panelBg, panelBorder, gold, "right", u);
+      ctx.drawText("本次里程", rightX + rPad, bodyTop + topCardH * 0.09, {
+        size: Math.max(10.5, 12.5 * u), font: "din", weight: "bold", color: "rgba(255,255,255,0.58)"
       });
       const durStr = d.trip && d.trip.durationSec != null ? EasyConnUtils.formatDuration(d.trip.durationSec) : "--";
-      ctx.drawText(`用时 ${durStr}`, rightX + rightW - 16, tCardY + 15, {
-        size: 13,
-        font: "din",
-        weight: "bold",
-        align: "right",
-        color: "rgba(255,255,255,0.75)"
+      ctx.drawText(`用时 ${durStr}`, rightX + rightW - rPad, bodyTop + topCardH * 0.09, {
+        size: Math.max(10.5, 13 * u), font: "din", weight: "bold", align: "right", color: "rgba(255,255,255,0.75)"
       });
 
       const tripStr = d.trip && d.trip.distanceKm != null ? `${d.trip.distanceKm.toFixed(1)}` : "--";
-      ctx.drawText(tripStr, rightX + 16, tCardY + 38, {
-        size: 48,
-        font: "din",
-        weight: "heavy",
-        color: "#FFFFFF",
-        monoDigits: true
+      const tripSize = Math.round(Math.min(48 * sy, 50 * rScale));
+      ctx.drawText(tripStr, rightX + rPad, bodyTop + topCardH * 0.22, {
+        size: tripSize, font: "din", weight: "heavy", color: "#FFFFFF", monoDigits: true
       });
-      const tripNumW = ctx.measureText(tripStr, { size: 48, font: "din", weight: "heavy" }).width;
-      ctx.drawText("km", rightX + 22 + tripNumW, tCardY + 64, {
-        size: 16,
-        font: "din",
-        weight: "bold",
-        color: "rgba(255,255,255,0.58)"
+      const tripNumW = ctx.measureText(tripStr, { size: tripSize, font: "din", weight: "heavy" }).width;
+      ctx.drawText("km", rightX + rPad + 6 * u + tripNumW, bodyTop + topCardH * 0.37, {
+        size: Math.max(12, 16 * rScale), font: "din", weight: "bold", color: "rgba(255,255,255,0.58)"
       });
 
-      ctx.drawLine(rightX + 16, tCardY + 106, rightX + rightW - 16, tCardY + 106, "rgba(255,255,255,0.08)", 1);
-      ctx.drawLine(rightX + rightW / 2, tCardY + 114, rightX + rightW / 2, tCardY + 158, "rgba(255,255,255,0.08)", 1);
+      const rDivY = bodyTop + topCardH * 0.62;
+      ctx.drawLine(rightX + rPad, rDivY, rightX + rightW - rPad, rDivY, "rgba(255,255,255,0.08)", 1);
+      ctx.drawLine(rightX + rightW * 0.5, rDivY + 8 * sy, rightX + rightW * 0.5, bodyTop + topCardH - 12 * sy, "rgba(255,255,255,0.08)", 1);
 
       const maxKmh = d.speed && d.speed.maxKmh != null ? `${Math.round(d.speed.maxKmh)} km/h` : "--";
       const avgKmh = d.speed && d.speed.avgKmh != null ? `${Math.round(d.speed.avgKmh)} km/h` : "--";
-      ctx.drawText("极速", rightX + 16, tCardY + 116, { size: 11.5, font: "din", weight: "semibold", color: "rgba(255,255,255,0.50)" });
-      ctx.drawText(maxKmh, rightX + 16, tCardY + 134, { size: 20, font: "din", weight: "heavy", color: "#F8FAFC", monoDigits: true });
+      const statValSize = Math.round(Math.min(20 * sy, 21 * rScale));
+      ctx.drawText("极速", rightX + rPad, rDivY + 9 * sy, { size: Math.max(10, 11.5 * u), font: "din", weight: "semibold", color: "rgba(255,255,255,0.50)" });
+      ctx.drawText(maxKmh, rightX + rPad, rDivY + 26 * sy, { size: statValSize, font: "din", weight: "heavy", color: "#F8FAFC", monoDigits: true });
 
-      ctx.drawText("均速", rightX + rightW / 2 + 14, tCardY + 116, { size: 11.5, font: "din", weight: "semibold", color: "rgba(255,255,255,0.50)" });
-      ctx.drawText(avgKmh, rightX + rightW / 2 + 14, tCardY + 134, { size: 20, font: "din", weight: "heavy", color: "#F8FAFC", monoDigits: true });
+      ctx.drawText("均速", rightX + rightW * 0.5 + 12 * rScale, rDivY + 9 * sy, { size: Math.max(10, 11.5 * u), font: "din", weight: "semibold", color: "rgba(255,255,255,0.50)" });
+      ctx.drawText(avgKmh, rightX + rightW * 0.5 + 12 * rScale, rDivY + 26 * sy, { size: statValSize, font: "din", weight: "heavy", color: "#F8FAFC", monoDigits: true });
 
-      // --- 5.2 右下：独立双轮胎压安全卡 ---
-      const tireCardY = 250;
-      const tireCardH = 170;
-      drawMechaModule(ctx, rightX, tireCardY, rightW, tireCardH, panelBg, panelBorder, heroRed, "right");
-
+      // 5.2 双轮胎压监测专卡
+      drawMechaModule(ctx, rightX, pCardY, rightW, botCardH, panelBg, panelBorder, heroRed, "right", u);
       if (showTire) {
         const fVal = d.tire && d.tire.frontBar != null ? d.tire.frontBar : null;
         const rVal = d.tire && d.tire.rearBar != null ? d.tire.rearBar : null;
         const fWarn = fVal != null && (fVal < 1.8 || fVal > 3.2);
         const rWarn = rVal != null && (rVal < 1.8 || rVal > 3.2);
 
-        ctx.drawText("双轮胎压监测", rightX + 16, tireCardY + 15, {
-          size: 12.5,
-          font: "din",
-          weight: "bold",
-          color: (fWarn || rWarn) ? alertRed : "rgba(255,255,255,0.58)"
+        ctx.drawText("双轮胎压监测", rightX + rPad, pCardY + botCardH * 0.09, {
+          size: Math.max(10.5, 12.5 * u), font: "din", weight: "bold", color: (fWarn || rWarn) ? alertRed : "rgba(255,255,255,0.58)"
         });
-        ctx.drawText("BAR", rightX + rightW - 16, tireCardY + 15, {
-          size: 12,
-          font: "din",
-          weight: "heavy",
-          align: "right",
-          color: gold
+        ctx.drawText("BAR", rightX + rightW - rPad, pCardY + botCardH * 0.09, {
+          size: Math.max(10, 12 * u), font: "din", weight: "heavy", align: "right", color: gold
         });
 
-        const midTireX = rightX + rightW / 2;
-        ctx.fillRect(midTireX - 3, tireCardY + 50, 6, 22, fWarn ? alertRed : gold, 3);
-        ctx.drawLine(midTireX, tireCardY + 76, midTireX, tireCardY + 114, "rgba(255,255,255,0.18)", 2);
-        ctx.fillRect(midTireX - 3, tireCardY + 118, 6, 22, rWarn ? alertRed : gold, 3);
+        const midTireX = rightX + rightW * 0.5;
+        ctx.fillRect(midTireX - 3 * u, pCardY + botCardH * 0.29, 6 * u, 22 * sy, fWarn ? alertRed : gold, 3 * u);
+        ctx.drawLine(midTireX, pCardY + botCardH * 0.45, midTireX, pCardY + botCardH * 0.67, "rgba(255,255,255,0.18)", 2 * u);
+        ctx.fillRect(midTireX - 3 * u, pCardY + botCardH * 0.70, 6 * u, 22 * sy, rWarn ? alertRed : gold, 3 * u);
 
-        ctx.drawText("前轮", rightX + 16, tireCardY + 48, { size: 12, font: "din", weight: "semibold", color: "rgba(255,255,255,0.52)" });
-        ctx.drawText(fVal != null ? fVal.toFixed(1) : "--", rightX + 16, tireCardY + 68, {
-          size: 38, font: "din", weight: "heavy", color: fWarn ? alertRed : "#FFFFFF", monoDigits: true
+        const tireSize = Math.round(Math.min(38 * sy, 40 * rScale));
+        ctx.drawText("前轮", rightX + rPad, pCardY + botCardH * 0.28, { size: Math.max(10, 12 * u), font: "din", weight: "semibold", color: "rgba(255,255,255,0.52)" });
+        ctx.drawText(fVal != null ? fVal.toFixed(1) : "--", rightX + rPad, pCardY + botCardH * 0.40, {
+          size: tireSize, font: "din", weight: "heavy", color: fWarn ? alertRed : "#FFFFFF", monoDigits: true
         });
         const fTemp = d.tire && d.tire.frontTempC != null ? `${Math.round(d.tire.frontTempC)}°C` : "--°C";
-        ctx.drawText(fTemp, rightX + 16, tireCardY + 118, { size: 13.5, font: "din", weight: "bold", color: "rgba(255,255,255,0.62)", monoDigits: true });
+        ctx.drawText(fTemp, rightX + rPad, pCardY + botCardH * 0.70, { size: Math.max(11, 13.5 * u), font: "din", weight: "bold", color: "rgba(255,255,255,0.62)", monoDigits: true });
 
-        ctx.drawText("后轮", midTireX + 22, tireCardY + 48, { size: 12, font: "din", weight: "semibold", color: "rgba(255,255,255,0.52)" });
-        ctx.drawText(rVal != null ? rVal.toFixed(1) : "--", midTireX + 22, tireCardY + 68, {
-          size: 38, font: "din", weight: "heavy", color: rWarn ? alertRed : "#FFFFFF", monoDigits: true
+        ctx.drawText("后轮", midTireX + 18 * rScale, pCardY + botCardH * 0.28, { size: Math.max(10, 12 * u), font: "din", weight: "semibold", color: "rgba(255,255,255,0.52)" });
+        ctx.drawText(rVal != null ? rVal.toFixed(1) : "--", midTireX + 18 * rScale, pCardY + botCardH * 0.40, {
+          size: tireSize, font: "din", weight: "heavy", color: rWarn ? alertRed : "#FFFFFF", monoDigits: true
         });
         const rTemp = d.tire && d.tire.rearTempC != null ? `${Math.round(d.tire.rearTempC)}°C` : "--°C";
-        ctx.drawText(rTemp, midTireX + 22, tireCardY + 118, { size: 13.5, font: "din", weight: "bold", color: "rgba(255,255,255,0.62)", monoDigits: true });
+        ctx.drawText(rTemp, midTireX + 18 * rScale, pCardY + botCardH * 0.70, { size: Math.max(11, 13.5 * u), font: "din", weight: "bold", color: "rgba(255,255,255,0.62)", monoDigits: true });
       } else {
-        ctx.drawText("骑行姿态与控制器", rightX + 16, tireCardY + 15, {
-          size: 12.5, font: "din", weight: "bold", color: "rgba(255,255,255,0.58)"
+        ctx.drawText("骑行姿态与控制器", rightX + rPad, pCardY + botCardH * 0.09, {
+          size: Math.max(10.5, 12.5 * u), font: "din", weight: "bold", color: "rgba(255,255,255,0.58)"
         });
         const lean = d.drive && d.drive.leanDeg != null ? `${Math.abs(Math.round(d.drive.leanDeg))}°` : "--°";
         const ctrlT = d.drive && d.drive.controllerTempC != null ? `${Math.round(d.drive.controllerTempC)}°C` : "--°C";
-        ctx.drawText("倾角", rightX + 16, tireCardY + 52, { size: 12, font: "din", color: "rgba(255,255,255,0.52)" });
-        ctx.drawText(lean, rightX + 16, tireCardY + 74, { size: 36, font: "din", weight: "heavy", color: "#FFFFFF", monoDigits: true });
-        ctx.drawText("电控温度", rightX + rightW / 2 + 14, tireCardY + 52, { size: 12, font: "din", color: "rgba(255,255,255,0.52)" });
-        ctx.drawText(ctrlT, rightX + rightW / 2 + 14, tireCardY + 74, { size: 36, font: "din", weight: "heavy", color: "#FFFFFF", monoDigits: true });
+        const subSize = Math.round(Math.min(36 * sy, 38 * rScale));
+        ctx.drawText("倾角", rightX + rPad, pCardY + botCardH * 0.30, { size: Math.max(10, 12 * u), font: "din", color: "rgba(255,255,255,0.52)" });
+        ctx.drawText(lean, rightX + rPad, pCardY + botCardH * 0.44, { size: subSize, font: "din", weight: "heavy", color: "#FFFFFF", monoDigits: true });
+        ctx.drawText("电控温度", rightX + rightW * 0.5 + 10 * rScale, pCardY + botCardH * 0.30, { size: Math.max(10, 12 * u), font: "din", color: "rgba(255,255,255,0.52)" });
+        ctx.drawText(ctrlT, rightX + rightW * 0.5 + 10 * rScale, pCardY + botCardH * 0.44, { size: subSize, font: "din", weight: "heavy", color: "#FFFFFF", monoDigits: true });
       }
-
       ctx.restore();
     }
 
-    // --- 5.3 导航态：右侧展开大尺寸原生高德导航地图视口 ---
+    // 5.3 导航态：右侧展开原生高德地图视口
     if (navActive && navMix > 0.05) {
-      const navX = 552;
-      const navY = 64;
-      const navW = 448;
-      const navH = 356;
-
       ctx.save();
       ctx.setAlpha(navMix);
-      ctx.fillRect(navX - 2, navY - 2, navW + 4, navH + 4, "#0E131D", 14);
-      ctx.strokeRect(navX - 2, navY - 2, navW + 4, navH + 4, "rgba(255,208,0,0.42)", 1.5, 14);
+      ctx.fillRect(navMapX - 2, bodyTop - 2, navMapW + 4, bodyH + 4, "#0E131D", 14 * u);
+      ctx.strokeRect(navMapX - 2, bodyTop - 2, navMapW + 4, bodyH + 4, "rgba(255,208,0,0.42)", 1.5 * u, 14 * u);
       ctx.restore();
 
-      ctx.drawNavViewport(navX, navY, navW, navH, {
+      ctx.drawNavViewport(navMapX, bodyTop, navMapW, bodyH, {
         style: "seamless",
         accentColor: heroRed,
         bgColor: "#0B1018",
-        radius: 12,
+        radius: 12 * u,
         alpha: navMix
       });
     }
 
-    // =========================================================================
-    // 6. T3 底栏车况通栏（总里程 | 温度/压差/导航态胎压兜底 | 实时航向）
-    // =========================================================================
-    const footMidY = 458;
+    // 6. T3 底栏车况通栏
+    const footMidY = botY + (H - botY) * 0.5;
     const odoStr = d.trip && d.trip.odometerKm != null ? `总里程 ${Math.round(d.trip.odometerKm)} km` : "总里程 --";
-    ctx.drawText(odoStr, 28, footMidY, {
-      size: 13.5,
-      font: "din",
-      weight: "bold",
-      baseline: "middle",
-      color: "rgba(255,255,255,0.75)",
-      monoDigits: true
+    ctx.drawText(odoStr, padX, footMidY, {
+      size: 13.5 * u, font: "din", weight: "bold", baseline: "middle", color: "rgba(255,255,255,0.75)", monoDigits: true
     });
 
     const motorT = d.drive && d.drive.motorTempC != null ? `电机 ${Math.round(d.drive.motorTempC)}°C` : "电机 --";
@@ -605,77 +593,111 @@ EasyConnTheme.register({
       const rB = d.tire && d.tire.rearBar != null ? d.tire.rearBar.toFixed(1) : "--";
       centerHealth = `胎压 ${fB}/${rB} bar     ${motorT}     ${battT}`;
     }
-    ctx.drawText(centerHealth, 512, footMidY, {
-      size: 13.5,
-      font: "din",
-      weight: "semibold",
-      align: "center",
-      baseline: "middle",
-      color: "rgba(255,255,255,0.62)",
-      monoDigits: true
+    ctx.drawText(centerHealth, W * 0.5, footMidY, {
+      size: 13.5 * u, font: "din", weight: "semibold", align: "center", baseline: "middle", color: "rgba(255,255,255,0.62)", monoDigits: true
     });
 
     const hdgDeg = d.gps && d.gps.headingDeg != null ? Math.round(d.gps.headingDeg) : null;
     const hdgText = hdgDeg != null ? `航向 ${compassDir(hdgDeg)} ${hdgDeg}°` : "航向 --";
-    ctx.drawText(hdgText, W - 28, footMidY, {
-      size: 13.5,
-      font: "din",
-      weight: "bold",
-      align: "right",
-      baseline: "middle",
-      color: "rgba(255,255,255,0.75)",
-      monoDigits: true
+    ctx.drawText(hdgText, W - padX, footMidY, {
+      size: 13.5 * u, font: "din", weight: "bold", align: "right", baseline: "middle", color: "rgba(255,255,255,0.75)", monoDigits: true
     });
+
+    // 7. 可选屏幕分辨率与比例信息浮层
+    drawScreenInfoBadge(ctx, scr, u);
   }
 });
 
-// 切角机甲翼舱面板（摒弃千篇一律的圆角 SaaS 卡片，塑造五灵装甲仪表折角质感）
-function drawMechaModule(ctx, x, y, w, h, bg, border, accent, side) {
-  const c = 11;
+function resolveScreen(d, state) {
+  const s = (d && d.screen) || (state && state.env) || {};
+  const w = Math.max(160, Number(s.width) || 1024);
+  const h = Math.max(120, Number(s.height) || 480);
+  const pw = Math.max(1, Math.round(Number(s.pixelWidth) || w));
+  const ph = Math.max(1, Math.round(Number(s.pixelHeight) || h));
+  let aspectText = s.aspectText;
+  if (!aspectText) {
+    if (typeof EasyConnUtils.formatAspectRatio === "function") {
+      aspectText = EasyConnUtils.formatAspectRatio(pw, ph);
+    } else {
+      let a = pw, b = ph;
+      while (b !== 0) { const t = a % b; a = b; b = t; }
+      const rw = pw / Math.max(1, a), rh = ph / Math.max(1, a);
+      const r = pw / ph, dec = r.toFixed(2) + ":1";
+      aspectText = (rw <= 32 && rh <= 20) ? `${rw}:${rh} (${dec})` : `${dec} (${rw}:${rh})`;
+    }
+  }
+  return {
+    w, h, pw, ph, aspectText,
+    showInfo: Boolean((d && d.settings && d.settings.showScreenInfo) || (s && s.showInfo)),
+    hostHandled: Boolean(s && s.overlayHandledByHost)
+  };
+}
+
+function drawScreenInfoBadge(ctx, scr, u) {
+  if (!scr.showInfo || scr.hostHandled) return;
+  const label = `${scr.pw}×${scr.ph} · ${scr.aspectText}`;
+  const fs = Math.max(10, Math.min(15, 12 * Math.max(0.8, u)));
+  const style = { size: fs, font: "din", weight: "bold", align: "center", baseline: "middle", color: "#F1F5F9", monoDigits: true };
+  const tw = ctx.measureText(label, style).width;
+  const padX = Math.max(8, 10 * u);
+  const pillW = Math.min(scr.w - 20, tw + padX * 2);
+  const pillH = Math.max(20, fs + 10 * Math.max(0.8, u));
+  const margin = Math.max(8, 12 * u);
+  const px = scr.w - margin - pillW;
+  const py = scr.h - margin - pillH;
+  ctx.fillRect(px, py, pillW, pillH, "rgba(12, 16, 24, 0.86)", pillH / 2);
+  ctx.strokeRect(px, py, pillW, pillH, "rgba(255, 255, 255, 0.24)", 1, pillH / 2);
+  ctx.drawText(label, px + pillW / 2, py + pillH / 2, style);
+}
+
+function drawMechaModule(ctx, x, y, w, h, bg, border, accent, side, u) {
+  const c = Math.max(7, 11 * u);
+  const s = Math.max(3, 4 * u);
   ctx.beginPath();
   if (side === "left") {
     ctx.moveTo(x + c, y);
-    ctx.lineTo(x + w - 4, y);
-    ctx.lineTo(x + w, y + 4);
+    ctx.lineTo(x + w - s, y);
+    ctx.lineTo(x + w, y + s);
     ctx.lineTo(x + w, y + h - c);
     ctx.lineTo(x + w - c, y + h);
     ctx.lineTo(x, y + h);
     ctx.lineTo(x, y + c);
   } else {
-    ctx.moveTo(x + 4, y);
+    ctx.moveTo(x + s, y);
     ctx.lineTo(x + w - c, y);
     ctx.lineTo(x + w, y + c);
     ctx.lineTo(x + w, y + h);
     ctx.lineTo(x + c, y + h);
     ctx.lineTo(x, y + h - c);
-    ctx.lineTo(x, y + 4);
+    ctx.lineTo(x, y + s);
   }
   ctx.closePath();
   ctx.fillPath(bg);
   ctx.strokePath(border, 1, "butt", "miter");
 
-  // 装甲能量侧翼导光条
+  const topLeg = Math.min(h * 0.3, 44 * u);
+  const botLeg = Math.min(h * 0.2, 28 * u);
   if (side === "left") {
     ctx.beginPath();
     ctx.moveTo(x + c, y);
     ctx.lineTo(x, y + c);
-    ctx.lineTo(x, y + 44);
-    ctx.strokePath(accent, 2.5, "round", "round");
-    ctx.fillRect(x, y + h - 42, 3, 28, accent, 1);
+    ctx.lineTo(x, y + topLeg);
+    ctx.strokePath(accent, 2.5 * u, "round", "round");
+    ctx.fillRect(x, y + h - botLeg - 12 * u, 3 * u, botLeg, accent, 1);
   } else {
     ctx.beginPath();
     ctx.moveTo(x + w - c, y);
     ctx.lineTo(x + w, y + c);
-    ctx.lineTo(x + w, y + 44);
-    ctx.strokePath(accent, 2.5, "round", "round");
-    ctx.fillRect(x + w - 3, y + h - 42, 3, 28, accent, 1);
+    ctx.lineTo(x + w, y + topLeg);
+    ctx.strokePath(accent, 2.5 * u, "round", "round");
+    ctx.fillRect(x + w - 3 * u, y + h - botLeg - 12 * u, 3 * u, botLeg, accent, 1);
   }
 }
 
-function drawGGBondCrown(ctx, cx, cy, redCol, goldCol) {
+function drawGGBondCrown(ctx, cx, cy, sc, redCol, goldCol) {
   ctx.save();
   ctx.translate(cx, cy);
-  // 猪猪侠双猪耳红头罩轮廓 + 银边飞行护目镜冠冕
+  ctx.scale(sc, sc);
   ctx.beginPath();
   ctx.moveTo(-22, 5);
   ctx.lineTo(-30, -6);
@@ -686,7 +708,6 @@ function drawGGBondCrown(ctx, cx, cy, redCol, goldCol) {
   ctx.closePath();
   ctx.fillPath(redCol);
   ctx.strokePath("#090C13", 1.5, "round", "round");
-
   ctx.fillRect(-15, -4, 13, 7, "#1E293B", 3.5);
   ctx.strokeRect(-15, -4, 13, 7, "#E2E8F0", 1.3, 3.5);
   ctx.fillRect(2, -4, 13, 7, "#1E293B", 3.5);
@@ -707,9 +728,7 @@ function drawSolidStar(ctx, cx, cy, outerR, innerR, fill, stroke, lw) {
   }
   ctx.closePath();
   ctx.fillPath(fill);
-  if (stroke && lw > 0) {
-    ctx.strokePath(stroke, lw, "round", "round");
-  }
+  if (stroke && lw > 0) ctx.strokePath(stroke, lw, "round", "round");
 }
 
 function drawMiniLollipop(ctx, cx, cy, r, deg, swirlCol, goldCol) {
@@ -717,9 +736,8 @@ function drawMiniLollipop(ctx, cx, cy, r, deg, swirlCol, goldCol) {
   ctx.translate(cx, cy);
   ctx.save();
   ctx.rotate(135);
-  ctx.fillRect(-1.5, r - 1, 3, 7, "#CBD5E1", 1);
+  ctx.fillRect(-r * 0.14, r - 1, r * 0.28, r * 0.65, "#CBD5E1", 1);
   ctx.restore();
-
   ctx.fillCircle(0, 0, r, "#F8FAFC");
   ctx.save();
   ctx.beginPath();
@@ -736,7 +754,7 @@ function drawMiniLollipop(ctx, cx, cy, r, deg, swirlCol, goldCol) {
     ctx.closePath();
     ctx.fillPath(swirlCol);
   }
-  ctx.fillCircle(0, 0, 2.4, goldCol);
+  ctx.fillCircle(0, 0, r * 0.23, goldCol);
   ctx.restore();
   ctx.strokeCircle(0, 0, r, "rgba(255,255,255,0.35)", 1);
   ctx.restore();
