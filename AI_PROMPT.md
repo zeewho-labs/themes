@@ -45,7 +45,7 @@
   "appearance": "dark",
   "tags": ["scifi", "racing"],
   "layoutMode": "responsive",
-  "referenceSize": { "width": 1024, "height": 480 },
+  "referenceSize": { "width": 1024, "height": 600 },
   "capabilities": {
     "supportsNavigation": true,
     "usesMapBackdrop": true,
@@ -70,7 +70,7 @@ EasyConnTheme.register({
 });
 ```
 
-- 坐标系：左上角 `(0, 0)`，推荐使用 `layoutMode: "responsive"` 按实际画布尺寸 `W = (d.screen || state.env).width`、`H = (d.screen || state.env).height` 全画幅铺满（无黑边）；角度 `0` 在 3 点钟方向、顺时针增加。
+- 坐标系：左上角 `(0, 0)`，推荐使用 `layoutMode: "responsive"` 搭配内置全局布局框架 `EasyConnLayout` 全画幅铺满（无黑边；默认参考基准为极核全屏 `1024×600` / 编码对齐帧 `1024×592`，同时自适应极核窗口 `1024×480`、极核 AE3 `1600×770`、16:9 `848×480`、`800×480` 与超宽屏 `1920×720`）；角度 `0` 在 3 点钟方向、顺时针增加。
 - 颜色：支持 `#RRGGBB`、`#RRGGBBAA`、`rgba(r,g,b,a)`。
 - 绘图 `ctx`：
   - `save()`, `restore()`, `translate(dx, dy)`, `scale(sx, sy)`, `rotate(deg)`, `setAlpha(a)`, `setShadow(blur, color, ox, oy)`, `clearShadow()`, `clipRect(x, y, w, h, radius)`
@@ -95,3 +95,10 @@ EasyConnTheme.register({
   - `data.screen`: `width`, `height`, `pixelWidth`, `pixelHeight`, `aspectRatio`, `aspectText`, `screenId`, `isPreview`, `showInfo`, `overlayHandledByHost`
   - `data.settings`: 用户在 App 中调节的参数字典
 - 工具 `EasyConnUtils`：`clamp`, `lerp`, `smoothstep`, `damp`, `formatDistance`, `formatDuration`, `formatPower`, `formatAspectRatio`。
+- 响应式布局框架 `EasyConnLayout`（优先使用，避免手写 `resolveScreen` / `drawScreenInfoBadge` / `gcd` 样板代码）：
+  - `EasyConnLayout.metrics(data, state, { refW = 1024, refH = 600 })`：返回 `{ w, h, pw, ph, sx, sy, u, aspect, logicalAspect, aspectText, insets, safe, isNarrow, isUltraWide, showScreenInfo, hostHandled, px(v), py(v), sp(v) }`。
+  - `EasyConnLayout.inset(rect, top, right, bottom, left)`：支持 CSS 1/2/3/4 参简写，返回非负宽高的 `{ x, y, w, h, right, bottom }`。
+  - `EasyConnLayout.fitRect(container, targetAspect)` / `EasyConnLayout.coverRect(container, targetAspect)`：居中计算等比适配 / 铺满矩形 `{ x, y, w, h, right, bottom, scale }`。
+  - `EasyConnLayout.threeZone(m, { navMix, topH, botH, padX, gap, leftRatio, rightRatio, navRatio })`：一键生成标准三区骑行座舱布局 `{ topBar, botBar, body, left, center, right, nav, dial: { cx, cy, r }, wingAlpha }`，自动随 `navMix` 平滑过渡导航分屏。
+  - `EasyConnLayout.drawScreenInfo(ctx, m, { bg, border, color, margin, align })`：当 `m.showScreenInfo && !m.hostHandled` 时在 `m.safe` 内绘制高对比度分辨率/比例角标（若需隐藏可能冲突的角落装饰字，可判断 `m.showScreenInfo`）。
+  - 向后兼容提示：如需兼容尚未内置 `EasyConnLayout` 的旧版 App，可通过 `typeof EasyConnLayout !== "undefined"` 提供精简降级实现。

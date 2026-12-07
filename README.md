@@ -22,7 +22,7 @@
 ```text
 my-theme.zip
 ├── manifest.json          # 必填：元数据、布局模式、能力声明、字体与可调参数
-├── preview.png            # 可选：画廊封面（建议 1024x480）
+├── preview.png            # 可选：画廊封面（建议 1024x600，极核全屏基准）
 ├── theme.js               # 脚本主题入口（自动走 JavaScriptCore 原生画布渲染）
 ├── layout.json            # 声明式主题入口（自动走自定义仪表引擎，可载入工坊拖拽编辑）
 ├── assets/                # 可选：PNG/JPG/WebP/GIF/APNG 图片动图、MP4/MOV 循环视频
@@ -107,7 +107,7 @@ python3 devkit/theme_cli.py pack ./themes/com.yourname.mytheme -o ./dist/com.you
 | `data.screen` | `width`, `height`, `pixelWidth`, `pixelHeight`, `aspectRatio`, `aspectText`, `screenId`, `isPreview`, `showInfo`, `overlayHandledByHost` |
 | `data.settings` | 用户在 App 中调节的 `manifest.settings` 键值对 |
 
-### `ctx` 绘图接口与 `EasyConnUtils`
+### `ctx` 绘图接口、`EasyConnUtils` 与 `EasyConnLayout`
 
 - 状态与变换：`save`、`restore`、`translate`、`scale`、`rotate`、`setAlpha`、`setShadow`、`clearShadow`、`clipRect`
 - 基础绘制：`clear`、`fillRect`、`strokeRect`、`fillCircle`、`strokeCircle`、`drawLine`、`drawArc`、`fillLinearGradient`、`drawRadialGlow`
@@ -115,6 +115,12 @@ python3 devkit/theme_cli.py pack ./themes/com.yourname.mytheme -o ./dist/com.you
 - 文字与测量：`drawText`、`drawGradientText`、`measureText`
 - 媒体与原生直通：`drawImage`、`drawMedia`（图/GIF/WebP/APNG/MP4 循环视频）、`drawNavViewport`（原生高德小地图+红绿灯倒计时）、`drawBaseTheme`（叠在内置仪表上二次创作）
 - `EasyConnUtils`：`clamp`、`lerp`、`smoothstep`、`damp`、`formatDistance`、`formatDuration`、`formatPower`、`formatAspectRatio`
+- `EasyConnLayout`（官方标准响应式布局框架，推荐替代手写分辨率与角标样板代码）：
+  - `EasyConnLayout.metrics(data, state, { refW = 1024, refH = 600 })`：统一解析画布逻辑/物理尺寸、缩放系数（`sx`/`sy`/`u` + `px`/`py`/`sp`）、安全区 `safe`、屏幕形态（`isNarrow`/`isUltraWide`）与屏幕信息开关状态
+  - `EasyConnLayout.inset(rect, top, right?, bottom?, left?)`：CSS 1/2/3/4 参内缩矩形
+  - `EasyConnLayout.fitRect(container, targetAspect)` / `EasyConnLayout.coverRect(container, targetAspect)`：居中按目标比例等比适配 / 铺满矩形
+  - `EasyConnLayout.threeZone(m, { navMix, topH, botH, padX, gap, leftRatio, rightRatio, navRatio })`：一键生成标准三区骑行座舱骨架（`topBar`、`botBar`、`body`、`left`、`center`、`right`、`nav`、`dial`、`wingAlpha`），自动完成导航分屏平滑过渡
+  - `EasyConnLayout.drawScreenInfo(ctx, m, { bg, border, color, margin, align })`：按 `m.safe` 自动钳制并绘制标准屏幕分辨率/比例胶囊角标
 
 完整 TypeScript 定义见 [devkit/types/easyconn-theme.d.ts](devkit/types/easyconn-theme.d.ts)。
 

@@ -2,7 +2,7 @@
 
 EasyConnTheme.register({
   onInit(env, state) {
-    state.env = env || { width: 1024, height: 480, pixelWidth: 1024, pixelHeight: 480 };
+    state.env = env || { width: 1024, height: 600, pixelWidth: 1024, pixelHeight: 600 };
     if (!state.inited) {
       state.smoothSpeed = 0;
       state.smoothPower = 0;
@@ -12,11 +12,12 @@ EasyConnTheme.register({
   },
 
   onRender(ctx, d, state) {
-    const scr = resolveScreen(d, state);
-    const W = scr.w;
-    const H = scr.h;
-    const sy = H / 480;
-    const u = Math.min(W / 1024, H / 480);
+    const m = resolveMetrics(d, state);
+    const W = m.w;
+    const H = m.h;
+    const sy = m.sy;
+    const u = m.u;
+    const sf = m.safe;
 
     const beam = String(d.settings.beamColor || "#29B6F6");
     const red = String(d.settings.vermilionColor || "#D62828");
@@ -58,10 +59,10 @@ EasyConnTheme.register({
     ctx.drawMedia("assets/bg.jpg", 0, 0, W, H, { scaleMode: "fill" });
 
     // 2. 顶部特摄科学特搜队顶栏
-    const leftPad = 24 * u;
-    const topY = 18 * sy;
+    const leftPad = sf.x + 24 * u;
+    const topY = sf.y + 18 * sy;
     const topH = 34 * sy;
-    const topW = Math.min(594 * sy, W * 0.585);
+    const topW = Math.min(594 * sy, sf.w * 0.585);
     ctx.fillRect(leftPad, topY, topW, topH, navy, 3 * u);
     ctx.fillRect(leftPad, topY, 8 * u, topH, red, 0);
     ctx.drawText(callsign, leftPad + 18 * u, topY + topH / 2, {
@@ -76,14 +77,14 @@ EasyConnTheme.register({
       : "PHN --";
     const linkStr = d.device && d.device.bleConnected ? "BLE ON" : "GPS";
     ctx.drawText(`${linkStr} · ${phoneStr}`, leftPad + topW - 12 * u, topY + topH / 2, {
-      size: 12 * u, font: "din", weight: "bold", align: "right", baseline: "middle", color: beam
+      size: 12 * u, font: "din", weight: "bold", align: "right", baseline: "middle", color: beam, monoDigits: true
     });
 
     // 3. 左区：彩色计时器圆形速度仪表盘
-    const outerR = Math.min(144 * u, H * 0.295);
+    const outerR = Math.min(144 * u, sf.h * 0.295);
     const ds = outerR / 144;
     const cx = leftPad + outerR + 18 * ds;
-    const cy = 224 * sy;
+    const cy = sf.y + 224 * sy;
 
     ctx.fillCircle(cx, cy, outerR + 6 * ds, "#2A3548");
     ctx.strokeCircle(cx, cy, outerR + 6 * ds, red, 2.5 * ds);
@@ -149,13 +150,13 @@ EasyConnTheme.register({
 
     // 4. 中区：贴合斜切分界线的三组阶梯遥测卡
     const cardX = cx + outerR + 24 * ds;
-    const c1W = Math.min(232 * u, W * 0.58 - cardX);
+    const c1W = Math.min(232 * u, sf.x + sf.w * 0.58 - cardX);
     const c2W = Math.max(120 * u, c1W * 0.86);
     const c3W = Math.max(110 * u, c1W * 0.72);
     const cs = Math.min(c1W / 232, sy);
 
     // 卡片 1：SOC
-    const c1Y = 72 * sy;
+    const c1Y = sf.y + 72 * sy;
     const c1H = 92 * sy;
     drawUltraCard(ctx, cardX, c1Y, c1W, c1H, navy, isLowSoc ? "#FF2A3C" : timerColor, cs);
     ctx.drawText(isLowSoc ? "COLOR TIMER // LOW" : "COLOR TIMER // SOC", cardX + 14 * cs, c1Y + 10 * sy, {
@@ -183,7 +184,7 @@ EasyConnTheme.register({
     }
 
     // 卡片 2：POWER
-    const c2Y = 178 * sy;
+    const c2Y = sf.y + 178 * sy;
     const c2H = 90 * sy;
     const isRegen = d.battery && d.battery.powerW != null && d.battery.powerW < -10;
     drawUltraCard(ctx, cardX, c2Y, c2W, c2H, navy, isRegen ? beam : red, cs);
@@ -208,7 +209,7 @@ EasyConnTheme.register({
     }
 
     // 卡片 3：TRIP / TIRE
-    const c3Y = 282 * sy;
+    const c3Y = sf.y + 282 * sy;
     const c3H = 90 * sy;
     drawUltraCard(ctx, cardX, c3Y, c3W, c3H, navy, "#94A3B8", cs);
     ctx.drawText("MISSION // TRIP", cardX + 14 * cs, c3Y + 10 * sy, {
@@ -227,9 +228,9 @@ EasyConnTheme.register({
     }
 
     // 5. 底部深海军蓝遥测横条
-    const footY = 392 * sy;
+    const footY = sf.y + 392 * sy;
     const footH = 62 * sy;
-    const footW = Math.min(466 * sy, W * 0.48);
+    const footW = Math.min(466 * sy, sf.w * 0.48);
     ctx.fillRect(leftPad, footY, footW, footH, navy, 3 * u);
     ctx.fillRect(leftPad, footY, footW, 3 * sy, red, 0);
 
@@ -253,16 +254,17 @@ EasyConnTheme.register({
         size: 10 * fs, font: "din", weight: "bold", color: "rgba(255,255,255,0.58)", kern: 0.6 * fs
       });
       ctx.drawText(footItems[i][1], fx, footY + 29 * sy, {
-        size: 17 * fs, font: "din", weight: "heavy", color: "#FFFFFF", monoDigits: true
+        size: 17 * fs, font: "din", weight: "heavy", color: "#FFFFFF", monoDigits: true, maxWidth: colStep - 16 * fs
       });
     }
 
     // 6. 导航态：右侧展开高德雷达视口
     if (navActive && state.navMix > 0.05) {
-      const navW = Math.min(410 * sy, W * 0.39);
-      const navX = W - 24 * u - navW;
-      const navY = 58 * sy;
-      const navH = H - 84 * sy;
+      const navW = Math.min(410 * sy, sf.w * 0.39);
+      const navX = sf.right - 24 * u - navW;
+      const navY = sf.y + 58 * sy;
+      const navBotMargin = m.showScreenInfo ? Math.max(26 * sy, 42 * u) : 26 * sy;
+      const navH = Math.max(140, sf.bottom - navBotMargin - navY);
       ctx.save();
       ctx.setAlpha(state.navMix);
       ctx.fillRect(navX - 3, navY - 3, navW + 6, navH + 6, navyDeep, 5 * u);
@@ -278,50 +280,37 @@ EasyConnTheme.register({
       });
     }
 
-    drawScreenInfoBadge(ctx, scr, u);
+    // 7. 可选屏幕分辨率与比例信息浮层（深海军蓝 + 光线青描边）
+    if (typeof EasyConnLayout !== "undefined") {
+      EasyConnLayout.drawScreenInfo(ctx, m, {
+        bg: "rgba(13, 21, 36, 0.88)",
+        border: "rgba(41, 182, 246, 0.45)"
+      });
+    }
   }
 });
 
-function resolveScreen(d, state) {
+function resolveMetrics(d, state) {
+  if (typeof EasyConnLayout !== "undefined") {
+    return EasyConnLayout.metrics(d, state, { refW: 1024, refH: 480 });
+  }
   const s = (d && d.screen) || (state && state.env) || {};
   const w = Math.max(160, Number(s.width) || 1024);
   const h = Math.max(120, Number(s.height) || 480);
   const pw = Math.max(1, Math.round(Number(s.pixelWidth) || w));
   const ph = Math.max(1, Math.round(Number(s.pixelHeight) || h));
-  let aspectText = s.aspectText;
-  if (!aspectText) {
-    if (typeof EasyConnUtils.formatAspectRatio === "function") {
-      aspectText = EasyConnUtils.formatAspectRatio(pw, ph);
-    } else {
-      let a = pw, b = ph;
-      while (b !== 0) { const t = a % b; a = b; b = t; }
-      const rw = pw / Math.max(1, a), rh = ph / Math.max(1, a);
-      const r = pw / ph, dec = r.toFixed(2) + ":1";
-      aspectText = (rw <= 32 && rh <= 20) ? `${rw}:${rh} (${dec})` : `${dec} (${rw}:${rh})`;
-    }
-  }
+  const sx = w / 1024, sy = h / 480, u = Math.min(sx, sy);
   return {
-    w, h, pw, ph, aspectText,
-    showInfo: Boolean((d && d.settings && d.settings.showScreenInfo) || (s && s.showInfo)),
-    hostHandled: Boolean(s && s.overlayHandledByHost)
+    w, h, pw, ph, sx, sy, u, aspect: pw / ph, logicalAspect: w / h,
+    aspectText: s.aspectText || (typeof EasyConnUtils.formatAspectRatio === "function"
+      ? EasyConnUtils.formatAspectRatio(pw, ph) : `${(pw / ph).toFixed(2)}:1`),
+    insets: { top: 0, right: 0, bottom: 0, left: 0 },
+    safe: { x: 0, y: 0, w, h, right: w, bottom: h },
+    isNarrow: w / h < 1.85, isUltraWide: w / h >= 2.3,
+    showScreenInfo: Boolean((d && d.settings && d.settings.showScreenInfo) || (s && s.showInfo)),
+    hostHandled: Boolean(s && s.overlayHandledByHost),
+    px(v) { return v * sx; }, py(v) { return v * sy; }, sp(v) { return v * u; }
   };
-}
-
-function drawScreenInfoBadge(ctx, scr, u) {
-  if (!scr.showInfo || scr.hostHandled) return;
-  const label = `${scr.pw}×${scr.ph} · ${scr.aspectText}`;
-  const fs = Math.max(10, Math.min(15, 12 * Math.max(0.8, u)));
-  const style = { size: fs, font: "din", weight: "bold", align: "center", baseline: "middle", color: "#F1F5F9", monoDigits: true };
-  const tw = ctx.measureText(label, style).width;
-  const padX = Math.max(8, 10 * u);
-  const pillW = Math.min(scr.w - 20, tw + padX * 2);
-  const pillH = Math.max(20, fs + 10 * Math.max(0.8, u));
-  const margin = Math.max(8, 12 * u);
-  const px = scr.w - margin - pillW;
-  const py = scr.h - margin - pillH;
-  ctx.fillRect(px, py, pillW, pillH, "rgba(13, 21, 36, 0.88)", pillH / 2);
-  ctx.strokeRect(px, py, pillW, pillH, "rgba(41, 182, 246, 0.45)", 1, pillH / 2);
-  ctx.drawText(label, px + pillW / 2, py + pillH / 2, style);
 }
 
 function drawUltraCard(ctx, x, y, w, h, bg, accent, cs) {
