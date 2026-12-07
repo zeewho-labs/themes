@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.style.ggbond",
+  "name": "猪猪侠 · 五灵超星",
+  "shortTag": "猪猪侠",
+  "version": "1.0.0",
+  "minApiVersion": 1,
+  "author": "zeewho-labs",
+  "authorUrl": "https://github.com/zeewho-labs/themes",
+  "description": "基于传统三区电摩仪表架构演进的猪猪侠联名主题：中央五灵锁高对比时速环表、左右对称电量续航与双向功率翼舱、独立双轮胎压监测及自适应左移高德导航。",
+  "preview": "preview.png",
+  "appearance": "dark",
+  "tags": ["racing", "mechanical", "navigation"],
+  "layoutMode": "fixed",
+  "referenceSize": { "width": 1024, "height": 480 },
+  "capabilities": {
+    "supportsNavigation": true,
+    "usesMapBackdrop": true,
+    "continuousDynamic": true,
+    "preferredFps": 15
+  },
+  "settings": [
+    { "key": "heroRed", "type": "color", "label": "战衣英雄红", "default": "#E61E2A" },
+    { "key": "goldColor", "type": "color", "label": "五灵超星金", "default": "#FFD000" },
+    { "key": "callsign", "type": "text", "label": "联名铭牌", "default": "GG BOND · FIVE ELEMENTS" },
+    { "key": "showTire", "type": "bool", "label": "显示胎压专卡", "default": true }
+  ]
+}
