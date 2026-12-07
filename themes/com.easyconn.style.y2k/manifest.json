@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "com.easyconn.style.y2k",
+  "name": "千禧杂志拼贴",
+  "shortTag": "杂志拼贴",
+  "version": "1.0.0",
+  "minApiVersion": 1,
+  "author": "zeewho-labs",
+  "authorUrl": "https://github.com/zeewho-labs/themes",
+  "description": "杂志拼贴与千禧视觉融合仪表：撕纸分屏构图、色差叠层巨幅时速排版、热粉标签条、条形码与校准色条，支持原生高德导航分屏。",
+  "preview": "preview.png",
+  "appearance": "dark",
+  "tags": ["scifi", "racing", "navigation"],
+  "layoutMode": "fixed",
+  "referenceSize": { "width": 1024, "height": 480 },
+  "capabilities": {
+    "supportsNavigation": true,
+    "usesMapBackdrop": true,
+    "continuousDynamic": true,
+    "preferredFps": 15
+  },
+  "settings": [
+    { "key": "accentColor", "type": "color", "label": "主标签色", "default": "#FF1898" },
+    { "key": "secondaryColor", "type": "color", "label": "色差副色", "default": "#00D4FF" },
+    { "key": "signature", "type": "text", "label": "刊头标语", "default": "ZEEHO // HYPER" },
+    { "key": "showTire", "type": "bool", "label": "显示胎压", "default": true }
+  ]
+}

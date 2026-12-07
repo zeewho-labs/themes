@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "com.easyconn.style.ultraman",
+  "name": "光之巨人 1966",
+  "shortTag": "奥特曼",
+  "version": "1.0.0",
+  "minApiVersion": 1,
+  "author": "zeewho-labs",
+  "authorUrl": "https://github.com/zeewho-labs/themes",
+  "description": "昭和特摄丝网印刷展海报同人仪表：深海军蓝高对比彩色计时器环表（低电量闪烁红光警报）、斯派修姆光线能量条与原画分屏高德导航。",
+  "preview": "preview.png",
+  "appearance": "dark",
+  "tags": ["scifi", "racing", "navigation"],
+  "layoutMode": "fixed",
+  "referenceSize": { "width": 1024, "height": 480 },
+  "capabilities": {
+    "supportsNavigation": true,
+    "usesMapBackdrop": true,
+    "continuousDynamic": true,
+    "preferredFps": 15
+  },
+  "settings": [
+    { "key": "beamColor", "type": "color", "label": "光线能量色", "default": "#29B6F6" },
+    { "key": "vermilionColor", "type": "color", "label": "特摄朱红色", "default": "#D62828" },
+    { "key": "callsign", "type": "text", "label": "战队代号", "default": "SSSP // M78-01" },
+    { "key": "showTire", "type": "bool", "label": "显示胎压", "default": true }
+  ]
+}
