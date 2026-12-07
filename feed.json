@@ -14,6 +14,54 @@
       "sizeBytes": 540750,
       "shortTag": "脚本示例",
       "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.easyconn.demo.pulse/preview.png"
+    },
+    {
+      "id": "com.easyconn.style.editorial",
+      "name": "时尚杂志封面",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "纯正时尚杂志封面拼贴仪表：居中大片对称双翼排版、克莱因蓝与墨黑叠色大字时速、明黄档位条、条形码刊头与高德导航索引分屏。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.easyconn.style.editorial.zip",
+      "sha256": "236ca1ee301996ede583d4059b7014c9bc82b201f0f96a85c15031dc3f7b3a75",
+      "sizeBytes": 884278,
+      "shortTag": "时尚杂志",
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.easyconn.style.editorial/preview.png"
+    },
+    {
+      "id": "com.easyconn.style.onepiece",
+      "name": "伟大航路手绘志",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "手绘 G 笔墨线与透明水彩漫画同人仪表：悬赏通缉令深墨高对比时速框、实时转向记录指针罗盘、航海日志与水彩原画高德导航分屏。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.easyconn.style.onepiece.zip",
+      "sha256": "522b96ea7345ee6dc3165021e16928057dc04f0a3bb8decea6d0eadb8cd403f4",
+      "sizeBytes": 1411310,
+      "shortTag": "海贼王",
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.easyconn.style.onepiece/preview.png"
+    },
+    {
+      "id": "com.easyconn.style.ultraman",
+      "name": "光之巨人 1966",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "昭和特摄丝网印刷展海报同人仪表：深海军蓝高对比彩色计时器环表（低电量闪烁红光警报）、斯派修姆光线能量条与原画分屏高德导航。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.easyconn.style.ultraman.zip",
+      "sha256": "0ab5f12bbe0dd68e98b447316dedf819e6ede5e867ce859e2bdd9db90562a9be",
+      "sizeBytes": 1082528,
+      "shortTag": "奥特曼",
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.easyconn.style.ultraman/preview.png"
+    },
+    {
+      "id": "com.easyconn.style.y2k",
+      "name": "千禧杂志拼贴",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "杂志拼贴与千禧视觉融合仪表：撕纸分屏构图、色差叠层巨幅时速排版、热粉标签条、条形码与校准色条，支持原生高德导航分屏。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.easyconn.style.y2k.zip",
+      "sha256": "c9192382dffe9d06cd195c46411462faf43f6b5baa83427f24461a557b2c96c8",
+      "sizeBytes": 1211072,
+      "shortTag": "杂志拼贴",
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.easyconn.style.y2k/preview.png"
     }
   ]
 }
