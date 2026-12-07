@@ -28,6 +28,18 @@
       "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.editorial/preview.png"
     },
     {
+      "id": "com.zeewho.style.ggbond",
+      "name": "猪猪侠 · 五灵超星",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "基于传统三区电摩仪表架构演进的猪猪侠联名主题：中央五灵锁高对比时速环表、左右对称电量续航与双向功率翼舱、独立双轮胎压监测及自适应左移高德导航。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip",
+      "sha256": "286cc629d5a8238657d2b367521b431cb94d365d4f811f9557472fb400922e44",
+      "sizeBytes": 450892,
+      "shortTag": "猪猪侠",
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.ggbond/preview.png"
+    },
+    {
       "id": "com.zeewho.style.onepiece",
       "name": "伟大航路手绘志",
       "version": "1.0.0",
