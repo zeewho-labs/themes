@@ -244,18 +244,23 @@
     const g = canvasEl.getContext("2d");
     const errorBox = document.getElementById("errorBox");
 
+    const urlParams = new URLSearchParams(window.location.search);
+    const headlessMode = urlParams.get("headless") === "1";
+
     let currentMeta = null;
     let currentToken = "";
     let registeredTheme = null;
     let themeState = {};
     let declarativeLayout = null;
     let userSettings = {};
-    let autoSim = true;
+    let autoSim = !headlessMode;
     let simPhase = 0;
     let lastTs = performance.now();
     let fpsFrames = 0;
     let fpsLast = performance.now();
     let lastLogicalKey = "";
+    let fixedNowDate = null;
+    let lastRenderError = "";
 
     const imageCache = new Map();
     const videoCache = new Map();
@@ -265,6 +270,9 @@
       powerW: 1450,
       soc: 84,
       voltage: 79.4,
+      gear: "D",
+      mode: "运动",
+      runState: "行驶",
       navActive: false,
       redLightSec: 18,
       greenLight: false,
@@ -545,6 +553,7 @@
     });
 
     function showError(msg) {
+      lastRenderError = msg ? String(msg) : "";
       if (!msg) {
         errorBox.style.display = "none";
         errorBox.textContent = "";
@@ -569,8 +578,8 @@
       const size = Number(s.size) || 20;
       const wMap = { medium: 500, semibold: 600, bold: 700, heavy: 800 };
       const weight = wMap[s.weight] || 700;
-      const fam = s.font === "din" ? '"DIN Alternate", "Roboto Condensed", sans-serif'
-        : (s.font && s.font !== "system" ? `"${s.font}", sans-serif` : '-apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif');
+      const fam = s.font === "din" ? '"DIN Alternate", "Roboto Condensed", "Roboto", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif'
+        : (s.font && s.font !== "system" ? `"${s.font}", "Noto Sans CJK SC", "PingFang SC", sans-serif` : '-apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", "Roboto", sans-serif');
       return `${weight} ${size}px ${fam}`;
     }
 
@@ -646,12 +655,12 @@
       g.fillStyle = "rgba(8,12,18,0.82)";
       g.fillRect(x, y, w, 54);
       g.fillStyle = "#FFFFFF";
-      g.font = '700 20px "DIN Alternate", sans-serif';
+      g.font = '700 20px "DIN Alternate", "Roboto", "Noto Sans CJK SC", "PingFang SC", sans-serif';
       g.textBaseline = "top";
       g.textAlign = "left";
       g.fillText(ZeewhoUtils.formatDistance(data.nav.turnDistanceM) + "  左转", x + 14, y + 10);
       g.fillStyle = "rgba(255,255,255,0.68)";
-      g.font = '500 12px -apple-system, sans-serif';
+      g.font = '500 12px -apple-system, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif';
       g.fillText("进入 " + data.nav.nextRoadName, x + 14, y + 34);
 
       // 红绿灯倒计时徽章
@@ -661,7 +670,7 @@
         roundedPath(x + w - 76, y + 12, 64, 30, 15);
         g.fill();
         g.fillStyle = "#FFFFFF";
-        g.font = '700 15px "DIN Alternate", sans-serif';
+        g.font = '700 15px "DIN Alternate", "Roboto", "Noto Sans CJK SC", "PingFang SC", sans-serif';
         g.textAlign = "center";
         g.textBaseline = "middle";
         g.fillText(isRed ? `${data.nav.redLightSec}s` : "绿灯", x + w - 44, y + 27);
@@ -671,7 +680,7 @@
       g.fillStyle = "rgba(8,12,18,0.82)";
       g.fillRect(x, y + h - 34, w, 34);
       g.fillStyle = "#E2E8F0";
-      g.font = '600 13px "DIN Alternate", sans-serif';
+      g.font = '600 13px "DIN Alternate", "Roboto", "Noto Sans CJK SC", "PingFang SC", sans-serif';
       g.textAlign = "center";
       g.textBaseline = "middle";
       g.fillText(
@@ -829,7 +838,7 @@
     }
 
     function buildFrameData(dt, nowSec, logicalW, logicalH, pixelW, pixelH) {
-      const d = new Date();
+      const d = fixedNowDate || new Date();
       const pad = n => String(n).padStart(2, "0");
       const weekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
       const speed = sim.speed;
@@ -861,9 +870,9 @@
           history: sim.speedHistory
         },
         drive: {
-          gear: ble ? "D" : null,
-          mode: ble ? "运动" : null,
-          runState: ble ? "行驶" : null,
+          gear: ble ? (sim.gear || "D") : null,
+          mode: ble ? (sim.mode || "运动") : null,
+          runState: ble ? (sim.runState || "行驶") : null,
           isCruise: false,
           isFault: false,
           longitudinalG: Math.sin(simPhase * 1.4) * 0.28,
@@ -967,7 +976,7 @@
         const x = item.posX * W;
         const y = item.posY * H;
         g.save();
-        g.font = `700 ${fs}px "DIN Alternate", -apple-system, sans-serif`;
+        g.font = `700 ${fs}px "DIN Alternate", "Roboto", "Noto Sans CJK SC", "PingFang SC", -apple-system, sans-serif`;
         const tw = g.measureText(text).width;
         if (item.backgroundColorHex && item.backgroundColorHex !== "clear" && (item.backgroundOpacity || 0) > 0.01) {
           g.globalAlpha = item.backgroundOpacity;
@@ -1101,21 +1110,7 @@
       } catch (_) {}
     }
 
-    function frame(now) {
-      const dt = Math.min(0.1, Math.max(0.008, (now - lastTs) / 1000));
-      lastTs = now;
-      simPhase += dt;
-
-      if (autoSim) {
-        sim.speed = Math.max(0, Math.round(38 + Math.sin(simPhase * 0.7) * 32 + Math.sin(simPhase * 1.9) * 8));
-        sim.powerW = Math.round(Math.cos(simPhase * 0.7) * 2600 + 800);
-        document.getElementById("slSpeed").value = sim.speed;
-        document.getElementById("valSpeed").textContent = sim.speed;
-        document.getElementById("slPower").value = sim.powerW;
-        document.getElementById("valPower").textContent = sim.powerW;
-      }
-
-      const t0 = performance.now();
+    function renderSingleFrame(dt, nowSec) {
       const pw = canvasEl.width;
       const ph = canvasEl.height;
       const mPreview = (currentMeta && currentMeta.manifest) || {};
@@ -1124,7 +1119,7 @@
       const refHPreview = (mPreview.referenceSize && mPreview.referenceSize.height) || 480;
       const lwPreview = isFixedPreview ? refWPreview : pw;
       const lhPreview = isFixedPreview ? refHPreview : ph;
-      const d = buildFrameData(dt, now / 1000, lwPreview, lhPreview, pw, ph);
+      const d = buildFrameData(dt, nowSec, lwPreview, lhPreview, pw, ph);
 
       g.save();
       g.fillStyle = "#000";
@@ -1176,7 +1171,24 @@
       }
 
       g.restore();
+    }
 
+    function frame(now) {
+      const dt = Math.min(0.1, Math.max(0.008, (now - lastTs) / 1000));
+      lastTs = now;
+      simPhase += dt;
+
+      if (autoSim) {
+        sim.speed = Math.max(0, Math.round(38 + Math.sin(simPhase * 0.7) * 32 + Math.sin(simPhase * 1.9) * 8));
+        sim.powerW = Math.round(Math.cos(simPhase * 0.7) * 2600 + 800);
+        document.getElementById("slSpeed").value = sim.speed;
+        document.getElementById("valSpeed").textContent = sim.speed;
+        document.getElementById("slPower").value = sim.powerW;
+        document.getElementById("valPower").textContent = sim.powerW;
+      }
+
+      const t0 = performance.now();
+      renderSingleFrame(dt, now / 1000);
       const renderMs = performance.now() - t0;
       fpsFrames++;
       if (now - fpsLast >= 500) {
@@ -1258,9 +1270,124 @@
       };
     });
 
-    pollMeta();
-    setInterval(pollMeta, 800);
-    requestAnimationFrame(frame);
+    async function waitPendingImages(timeoutMs) {
+      const pending = [];
+      imageCache.forEach(img => {
+        if (!img.complete) {
+          pending.push(new Promise(resolve => {
+            const done = () => resolve();
+            img.addEventListener("load", done, { once: true });
+            img.addEventListener("error", done, { once: true });
+          }));
+        }
+      });
+      if (!pending.length) return;
+      await Promise.race([
+        Promise.all(pending),
+        new Promise(resolve => setTimeout(resolve, timeoutMs || 5000))
+      ]);
+    }
+
+    window.__zeewhoStudio = {
+      async loadTheme() {
+        autoSim = false;
+        imageCache.clear();
+        videoCache.clear();
+        userSettings = {};
+        themeState = {};
+        lastLogicalKey = "";
+        showError("");
+        const res = await fetch("/api/meta?t=" + Date.now());
+        const meta = await res.json();
+        currentToken = meta.token;
+        await reloadThemeBundle(meta);
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+        return {
+          ok: !lastRenderError,
+          error: lastRenderError,
+          id: meta.manifest && meta.manifest.id,
+          renderKind: meta.summary && meta.summary.renderKind
+        };
+      },
+      async renderScenario(opts) {
+        const o = opts || {};
+        const w = Number(o.width) || 1024;
+        const h = Number(o.height) || 600;
+        canvasEl.width = w;
+        canvasEl.height = h;
+        const sel = document.getElementById("screenSelect");
+        const screenVal = `${w}x${h}`;
+        if (!Array.from(sel.options).some(opt => opt.value === screenVal)) {
+          const opt = document.createElement("option");
+          opt.value = screenVal;
+          opt.textContent = screenVal;
+          sel.appendChild(opt);
+        }
+        sel.value = screenVal;
+
+        autoSim = false;
+        sim.speed = o.speed != null ? Number(o.speed) : 46;
+        sim.powerW = o.powerW != null ? Number(o.powerW) : 1350;
+        sim.soc = o.soc != null ? Number(o.soc) : 78;
+        sim.voltage = o.voltage != null ? Number(o.voltage) : 79.4;
+        sim.gear = o.gear != null ? String(o.gear) : "D";
+        sim.mode = o.mode != null ? String(o.mode) : "运动";
+        sim.runState = o.runState != null ? String(o.runState) : (sim.speed > 0 ? "行驶" : "驻车");
+        sim.bleConnected = o.bleConnected !== undefined ? Boolean(o.bleConnected) : true;
+        sim.navActive = Boolean(o.navActive);
+        sim.redLightSec = o.redLightSec != null ? Number(o.redLightSec) : 18;
+        sim.greenLight = Boolean(o.greenLight);
+
+        // 重置为 manifest 默认设置后叠加自定义参数
+        userSettings = {};
+        const mSettings = (currentMeta && currentMeta.manifest && currentMeta.manifest.settings) || [];
+        mSettings.forEach(spec => { userSettings[spec.key] = spec.default; });
+        if (o.settings && typeof o.settings === "object") {
+          Object.assign(userSettings, o.settings);
+        }
+        notifySettingsChange();
+
+        // 固定确定性时间（本地 2026-06-18 14:28:00），避免 CI 每次因时钟变化产生无意义图片 diff
+        fixedNowDate = new Date(2026, 5, 18, 14, 28, 0);
+        const dt = 1 / 30;
+        const frames = Math.max(1, Number(o.frames) || 60);
+
+        // 预渲染 1 帧触发 drawImage / drawMedia 懒加载并等待素材解码完毕
+        showError("");
+        themeState = {};
+        lastLogicalKey = "";
+        simPhase = 0;
+        renderSingleFrame(dt, 0);
+        await waitPendingImages(5000);
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+
+        // 正式从零状态确定性步进至稳态
+        showError("");
+        themeState = {};
+        lastLogicalKey = "";
+        simPhase = 0;
+        for (let i = 0; i < frames; i++) {
+          simPhase = i * dt;
+          renderSingleFrame(dt, i * dt);
+        }
+
+        return {
+          ok: !lastRenderError,
+          error: lastRenderError,
+          dataUrl: canvasEl.toDataURL("image/png")
+        };
+      }
+    };
+
+    if (!headlessMode) {
+      pollMeta();
+      setInterval(pollMeta, 800);
+      requestAnimationFrame(frame);
+    }
   })();
   </script>
 </body>

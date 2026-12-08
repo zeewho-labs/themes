@@ -2,9 +2,9 @@
 
 本仓库是 **ZEEWHO** 车机投屏仪表的官方默认主题订阅源与主题开发套件仓库。
 
+- 在线实时试驾（GitHub Pages）：[https://zeewho-labs.github.io/themes/](https://zeewho-labs.github.io/themes/)
+- 主题预览画廊：[查看全部主题实机渲染预览（preview.md）](preview.md)
 - 默认订阅源地址：`https://raw.githubusercontent.com/zeewho-labs/themes/main/feed.json`
-- Demo 主题源码：`themes/com.zeewho.demo.pulse/`
-- Demo 主题下载包：`dist/com.zeewho.demo.pulse.zip`
 
 ## 一、快速导入到 App
 
@@ -178,10 +178,10 @@ python3 devkit/theme_cli.py pack ./themes/com.yourname.mytheme -o ./dist/com.you
      python3 devkit/build_feed.py --check-only
      ```
 4. **提交 Pull Request 到 `main`**：
-   - 只提交 `themes/<your-theme-id>/` 目录下的源码与资源，**不要修改 `dist/` 或 `feed.json`**（PR 校验会自动拦截对自动生成产物的手动改动，防止多人 PR 冲突）。
+   - 只提交 `themes/<your-theme-id>/` 目录下的源码与资源，**不要修改 `dist/`、`feed.json`、`previews/` 或 `preview.md`**（PR 校验会自动拦截对自动生成产物的手动改动，防止多人 PR 冲突）。
    - GitHub Actions（`Validate Theme PR`）会自动校验主题清单、目录名匹配、脚本沙箱规则与体积上限。
-5. **合并即自动发布**：
-   - 维护者合并 PR 到 `main` 后，GitHub Actions（`Build Theme Packages & Feed`）会自动打包 `dist/<id>.zip`、计算精确 `sha256` 和 `sizeBytes`，并自动更新 `feed.json`。
+5. **合并即自动发布与渲染预览**：
+   - 维护者合并 PR 到 `main` 后，GitHub Actions（`Build Theme Packages, Feed & Previews`）会自动打包 `dist/<id>.zip`、计算精确 `sha256` 和 `sizeBytes`、更新 `feed.json`，通过无头 Chromium 自动渲染多工况预览图到 `previews/` 并刷新 [preview.md](preview.md)，同时自动发布到 [GitHub Pages 在线预览站点](https://zeewho-labs.github.io/themes/)。
    - 所有 App 用户在「导入主题 → 主题订阅源」刷新官方源即可立刻看到并下载你的主题。
 
 ### 骑行观感与可读性设计规范

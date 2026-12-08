@@ -1,0 +1,1806 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ZEEWHO 仪表主题在线预览</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312151B'/%3E%3Cpath d='M16 42a16 16 0 1 1 32 0' fill='none' stroke='%231D63ED' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M32 38l10-12' stroke='%23FFFFFF' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='38' r='4' fill='%23FFFFFF'/%3E%3C/svg%3E" />
+  <meta name="description" content="ZEEWHO 车机投屏仪表官方与社区已发布主题在线实时渲染体验、多分辨率适配测试与一键下载。" />
+  <style>
+    :root {
+      --surface: #F2F4F7;
+      --panel: #FFFFFF;
+      --panel-subtle: #F7F9FB;
+      --bezel: #12151B;
+      --bezel-edge: #242A35;
+      --ink: #14181F;
+      --ink-secondary: #5A6577;
+      --border: #D8DEE6;
+      --border-strong: #C2CBD6;
+      --accent: #1D63ED;
+      --accent-hover: #1552CC;
+      --accent-soft: #EBF2FF;
+      --danger: #D93025;
+      --radius-lg: 16px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+      --font-sans: "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-num: "SF Pro Display", "DIN Alternate", "Roboto", var(--font-sans);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, select, input {
+      font-family: inherit;
+    }
+
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* 顶部栏 */
+    .topbar {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-count {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+
+    .btn:hover {
+      background: var(--panel-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* 主容器 */
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 24px 24px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    /* 实时仪表测试台 */
+    .bench {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 336px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .stage-column {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .bezel {
+      background: var(--bezel);
+      border: 1px solid var(--bezel-edge);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 18px 40px rgba(20, 24, 31, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bezel-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: #C7D0DC;
+      font-size: 12px;
+    }
+
+    .bezel-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-num);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #34C759;
+      display: inline-block;
+    }
+
+    .bezel-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .bezel-select,
+    .bezel-btn {
+      background: #1C212B;
+      color: #E6ECF5;
+      border: 1px solid #2F3746;
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .bezel-btn:hover,
+    .bezel-select:hover {
+      border-color: #4A5568;
+      background: #232936;
+    }
+
+    .bezel-btn.is-on {
+      background: #1B3B78;
+      border-color: #3B7BFF;
+      color: #FFFFFF;
+    }
+
+    .canvas-frame {
+      width: 100%;
+      background: #000000;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 260px;
+    }
+
+    canvas#stageCanvas {
+      width: 100%;
+      height: auto;
+      max-height: 62vh;
+      object-fit: contain;
+      display: block;
+      background: #000000;
+    }
+
+    .error-banner {
+      display: none;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: var(--danger);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+
+    /* 遥测控制条 */
+    .telemetry-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .preset-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .preset-strip .btn {
+      padding: 5px 11px;
+      font-size: 12px;
+    }
+
+    .slider-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px 16px;
+      padding-top: 10px;
+      border-top: 1px solid #E9EDF2;
+    }
+
+    .slider-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .slider-head strong {
+      color: var(--ink);
+      font-family: var(--font-num);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .slider-item input[type="range"] {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* 右侧信息与参数面板 */
+    .inspector {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .inspector-head {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .inspector-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .inspector-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .version-pill {
+      font-family: var(--font-num);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--panel-subtle);
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    .inspector-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      line-height: 1.6;
+    }
+
+    .spec-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 12px;
+      padding: 12px 0;
+      border-top: 1px solid #E9EDF2;
+      border-bottom: 1px solid #E9EDF2;
+      font-size: 12px;
+    }
+
+    .spec-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .spec-label {
+      color: var(--ink-secondary);
+    }
+
+    .spec-value {
+      color: var(--ink);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .inspector-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .inspector-actions .btn-full {
+      grid-column: 1 / -1;
+    }
+
+    .settings-block {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid #E9EDF2;
+    }
+
+    .settings-block h3 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .setting-row label {
+      color: var(--ink-secondary);
+      flex-shrink: 0;
+    }
+
+    .setting-row select,
+    .setting-row input[type="text"] {
+      min-width: 0;
+      max-width: 170px;
+      width: 100%;
+      padding: 5px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel-subtle);
+      color: var(--ink);
+      font-size: 12px;
+    }
+
+    .setting-row input[type="color"] {
+      width: 34px;
+      height: 24px;
+      padding: 1px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--panel);
+      cursor: pointer;
+    }
+
+    .setting-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* 已发布主题列表 */
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .section-head span {
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 18px;
+    }
+
+    .theme-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .theme-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 8px 24px rgba(20, 24, 31, 0.06);
+    }
+
+    .theme-card.is-selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(29, 99, 237, 0.14);
+    }
+
+    .theme-thumb {
+      aspect-ratio: 1024 / 600;
+      background: #0A0D12;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .theme-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .theme-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(18, 21, 27, 0.78);
+      color: #F4F6FA;
+      font-size: 11px;
+      font-weight: 600;
+      backdrop-filter: blur(6px);
+    }
+
+    .theme-card-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .theme-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .theme-card-top h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .theme-card-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      flex: 1;
+    }
+
+    .theme-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #EDF1F5;
+      font-size: 12px;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 多工况静态快照 */
+    .shots-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .shot-item {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .shot-item img {
+      width: 100%;
+      aspect-ratio: 1024 / 600;
+      object-fit: cover;
+      background: #000000;
+      display: block;
+    }
+
+    .shot-caption {
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+      text-align: center;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--bezel);
+      color: #FFFFFF;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .bezel:fullscreen {
+      border-radius: 0;
+      padding: 16px 20px;
+      justify-content: center;
+    }
+
+    .bezel:fullscreen canvas#stageCanvas {
+      max-height: calc(100vh - 76px);
+    }
+
+    @media (max-width: 1024px) {
+      .bench {
+        grid-template-columns: 1fr;
+      }
+      .shots-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        padding: 16px 14px 40px;
+      }
+      .topbar-inner {
+        padding: 10px 14px;
+      }
+      .slider-grid {
+        grid-template-columns: 1fr;
+      }
+      .theme-grid {
+        grid-template-columns: 1fr;
+      }
+      .shots-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1>ZEEWHO 仪表主题库</h1>
+        <span id="themeCountText" class="brand-count">加载中</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="copyFeedBtn" class="btn" type="button">复制订阅源地址</button>
+        <a id="previewMdLink" class="btn" href="https://github.com/zeewho-labs/themes/blob/main/preview.md" target="_blank" rel="noopener">预览文档</a>
+        <a id="repoLink" class="btn" href="https://github.com/zeewho-labs/themes" target="_blank" rel="noopener">GitHub 仓库</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="bench" aria-label="在线仪表实时预览">
+      <div class="stage-column">
+        <div id="bezelBox" class="bezel">
+          <div class="bezel-bar">
+            <div class="bezel-meta">
+              <span class="live-dot" aria-hidden="true"></span>
+              <span id="stageStatus">实时渲染</span>
+              <span id="stageRes">1024×600</span>
+              <span id="stageFps">-- FPS</span>
+            </div>
+            <div class="bezel-controls">
+              <select id="screenSelect" class="bezel-select" aria-label="切换屏幕分辨率">
+                <option value="1024x600">极核全屏 1024×600</option>
+                <option value="848x480">九号 5" 848×480</option>
+                <option value="1024x480">极核窗口 1024×480</option>
+                <option value="1600x770">极核 AE3 1600×770</option>
+                <option value="1280x720">16:9 1280×720</option>
+                <option value="1920x720">超宽屏 1920×720</option>
+              </select>
+              <button id="toggleSimBtn" class="bezel-btn is-on" type="button">动态模拟</button>
+              <button id="fullscreenBtn" class="bezel-btn" type="button">全屏显示</button>
+            </div>
+          </div>
+          <div class="canvas-frame">
+            <canvas id="stageCanvas" width="1024" height="600"></canvas>
+          </div>
+        </div>
+
+        <div id="errorBanner" class="error-banner" role="alert"></div>
+
+        <div class="telemetry-bar">
+          <div class="preset-strip" role="group" aria-label="骑行场景预设">
+            <button class="btn" type="button" data-preset="cruise">城市巡航</button>
+            <button class="btn" type="button" data-preset="boost">暴力加速</button>
+            <button class="btn" type="button" data-preset="regen">动能回充</button>
+            <button class="btn" type="button" data-preset="nav">导航分屏</button>
+            <button class="btn" type="button" data-preset="lowbat">低电告警</button>
+            <button class="btn" type="button" data-preset="gps">纯 GPS</button>
+            <button class="btn" type="button" data-preset="idle">驻车待机</button>
+          </div>
+
+          <div class="slider-grid">
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>车速</span>
+                <strong id="valSpeed">46 km/h</strong>
+              </div>
+              <input id="slSpeed" type="range" min="0" max="120" value="46" aria-label="车速" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>电机功率</span>
+                <strong id="valPower">1350 W</strong>
+              </div>
+              <input id="slPower" type="range" min="-1500" max="6000" step="50" value="1350" aria-label="电机功率" />
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>剩余电量</span>
+                <strong id="valSoc">78%</strong>
+              </div>
+              <input id="slSoc" type="range" min="0" max="100" value="78" aria-label="剩余电量" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="inspector" aria-label="当前主题信息与参数">
+        <div class="inspector-head">
+          <div class="inspector-title-row">
+            <h2 id="infoName" class="inspector-title">加载主题中</h2>
+            <span id="infoVersion" class="version-pill">v-</span>
+          </div>
+          <p id="infoDesc" class="inspector-desc"></p>
+        </div>
+
+        <div class="spec-list">
+          <div class="spec-item">
+            <span class="spec-label">主题标识</span>
+            <span id="infoId" class="spec-value">-</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">作者</span>
+            <span id="infoAuthor" class="spec-value">-</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">布局模式</span>
+            <span id="infoLayout" class="spec-value">-</span>
+          </div>
+          <div class="spec-item">
+            <span class="spec-label">安装包体积</span>
+            <span id="infoSize" class="spec-value">-</span>
+          </div>
+        </div>
+
+        <div class="inspector-actions">
+          <a id="downloadZipBtn" class="btn btn-primary btn-full" href="#" download>下载主题包 (ZIP)</a>
+          <button id="copyDeepLinkBtn" class="btn" type="button">复制 App 导入链</button>
+          <a id="sourceCodeBtn" class="btn" href="#" target="_blank" rel="noopener">查看源码</a>
+        </div>
+
+        <div id="settingsBlock" class="settings-block" style="display:none">
+          <h3>实时调节主题参数</h3>
+          <div id="settingsHost" style="display:flex;flex-direction:column;gap:9px"></div>
+        </div>
+      </aside>
+    </section>
+
+    <section aria-label="全部已发布主题">
+      <div class="section-head">
+        <h2>已发布仪表主题</h2>
+        <span>点击任意主题即可在上方画布实时运行与调节参数</span>
+      </div>
+      <div id="themeGrid" class="theme-grid"></div>
+    </section>
+
+    <section id="shotsSection" aria-label="当前主题多工况快照" style="display:none">
+      <div class="section-head">
+        <h2 id="shotsTitle">多工况静态快照</h2>
+        <span>由 GitHub Actions 自动无头渲染</span>
+      </div>
+      <div id="shotsGrid" class="shots-grid"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (function() {
+    "use strict";
+
+    const canvasEl = document.getElementById("stageCanvas");
+    const g = canvasEl.getContext("2d");
+    const errorBanner = document.getElementById("errorBanner");
+
+    const prefersReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let catalog = null;
+    let activeTheme = null;
+    let registeredTheme = null;
+    let declarativeLayout = null;
+    let themeState = {};
+    let userSettings = {};
+    let autoSim = !prefersReducedMotion;
+    let simPhase = 0;
+    let lastTs = performance.now();
+    let fpsFrames = 0;
+    let fpsLast = performance.now();
+    let lastLogicalKey = "";
+    let activePreset = "";
+
+    const imageCache = new Map();
+    const videoCache = new Map();
+
+    const sim = {
+      speed: 46,
+      powerW: 1350,
+      soc: 78,
+      voltage: 79.4,
+      gear: "D",
+      mode: "运动",
+      runState: "行驶",
+      navActive: false,
+      redLightSec: 18,
+      greenLight: false,
+      bleConnected: true,
+      speedHistory: [12, 22, 31, 38, 44, 48, 52, 49, 46, 48],
+    };
+
+    window.ZeewhoUtils = Object.freeze({
+      clamp(v, lo, hi) { const n = Number(v); return !isFinite(n) ? lo : Math.min(hi, Math.max(lo, n)); },
+      lerp(a, b, t) { const u = ZeewhoUtils.clamp(t, 0, 1); return a + (b - a) * u; },
+      smoothstep(t) { const u = ZeewhoUtils.clamp(t, 0, 1); return u * u * (3 - 2 * u); },
+      damp(cur, target, lambda, dt) {
+        const k = 1 - Math.exp(-Math.max(0.01, Number(lambda) || 8) * Math.max(0, Number(dt) || 0.016));
+        return cur + (target - cur) * k;
+      },
+      formatDistance(m) {
+        if (!isFinite(m) || m < 0) return "--";
+        return m >= 1000 ? (m / 1000).toFixed(m >= 10000 ? 0 : 1) + " km" : Math.round(m) + " m";
+      },
+      formatDuration(s) {
+        if (!isFinite(s) || s <= 0) return "--";
+        const min = Math.max(1, Math.round(s / 60));
+        return min >= 60 ? Math.floor(min / 60) + "时" + (min % 60) + "分" : min + "分";
+      },
+      formatPower(w) {
+        if (w === null || w === undefined || !isFinite(w)) return "-- kW";
+        const kw = w / 1000;
+        return (kw >= 0 ? "" : "-") + Math.abs(kw).toFixed(1) + " kW";
+      },
+      formatAspectRatio(width, height) {
+        const w = Math.round(Number(width) || 0);
+        const h = Math.round(Number(height) || 0);
+        if (w <= 0 || h <= 0) return "--";
+        let a = w, b = h;
+        while (b !== 0) { const t = a % b; a = b; b = t; }
+        const rw = w / Math.max(1, a);
+        const rh = h / Math.max(1, a);
+        const ratio = w / h;
+        const dec = ratio.toFixed(2) + ":1";
+        if (rw <= 32 && rh <= 20) return `${rw}:${rh} (${dec})`;
+        const stds = [[16/9, "16:9"], [16/10, "16:10"], [21/9, "21:9"], [4/3, "4:3"], [3/2, "3:2"], [2, "2:1"], [5/3, "5:3"]];
+        for (const [val, label] of stds) {
+          if (Math.abs(ratio - val) / val <= 0.015) return `≈${label} (${dec})`;
+        }
+        return `${dec} (${rw}:${rh})`;
+      }
+    });
+
+    window.ZeewhoLayout = (function() {
+      var U = window.ZeewhoUtils;
+      function makeRect(x, y, w, h) {
+        var rx = Number(x) || 0, ry = Number(y) || 0;
+        var rw = Math.max(0, Number(w) || 0), rh = Math.max(0, Number(h) || 0);
+        return { x: rx, y: ry, w: rw, h: rh, right: rx + rw, bottom: ry + rh };
+      }
+      function optNum(v, fallback) {
+        if (v === undefined || v === null) return fallback;
+        var n = Number(v);
+        return isFinite(n) ? n : fallback;
+      }
+      function nonNeg(v) {
+        var n = Number(v);
+        return (isFinite(n) && n > 0) ? n : 0;
+      }
+      function insetRect(rect, top, right, bottom, left) {
+        var src = rect || {};
+        var rx = optNum(src.x, 0), ry = optNum(src.y, 0);
+        var rw = Math.max(0, optNum(src.w, 0)), rh = Math.max(0, optNum(src.h, 0));
+        var t = optNum(top, 0);
+        var r = (right === undefined) ? t : optNum(right, 0);
+        var b = (bottom === undefined) ? t : optNum(bottom, 0);
+        var l = (left === undefined) ? r : optNum(left, 0);
+        return makeRect(rx + l, ry + t, Math.max(0, rw - l - r), Math.max(0, rh - t - b));
+      }
+      function fitOrCover(container, targetAspect, isCover) {
+        var c = container || {};
+        var cx = optNum(c.x, 0), cy = optNum(c.y, 0);
+        var cw = Math.max(0, optNum(c.w, 0)), ch = Math.max(0, optNum(c.h, 0));
+        var ta = Number(targetAspect);
+        if (!isFinite(ta) || ta <= 0) ta = (cw > 0 && ch > 0) ? (cw / ch) : 1;
+        if (cw <= 0 || ch <= 0) return { x: cx, y: cy, w: 0, h: 0, right: cx, bottom: cy, scale: 0 };
+        var ca = cw / ch, w, h;
+        if (isCover ? (ca > ta) : (ca < ta)) { w = cw; h = cw / ta; } else { h = ch; w = ch * ta; }
+        var x = cx + (cw - w) * 0.5, y = cy + (ch - h) * 0.5;
+        return { x: x, y: y, w: w, h: h, right: x + w, bottom: y + h, scale: isCover ? Math.max(w / cw, h / ch) : Math.min(w / cw, h / ch) };
+      }
+      function metrics(data, state, opts) {
+        var o = opts || {};
+        var refW = (isFinite(Number(o.refW)) && Number(o.refW) > 0) ? Number(o.refW) : 1024;
+        var refH = (isFinite(Number(o.refH)) && Number(o.refH) > 0) ? Number(o.refH) : 600;
+        var s = (data && data.screen) || (state && state.env) || {};
+        var w = Math.max(160, (isFinite(Number(s.width)) && Number(s.width) > 0) ? Number(s.width) : refW);
+        var h = Math.max(120, (isFinite(Number(s.height)) && Number(s.height) > 0) ? Number(s.height) : refH);
+        var pw = Math.max(1, Math.round((isFinite(Number(s.pixelWidth)) && Number(s.pixelWidth) > 0) ? Number(s.pixelWidth) : w));
+        var ph = Math.max(1, Math.round((isFinite(Number(s.pixelHeight)) && Number(s.pixelHeight) > 0) ? Number(s.pixelHeight) : h));
+        var sx = w / refW, sy = h / refH, u = Math.min(sx, sy);
+        var rawInsets = (s && s.insets) || (state && state.env && state.env.insets) || {};
+        var insets = { top: nonNeg(rawInsets.top), right: nonNeg(rawInsets.right), bottom: nonNeg(rawInsets.bottom), left: nonNeg(rawInsets.left) };
+        var safe = insetRect({ x: 0, y: 0, w: w, h: h }, insets.top, insets.right, insets.bottom, insets.left);
+        var logicalAspect = w / h;
+        return {
+          w: w, h: h, pw: pw, ph: ph, sx: sx, sy: sy, u: u,
+          aspect: pw / ph, logicalAspect: logicalAspect,
+          aspectText: s.aspectText || U.formatAspectRatio(pw, ph),
+          insets: insets, safe: safe,
+          isNarrow: logicalAspect < 1.85, isUltraWide: logicalAspect >= 2.3,
+          showScreenInfo: Boolean((data && data.settings && data.settings.showScreenInfo) || (s && s.showInfo)),
+          hostHandled: Boolean(s && s.overlayHandledByHost),
+          px: function(v) { return (Number(v) || 0) * sx; },
+          py: function(v) { return (Number(v) || 0) * sy; },
+          sp: function(v) { return (Number(v) || 0) * u; }
+        };
+      }
+      function threeZone(m, opts) {
+        var met = (m && m.safe) ? m : metrics(null, null);
+        var safe = met.safe;
+        var u = (isFinite(Number(met.u)) && Number(met.u) > 0) ? Number(met.u) : 1;
+        var o = opts || {};
+        var navMix = U.clamp(optNum(o.navMix, 0), 0, 1);
+        var topH = Math.max(0, optNum(o.topH, Math.round(U.clamp(safe.h * 0.108, 36 * u, 64 * u))));
+        var botH = Math.max(0, optNum(o.botH, Math.round(U.clamp(safe.h * 0.088, 30 * u, 52 * u))));
+        var padX = Math.max(0, optNum(o.padX, Math.round(U.clamp(safe.w * 0.025, 16 * u, 36 * u))));
+        var gap = Math.max(0, optNum(o.gap, Math.round(U.clamp(safe.w * 0.018, 12 * u, 26 * u))));
+        var leftRatio = U.clamp(optNum(o.leftRatio, 0.255), 0, 0.48);
+        var rightRatio = U.clamp(optNum(o.rightRatio, 0.255), 0, 0.48);
+        var navRatio = U.clamp(optNum(o.navRatio, 0.42), 0.1, 0.6);
+        var innerW = Math.max(0, safe.w - padX * 2);
+        var topBar = makeRect(safe.x + padX, safe.y, innerW, Math.min(topH, safe.h));
+        var botBar = makeRect(safe.x + padX, Math.max(topBar.bottom, safe.bottom - botH), innerW, Math.min(botH, Math.max(0, safe.h - topBar.h)));
+        var body = makeRect(safe.x + padX, topBar.bottom, innerW, Math.max(0, botBar.y - topBar.bottom));
+        var wingMinW = Math.min(150 * u, body.w);
+        var wingMaxW = Math.max(wingMinW, 340 * u);
+        var leftW = Math.round(U.clamp(body.w * U.lerp(leftRatio, leftRatio * 0.86, navMix), wingMinW, wingMaxW));
+        var rightW = Math.round(U.clamp(body.w * rightRatio, wingMinW, wingMaxW));
+        var navMaxW = body.w * 0.48;
+        var navW = Math.round(U.clamp(body.w * navRatio, Math.min(240 * u, navMaxW), navMaxW));
+        var left = makeRect(body.x, body.y, leftW, body.h);
+        var right = makeRect(Math.max(body.x, body.right - rightW), body.y, rightW, body.h);
+        var nav = makeRect(Math.max(body.x, body.right - navW), body.y, navW, body.h);
+        var centerX = left.right + gap;
+        var centerRight = U.lerp(right.x - gap, nav.x - gap, navMix);
+        var center = makeRect(centerX, body.y, Math.max(0, centerRight - centerX), body.h);
+        var dial = { cx: center.x + center.w * 0.5, cy: center.y + center.h * 0.5, r: Math.max(40, Math.min(center.w * 0.47, center.h * 0.47)) };
+        return { topBar: topBar, botBar: botBar, body: body, left: left, center: center, right: right, nav: nav, dial: dial, wingAlpha: U.clamp(1 - navMix * 2.2, 0, 1) };
+      }
+      function drawScreenInfo(ctx, m, opts) {
+        if (!ctx || !m || !m.showScreenInfo || m.hostHandled) return;
+        var o = opts || {};
+        var u = (isFinite(Number(m.u)) && Number(m.u) > 0) ? Number(m.u) : 1;
+        var safe = m.safe || makeRect(0, 0, m.w || 1024, m.h || 600);
+        var safeRight = optNum(safe.right, safe.x + safe.w);
+        var safeBottom = optNum(safe.bottom, safe.y + safe.h);
+        var label = m.pw + "×" + m.ph + " · " + m.aspectText;
+        var fs = Math.max(10, Math.min(15, 12 * Math.max(0.8, u)));
+        var style = { size: fs, font: "din", weight: "bold", align: "center", baseline: "middle", color: o.color || "#F1F5F9", monoDigits: true };
+        var measured = (typeof ctx.measureText === "function") ? ctx.measureText(label, style) : null;
+        var tw = (measured && isFinite(measured.width)) ? measured.width : (label.length * fs * 0.62);
+        var padX = Math.max(8, 10 * u);
+        var margin = Math.max(0, optNum(o.margin, Math.max(8, 12 * u)));
+        var pillW = Math.min(Math.max(40, safe.w - margin * 2), tw + padX * 2);
+        var pillH = Math.max(20, fs + 10 * Math.max(0.8, u));
+        var align = o.align || "bottom-right";
+        var px = (align === "bottom-left" || align === "top-left") ? (safe.x + margin) : (safeRight - margin - pillW);
+        var py = (align === "top-right" || align === "top-left") ? (safe.y + margin) : (safeBottom - margin - pillH);
+        px = U.clamp(px, safe.x, Math.max(safe.x, safeRight - pillW));
+        py = U.clamp(py, safe.y, Math.max(safe.y, safeBottom - pillH));
+        style.maxWidth = Math.max(20, pillW - padX * 2 + 1);
+        if (typeof ctx.save === "function") ctx.save();
+        if (typeof ctx.setAlpha === "function") ctx.setAlpha(1);
+        if (typeof ctx.clearShadow === "function") ctx.clearShadow();
+        ctx.fillRect(px, py, pillW, pillH, o.bg || "rgba(12, 16, 24, 0.86)", pillH / 2);
+        ctx.strokeRect(px, py, pillW, pillH, o.border || "rgba(255, 255, 255, 0.24)", 1, pillH / 2);
+        ctx.drawText(label, px + pillW / 2, py + pillH / 2, style);
+        if (typeof ctx.restore === "function") ctx.restore();
+      }
+      return Object.freeze({
+        metrics: metrics, inset: insetRect,
+        fitRect: function(c, a) { return fitOrCover(c, a, false); },
+        coverRect: function(c, a) { return fitOrCover(c, a, true); },
+        threeZone: threeZone, drawScreenInfo: drawScreenInfo
+      });
+    })();
+    if (typeof globalThis !== "undefined") globalThis.ZeewhoLayout = window.ZeewhoLayout;
+
+    window.ZeewhoTheme = Object.freeze({
+      apiVersion: 1,
+      register(impl) { registeredTheme = impl; }
+    });
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function showError(msg) {
+      if (!msg) {
+        errorBanner.style.display = "none";
+        errorBanner.textContent = "";
+      } else {
+        errorBanner.style.display = "block";
+        errorBanner.textContent = msg;
+      }
+    }
+
+    function formatBytes(n) {
+      if (!n || !isFinite(n)) return "-";
+      if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(2) + " MB";
+      return (n / 1024).toFixed(1) + " KB";
+    }
+
+    function roundedPath(x, y, w, h, r) {
+      const rr = Math.min(r || 0, Math.min(w, h) / 2);
+      g.beginPath();
+      if (rr > 0.1) g.roundRect(x, y, w, h, rr);
+      else g.rect(x, y, w, h);
+    }
+
+    function cssFont(style) {
+      const s = style || {};
+      const size = Number(s.size) || 20;
+      const wMap = { medium: 500, semibold: 600, bold: 700, heavy: 800 };
+      const weight = wMap[s.weight] || 700;
+      const fam = s.font === "din" ? '"DIN Alternate", "Roboto Condensed", "Roboto", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif'
+        : (s.font && s.font !== "system" ? `"${s.font}", "Noto Sans CJK SC", "PingFang SC", sans-serif` : '-apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", "Roboto", sans-serif');
+      return `${weight} ${size}px ${fam}`;
+    }
+
+    function assetUrl(relPath) {
+      if (!activeTheme) return "";
+      const clean = String(relPath).replace(/^\/+/, "");
+      return `./themes/${encodeURIComponent(activeTheme.id)}/${encodeURI(clean)}`;
+    }
+
+    function getAssetImage(path) {
+      const key = (activeTheme ? activeTheme.id : "") + "::" + path;
+      if (imageCache.has(key)) return imageCache.get(key);
+      const img = new Image();
+      img.src = assetUrl(path);
+      imageCache.set(key, img);
+      return img;
+    }
+
+    function getAssetVideo(path) {
+      const key = (activeTheme ? activeTheme.id : "") + "::" + path;
+      if (videoCache.has(key)) return videoCache.get(key);
+      const v = document.createElement("video");
+      v.src = assetUrl(path);
+      v.loop = true;
+      v.muted = true;
+      v.playsInline = true;
+      v.play().catch(() => {});
+      videoCache.set(key, v);
+      return v;
+    }
+
+    function drawSimulatedNavViewport(x, y, w, h, opts, data) {
+      if (!data.nav || !data.nav.active) return;
+      const o = opts || {};
+      const accent = o.accentColor || "#34C759";
+      const bg = o.bgColor || "#0B1018";
+      const r = o.radius != null ? o.radius : 14;
+      g.save();
+      g.globalAlpha *= (o.alpha != null ? o.alpha : 1);
+      roundedPath(x, y, w, h, r);
+      g.clip();
+      g.fillStyle = bg;
+      g.fillRect(x, y, w, h);
+
+      g.strokeStyle = "rgba(148,163,184,0.14)";
+      g.lineWidth = 1;
+      for (let gx = x; gx < x + w; gx += 32) { g.beginPath(); g.moveTo(gx, y); g.lineTo(gx, y + h); g.stroke(); }
+      for (let gy = y; gy < y + h; gy += 32) { g.beginPath(); g.moveTo(x, gy); g.lineTo(x + w, gy); g.stroke(); }
+
+      const cx = x + w * 0.5, carY = y + h * 0.68;
+      g.strokeStyle = accent;
+      g.lineWidth = 8;
+      g.lineCap = "round";
+      g.lineJoin = "round";
+      g.beginPath();
+      g.moveTo(cx, y + h * 0.92);
+      g.lineTo(cx, y + h * 0.44);
+      g.lineTo(x + w * 0.24, y + h * 0.44);
+      g.stroke();
+
+      g.fillStyle = "#FFFFFF";
+      g.beginPath();
+      g.moveTo(cx, carY - 12);
+      g.lineTo(cx - 9, carY + 10);
+      g.lineTo(cx + 9, carY + 10);
+      g.closePath();
+      g.fill();
+
+      g.fillStyle = "rgba(8,12,18,0.82)";
+      g.fillRect(x, y, w, 54);
+      g.fillStyle = "#FFFFFF";
+      g.font = '700 20px "DIN Alternate", "Roboto", "Noto Sans CJK SC", "PingFang SC", sans-serif';
+      g.textBaseline = "top";
+      g.textAlign = "left";
+      g.fillText(ZeewhoUtils.formatDistance(data.nav.turnDistanceM) + "  左转", x + 14, y + 10);
+      g.fillStyle = "rgba(255,255,255,0.68)";
+      g.font = '500 12px -apple-system, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif';
+      g.fillText("进入 " + data.nav.nextRoadName, x + 14, y + 34);
+
+      if (data.nav.redLightSec > 0 || data.nav.greenLight) {
+        const isRed = data.nav.redLightSec > 0;
+        g.fillStyle = isRed ? "rgba(255,69,58,0.92)" : "rgba(52,199,89,0.92)";
+        roundedPath(x + w - 76, y + 12, 64, 30, 15);
+        g.fill();
+        g.fillStyle = "#FFFFFF";
+        g.font = '700 15px "DIN Alternate", "Roboto", "Noto Sans CJK SC", "PingFang SC", sans-serif';
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText(isRed ? `${data.nav.redLightSec}s` : "绿灯", x + w - 44, y + 27);
+      }
+
+      g.fillStyle = "rgba(8,12,18,0.82)";
+      g.fillRect(x, y + h - 34, w, 34);
+      g.fillStyle = "#E2E8F0";
+      g.font = '600 13px "DIN Alternate", "Roboto", "Noto Sans CJK SC", "PingFang SC", sans-serif';
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(`剩 ${ZeewhoUtils.formatDistance(data.nav.remainDistanceM)} · ${ZeewhoUtils.formatDuration(data.nav.remainTimeSec)}`, x + w * 0.5, y + h - 17);
+      g.restore();
+    }
+
+    function createStudioCtx(frameData, logicalW, logicalH) {
+      return {
+        save() { g.save(); },
+        restore() { g.restore(); },
+        translate(dx, dy) { g.translate(dx, dy); },
+        scale(sx, sy) { g.scale(sx, sy === undefined ? sx : sy); },
+        rotate(deg) { g.rotate((deg * Math.PI) / 180); },
+        setAlpha(a) { g.globalAlpha = ZeewhoUtils.clamp(a, 0, 1); },
+        setShadow(blur, color, ox, oy) {
+          g.shadowBlur = blur || 0;
+          g.shadowColor = color || "rgba(0,0,0,0.5)";
+          g.shadowOffsetX = ox || 0;
+          g.shadowOffsetY = oy || 0;
+        },
+        clearShadow() { g.shadowBlur = 0; g.shadowColor = "transparent"; g.shadowOffsetX = 0; g.shadowOffsetY = 0; },
+        clipRect(x, y, w, h, r) { roundedPath(x, y, w, h, r); g.clip(); },
+        clear(color) { g.fillStyle = color || "#000"; g.fillRect(0, 0, logicalW, logicalH); },
+        fillRect(x, y, w, h, color, r) { g.fillStyle = color || "#fff"; roundedPath(x, y, w, h, r); g.fill(); },
+        strokeRect(x, y, w, h, color, lw, r) { g.strokeStyle = color || "#fff"; g.lineWidth = lw || 1; roundedPath(x, y, w, h, r); g.stroke(); },
+        fillCircle(cx, cy, r, color) { g.fillStyle = color || "#fff"; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); },
+        strokeCircle(cx, cy, r, color, lw) { g.strokeStyle = color || "#fff"; g.lineWidth = lw || 1; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke(); },
+        drawLine(x1, y1, x2, y2, color, lw, cap) {
+          g.strokeStyle = color || "#fff"; g.lineWidth = lw || 1; g.lineCap = cap || "round";
+          g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+        },
+        drawArc(cx, cy, r, startDeg, endDeg, color, lw, cap) {
+          g.strokeStyle = color || "#fff"; g.lineWidth = lw || 4; g.lineCap = cap || "round";
+          g.beginPath(); g.arc(cx, cy, r, (startDeg * Math.PI) / 180, (endDeg * Math.PI) / 180, false); g.stroke();
+        },
+        fillLinearGradient(x, y, w, h, x1, y1, x2, y2, colors, locs, r) {
+          if (!colors || colors.length < 2) return;
+          const grad = g.createLinearGradient(x1, y1, x2, y2);
+          colors.forEach((c, idx) => {
+            const stop = locs && locs.length === colors.length ? locs[idx] : idx / (colors.length - 1);
+            grad.addColorStop(stop, c);
+          });
+          g.fillStyle = grad;
+          roundedPath(x, y, w, h, r);
+          g.fill();
+        },
+        drawRadialGlow(cx, cy, r, inner, outer) {
+          const grad = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+          grad.addColorStop(0, inner || "#fff");
+          grad.addColorStop(1, outer || "rgba(0,0,0,0)");
+          g.fillStyle = grad;
+          g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+        },
+        beginPath() { g.beginPath(); },
+        moveTo(x, y) { g.moveTo(x, y); },
+        lineTo(x, y) { g.lineTo(x, y); },
+        quadTo(cpx, cpy, x, y) { g.quadraticCurveTo(cpx, cpy, x, y); },
+        pathArc(cx, cy, r, s, e, ccw) { g.arc(cx, cy, r, (s * Math.PI) / 180, (e * Math.PI) / 180, Boolean(ccw)); },
+        pathRect(x, y, w, h, r) { if (r > 0) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); },
+        closePath() { g.closePath(); },
+        fillPath(color, evenOdd) { g.fillStyle = color || "#fff"; g.fill(evenOdd ? "evenodd" : "nonzero"); },
+        strokePath(color, lw, cap, join, dash) {
+          g.save();
+          g.strokeStyle = color || "#fff"; g.lineWidth = lw || 1;
+          g.lineCap = cap || "round"; g.lineJoin = join || "round";
+          if (Array.isArray(dash)) g.setLineDash(dash);
+          g.stroke();
+          g.restore();
+        },
+        clipPath(evenOdd) { g.clip(evenOdd ? "evenodd" : "nonzero"); },
+        drawText(text, x, y, style) {
+          const s = style || {};
+          g.save();
+          g.font = cssFont(s);
+          g.fillStyle = s.color || "#FFFFFF";
+          g.textAlign = s.align || "left";
+          g.textBaseline = s.baseline === "middle" ? "middle" : (s.baseline === "bottom" ? "alphabetic" : "top");
+          if (s.glowColor) { g.shadowColor = s.glowColor; g.shadowBlur = Math.max(4, (s.size || 20) * 0.16); }
+          if (s.skew) g.transform(1, 0, s.skew, 1, 0, 0);
+          if (s.strokeColor && s.strokeWidth) {
+            g.strokeStyle = s.strokeColor; g.lineWidth = s.strokeWidth;
+            g.strokeText(String(text), x, y, s.maxWidth || undefined);
+          }
+          g.fillText(String(text), x, y, s.maxWidth || undefined);
+          g.restore();
+        },
+        drawGradientText(text, x, y, colors, style) {
+          const s = style || {};
+          const size = Number(s.size) || 20;
+          const grad = g.createLinearGradient(x, y, x, y + size);
+          (colors || ["#fff", "#ccc"]).forEach((c, idx, arr) => grad.addColorStop(idx / Math.max(1, arr.length - 1), c));
+          g.save();
+          g.font = cssFont(s);
+          g.fillStyle = grad;
+          g.textAlign = s.align || "left";
+          g.textBaseline = s.baseline === "middle" ? "middle" : (s.baseline === "bottom" ? "alphabetic" : "top");
+          g.fillText(String(text), x, y, s.maxWidth || undefined);
+          g.restore();
+        },
+        measureText(text, style) {
+          g.save();
+          g.font = cssFont(style);
+          const m = g.measureText(String(text));
+          g.restore();
+          return { width: m.width, height: (style && style.size) || 20 };
+        },
+        drawImage(path, cx, cy, w, h, opts) {
+          const img = getAssetImage(path);
+          if (!img.complete || img.naturalWidth === 0) return;
+          const o = opts || {};
+          g.save();
+          g.globalAlpha *= (o.alpha != null ? o.alpha : 1);
+          if (o.additive) g.globalCompositeOperation = "lighter";
+          g.translate(cx, cy);
+          if (o.rotationDeg) g.rotate((o.rotationDeg * Math.PI) / 180);
+          g.scale(o.scaleX || 1, o.scaleY || 1);
+          g.drawImage(img, -w * (o.anchorX != null ? o.anchorX : 0.5), -h * (o.anchorY != null ? o.anchorY : 0.5), w, h);
+          g.restore();
+        },
+        drawMedia(path, x, y, w, h, opts) {
+          const o = opts || {};
+          const isVideo = /\.(mp4|mov|m4v|webm)$/.test(String(path).toLowerCase());
+          const src = isVideo ? getAssetVideo(path) : getAssetImage(path);
+          const sw = isVideo ? src.videoWidth : src.naturalWidth;
+          const sh = isVideo ? src.videoHeight : src.naturalHeight;
+          if (!sw || !sh) return;
+          const factor = o.scaleMode === "fit" ? Math.min(w / sw, h / sh) : Math.max(w / sw, h / sh);
+          const dw = sw * factor, dh = sh * factor;
+          g.save();
+          g.globalAlpha *= (o.alpha != null ? o.alpha : 1);
+          roundedPath(x, y, w, h, o.radius || 0);
+          g.clip();
+          if (o.blur > 0) g.filter = `blur(${o.blur}px)`;
+          g.drawImage(src, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+          g.filter = "none";
+          if (o.scrimOpacity > 0) { g.fillStyle = `rgba(0,0,0,${o.scrimOpacity})`; g.fillRect(x, y, w, h); }
+          g.restore();
+        },
+        drawNavViewport(x, y, w, h, opts) { drawSimulatedNavViewport(x, y, w, h, opts, frameData); },
+        drawBaseTheme() {}
+      };
+    }
+
+    function buildFrameData(dt, nowSec, logicalW, logicalH, pixelW, pixelH) {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const weekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+      const speed = sim.speed;
+      const ble = sim.bleConnected;
+      const pw = pixelW || canvasEl.width;
+      const ph = pixelH || canvasEl.height;
+      return {
+        time: {
+          nowSec, dt, epochMs: d.getTime(),
+          hhmm: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+          hhmmss: `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`,
+          dateText: `${pad(d.getMonth() + 1)}/${pad(d.getDate())}`,
+          weekday: weekdays[d.getDay()]
+        },
+        speed: {
+          kmh: speed, source: ble ? "vehicle" : "gps",
+          vehicleKmh: ble ? speed : null, gpsKmh: speed,
+          maxKmh: Math.max(64, speed), avgKmh: 36.4, maxScaleKmh: 100, history: sim.speedHistory
+        },
+        drive: {
+          gear: ble ? (sim.gear || "D") : null,
+          mode: ble ? (sim.mode || "运动") : null,
+          runState: ble ? (sim.runState || (speed > 0 ? "行驶" : "驻车")) : null,
+          isCruise: false, isFault: false,
+          longitudinalG: Math.sin(simPhase * 1.4) * 0.28,
+          leanDeg: Math.sin(simPhase * 0.9) * 16,
+          throttlePct: ble ? Math.min(100, Math.round(speed * 1.1)) : null,
+          rpm: ble ? Math.round(speed * 18) : null,
+          motorTempC: ble ? 48 : null, controllerTempC: ble ? 41 : null
+        },
+        battery: {
+          soc: ble ? sim.soc : null, voltage: ble ? sim.voltage : null,
+          current: ble ? sim.powerW / sim.voltage : null,
+          powerW: ble ? sim.powerW : null, busPowerW: ble ? sim.powerW : null,
+          peakPowerW: 3200, peakRegenW: -820,
+          tempC: ble ? 32 : null, vdiffV: ble ? 0.014 : null, nominalV: ble ? 72 : null,
+          isCharging: false, source: ble ? "smart_bms" : "none", energyWh: 420
+        },
+        trip: { rangeKm: ble ? Math.round(sim.soc * 0.72) : null, odometerKm: ble ? 1286 : null, distanceKm: 12.6, durationSec: 1245 },
+        tire: { frontBar: ble ? 2.4 : null, rearBar: ble ? 2.6 : null, frontTempC: ble ? 27 : null, rearTempC: ble ? 31 : null },
+        gps: { hasFix: true, accuracyM: 3.2, headingDeg: 128, altitudeM: 42 },
+        nav: sim.navActive ? {
+          active: true, simpleMode: false, status: "navigating", maneuver: "left",
+          turnDistanceM: 120, remainDistanceM: 4200, remainTimeSec: 780,
+          roadName: "望京街", nextRoadName: "阜通东大街", instruction: "前方 120 米左转",
+          destination: "王府井", redLightSec: sim.redLightSec, greenLight: sim.greenLight, trafficLightDir: 1
+        } : null,
+        device: { phoneBatteryPct: 86, phoneCharging: false, bleConnected: ble, vehicleName: "ZEEHO AE5" },
+        screen: {
+          width: logicalW, height: logicalH, pixelWidth: pw, pixelHeight: ph,
+          aspectRatio: ph > 0 ? pw / ph : 0, aspectText: ZeewhoUtils.formatAspectRatio(pw, ph),
+          screenId: document.getElementById("screenSelect").value,
+          isPreview: true, showInfo: false, overlayHandledByHost: false
+        },
+        settings: Object.assign({}, userSettings)
+      };
+    }
+
+    function renderDeclarativePreview(layout, d, W, H) {
+      g.fillStyle = "#080C12";
+      g.fillRect(0, 0, W, H);
+      if (layout.media && layout.media.kind !== "none" && layout.media.file) {
+        createStudioCtx(d, W, H).drawMedia(layout.media.file, 0, 0, W, H, {
+          scaleMode: layout.media.scaleMode, blur: layout.media.blurRadius, scrimOpacity: layout.media.scrimOpacity
+        });
+      }
+      const scale = H / 360;
+      const valMap = {
+        speed: [Math.round(d.speed.kmh) + " km/h", "速度"],
+        soc: [d.battery.soc != null ? d.battery.soc + "%" : "--%", "电量"],
+        power: [ZeewhoUtils.formatPower(d.battery.powerW), "功率"],
+        clock: [d.time.hhmm, "时间"],
+        range: [d.trip.rangeKm != null ? d.trip.rangeKm + " km" : "-- km", "续航"],
+        tire_pressure: [d.tire.frontBar != null ? `${d.tire.frontBar}/${d.tire.rearBar} bar` : "-- bar", "胎压"],
+        phone_battery: [d.device.phoneBatteryPct + "%", "手机"],
+      };
+      (layout.items || []).forEach(item => {
+        const [val, defLabel] = valMap[item.field] || ["--", item.field];
+        const text = item.showLabel ? `${item.customTitle || defLabel}  ${val}` : val;
+        const fs = (item.fontSize || 16) * scale;
+        const x = item.posX * W, y = item.posY * H;
+        g.save();
+        g.font = `700 ${fs}px "DIN Alternate", "Roboto", "Noto Sans CJK SC", "PingFang SC", sans-serif`;
+        const tw = g.measureText(text).width;
+        if (item.backgroundColorHex && item.backgroundColorHex !== "clear" && (item.backgroundOpacity || 0) > 0.01) {
+          g.globalAlpha = item.backgroundOpacity;
+          g.fillStyle = item.backgroundColorHex;
+          roundedPath(x - tw / 2 - 12, y - fs * 0.65, tw + 24, fs * 1.3, 10);
+          g.fill();
+          g.globalAlpha = 1;
+        }
+        g.fillStyle = item.textColorHex && item.textColorHex !== "auto" ? item.textColorHex : "#FFFFFF";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText(text, x, y);
+        g.restore();
+      });
+    }
+
+    function syncTelemetryUI() {
+      document.getElementById("slSpeed").value = sim.speed;
+      document.getElementById("valSpeed").textContent = `${sim.speed} km/h`;
+      document.getElementById("slPower").value = sim.powerW;
+      document.getElementById("valPower").textContent = `${sim.powerW} W`;
+      document.getElementById("slSoc").value = sim.soc;
+      document.getElementById("valSoc").textContent = `${sim.soc}%`;
+      const simBtn = document.getElementById("toggleSimBtn");
+      simBtn.classList.toggle("is-on", autoSim);
+      simBtn.textContent = autoSim ? "动态模拟：开" : "动态模拟：关";
+      document.querySelectorAll("[data-preset]").forEach(btn => {
+        btn.classList.toggle("btn-active", !autoSim && btn.getAttribute("data-preset") === activePreset);
+      });
+    }
+
+    function notifySettingsChange() {
+      if (registeredTheme && typeof registeredTheme.onSettingsChange === "function") {
+        try { registeredTheme.onSettingsChange(Object.assign({}, userSettings), themeState); } catch (e) { showError(String(e)); }
+      }
+    }
+
+    function renderSettingsControls(manifest) {
+      const block = document.getElementById("settingsBlock");
+      const host = document.getElementById("settingsHost");
+      const list = (manifest && manifest.settings) || [];
+      if (!list.length) {
+        block.style.display = "none";
+        host.innerHTML = "";
+        return;
+      }
+      block.style.display = "flex";
+      host.innerHTML = "";
+      list.forEach(spec => {
+        userSettings[spec.key] = spec.default;
+        const row = document.createElement("div");
+        row.className = "setting-row";
+        const lbl = document.createElement("label");
+        lbl.textContent = spec.label;
+        row.appendChild(lbl);
+
+        if (spec.type === "bool") {
+          const inp = document.createElement("input");
+          inp.type = "checkbox";
+          inp.checked = Boolean(userSettings[spec.key]);
+          inp.onchange = () => { userSettings[spec.key] = inp.checked; notifySettingsChange(); };
+          row.appendChild(inp);
+        } else if (spec.type === "number") {
+          const inp = document.createElement("input");
+          inp.type = "range";
+          inp.min = spec.min ?? 0; inp.max = spec.max ?? 100; inp.step = spec.step ?? 1;
+          inp.value = userSettings[spec.key];
+          inp.oninput = () => { userSettings[spec.key] = Number(inp.value); notifySettingsChange(); };
+          row.appendChild(inp);
+        } else if (spec.type === "select") {
+          const sel = document.createElement("select");
+          (spec.options || []).forEach(opt => {
+            const o = document.createElement("option");
+            o.value = opt; o.textContent = opt;
+            if (opt === userSettings[spec.key]) o.selected = true;
+            sel.appendChild(o);
+          });
+          sel.onchange = () => { userSettings[spec.key] = sel.value; notifySettingsChange(); };
+          row.appendChild(sel);
+        } else {
+          const inp = document.createElement("input");
+          inp.type = spec.type === "color" ? "color" : "text";
+          inp.value = String(userSettings[spec.key]);
+          inp.oninput = () => { userSettings[spec.key] = inp.value; notifySettingsChange(); };
+          row.appendChild(inp);
+        }
+        host.appendChild(row);
+      });
+    }
+
+    async function loadFonts(manifest) {
+      for (const f of ((manifest && manifest.fonts) || [])) {
+        try {
+          const ff = new FontFace(f.family, `url(${assetUrl(f.file)})`);
+          await ff.load();
+          document.fonts.add(ff);
+        } catch (_) {}
+      }
+    }
+
+    function renderSnapshots(theme) {
+      const sec = document.getElementById("shotsSection");
+      const grid = document.getElementById("shotsGrid");
+      const shots = theme.previews || [];
+      if (!shots.length) {
+        sec.style.display = "none";
+        return;
+      }
+      sec.style.display = "block";
+      document.getElementById("shotsTitle").textContent = `${theme.name} — 多工况静态快照`;
+      grid.innerHTML = "";
+      shots.forEach(s => {
+        const fig = document.createElement("div");
+        fig.className = "shot-item";
+        fig.innerHTML = `<img src="${s.url}" alt="${theme.name} ${s.title}" loading="lazy" /><div class="shot-caption">${s.title}</div>`;
+        grid.appendChild(fig);
+      });
+    }
+
+    async function selectTheme(themeId, scrollToTop) {
+      if (!catalog || !catalog.themes.length) return;
+      const item = catalog.themes.find(t => t.id === themeId) || catalog.themes[0];
+      activeTheme = item;
+      registeredTheme = null;
+      declarativeLayout = null;
+      themeState = {};
+      userSettings = {};
+      lastLogicalKey = "";
+      imageCache.clear();
+      videoCache.clear();
+      showError("");
+
+      // 更新 URL 哈希，便于分享单主题直达链接
+      if (window.location.hash !== `#theme=${encodeURIComponent(item.id)}`) {
+        history.replaceState(null, "", `#theme=${encodeURIComponent(item.id)}`);
+      }
+
+      document.querySelectorAll(".theme-card").forEach(el => {
+        el.classList.toggle("is-selected", el.getAttribute("data-id") === item.id);
+      });
+
+      const m = item.manifest || {};
+      document.getElementById("infoName").textContent = item.name;
+      document.getElementById("infoVersion").textContent = `v${item.version}`;
+      document.getElementById("infoDesc").textContent = item.description || "暂无简介";
+      document.getElementById("infoId").textContent = item.id;
+      document.getElementById("infoId").title = item.id;
+      document.getElementById("infoAuthor").textContent = item.author || "第三方作者";
+      document.getElementById("infoLayout").textContent = (m.layoutMode === "responsive") ? "自适应全画幅" : "固定画布";
+      document.getElementById("infoSize").textContent = formatBytes(item.sizeBytes);
+      document.getElementById("stageStatus").textContent = item.name;
+
+      const dlBtn = document.getElementById("downloadZipBtn");
+      dlBtn.href = item.localZipUrl || item.downloadUrl;
+      dlBtn.setAttribute("download", `${item.id}.zip`);
+      document.getElementById("sourceCodeBtn").href = `${catalog.repoUrl}/tree/main/themes/${encodeURIComponent(item.id)}`;
+
+      renderSettingsControls(m);
+      renderSnapshots(item);
+      await loadFonts(m);
+
+      try {
+        if (item.renderKind === "script") {
+          const res = await fetch(`./themes/${encodeURIComponent(item.id)}/theme.js`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const code = await res.text();
+          (new Function(code))();
+        } else {
+          const res = await fetch(`./themes/${encodeURIComponent(item.id)}/layout.json`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          declarativeLayout = await res.json();
+        }
+      } catch (err) {
+        showError(`主题加载失败：${err.message || err}`);
+      }
+
+      if (scrollToTop) {
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
+      }
+    }
+
+    function renderThemeGrid() {
+      const grid = document.getElementById("themeGrid");
+      grid.innerHTML = "";
+      catalog.themes.forEach(item => {
+        const card = document.createElement("article");
+        card.className = "theme-card";
+        card.setAttribute("data-id", item.id);
+        card.tabIndex = 0;
+        const thumbSrc = item.coverUrl || "";
+        const badgeHtml = item.shortTag ? `<span class="theme-badge">${item.shortTag}</span>` : "";
+        card.innerHTML = `
+          <div class="theme-thumb">
+            ${thumbSrc ? `<img src="${thumbSrc}" alt="${item.name}" loading="lazy" />` : ""}
+            ${badgeHtml}
+          </div>
+          <div class="theme-card-body">
+            <div class="theme-card-top">
+              <h3>${item.name}</h3>
+              <span class="version-pill">v${item.version}</span>
+            </div>
+            <p class="theme-card-desc">${item.description || ""}</p>
+            <div class="theme-card-foot">
+              <span>${item.author || "第三方作者"} · ${formatBytes(item.sizeBytes)}</span>
+              <span>点击实时预览</span>
+            </div>
+          </div>
+        `;
+        card.onclick = () => selectTheme(item.id, true);
+        card.onkeydown = e => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectTheme(item.id, true); }
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    function frame(now) {
+      const dt = Math.min(0.1, Math.max(0.008, (now - lastTs) / 1000));
+      lastTs = now;
+      simPhase += dt;
+
+      if (autoSim) {
+        sim.speed = Math.max(0, Math.round(40 + Math.sin(simPhase * 0.65) * 32 + Math.sin(simPhase * 1.8) * 7));
+        sim.powerW = Math.round(Math.cos(simPhase * 0.65) * 2800 + 950);
+        document.getElementById("slSpeed").value = sim.speed;
+        document.getElementById("valSpeed").textContent = `${sim.speed} km/h`;
+        document.getElementById("slPower").value = sim.powerW;
+        document.getElementById("valPower").textContent = `${sim.powerW} W`;
+      }
+
+      const pw = canvasEl.width;
+      const ph = canvasEl.height;
+      const m = (activeTheme && activeTheme.manifest) || {};
+      const isFixed = (m.layoutMode || "fixed") === "fixed";
+      const lw = isFixed ? ((m.referenceSize && m.referenceSize.width) || 1024) : pw;
+      const lh = isFixed ? ((m.referenceSize && m.referenceSize.height) || 480) : ph;
+      const d = buildFrameData(dt, now / 1000, lw, lh, pw, ph);
+
+      g.save();
+      g.fillStyle = "#000000";
+      g.fillRect(0, 0, pw, ph);
+
+      if (registeredTheme && activeTheme) {
+        if (isFixed) {
+          const scale = Math.min(pw / lw, ph / lh);
+          const dx = (pw - lw * scale) * 0.5;
+          const dy = (ph - lh * scale) * 0.5;
+          g.beginPath();
+          g.rect(dx, dy, lw * scale, lh * scale);
+          g.clip();
+          g.translate(dx, dy);
+          g.scale(scale, scale);
+        }
+
+        const key = `${activeTheme.id}@${lw}x${lh}@${pw}x${ph}`;
+        if (lastLogicalKey !== key) {
+          lastLogicalKey = key;
+          if (typeof registeredTheme.onInit === "function") {
+            try {
+              registeredTheme.onInit({
+                apiVersion: 1, width: lw, height: lh, pixelWidth: pw, pixelHeight: ph,
+                aspectRatio: ph > 0 ? pw / ph : 0,
+                aspectText: ZeewhoUtils.formatAspectRatio(pw, ph),
+                screenId: document.getElementById("screenSelect").value,
+                insets: { top: 0, bottom: 0, left: 0, right: 0 },
+                isPreview: true
+              }, themeState);
+            } catch (e) { showError("onInit 异常：" + e.message); }
+          }
+        }
+        try {
+          registeredTheme.onRender(createStudioCtx(d, lw, lh), d, themeState);
+        } catch (e) {
+          showError("onRender 异常：" + e.message);
+        }
+      } else if (declarativeLayout) {
+        renderDeclarativePreview(declarativeLayout, d, pw, ph);
+      }
+      g.restore();
+
+      fpsFrames++;
+      if (now - fpsLast >= 600) {
+        const fps = Math.round((fpsFrames * 1000) / (now - fpsLast));
+        document.getElementById("stageFps").textContent = `${fps} FPS`;
+        fpsFrames = 0;
+        fpsLast = now;
+      }
+      requestAnimationFrame(frame);
+    }
+
+    // 控件事件
+    document.getElementById("screenSelect").onchange = e => {
+      const [w, h] = e.target.value.split("x").map(Number);
+      canvasEl.width = w;
+      canvasEl.height = h;
+      document.getElementById("stageRes").textContent = `${w}×${h}`;
+      lastLogicalKey = "";
+    };
+
+    document.getElementById("toggleSimBtn").onclick = () => {
+      autoSim = !autoSim;
+      if (autoSim) {
+        sim.bleConnected = true;
+        sim.navActive = false;
+        sim.gear = "D";
+        activePreset = "";
+      }
+      syncTelemetryUI();
+    };
+
+    document.getElementById("fullscreenBtn").onclick = () => {
+      const box = document.getElementById("bezelBox");
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else if (box.requestFullscreen) box.requestFullscreen().catch(() => {});
+    };
+
+    document.getElementById("slSpeed").oninput = e => {
+      autoSim = false; activePreset = "";
+      sim.speed = Number(e.target.value);
+      sim.gear = sim.speed > 0 ? "D" : "P";
+      syncTelemetryUI();
+    };
+    document.getElementById("slPower").oninput = e => {
+      autoSim = false; activePreset = "";
+      sim.powerW = Number(e.target.value);
+      syncTelemetryUI();
+    };
+    document.getElementById("slSoc").oninput = e => {
+      autoSim = false; activePreset = "";
+      sim.soc = Number(e.target.value);
+      syncTelemetryUI();
+    };
+
+    document.querySelectorAll("[data-preset]").forEach(btn => {
+      btn.onclick = () => {
+        autoSim = false;
+        const p = btn.getAttribute("data-preset");
+        activePreset = p;
+        sim.gear = "D";
+        if (p === "idle") { sim.speed = 0; sim.powerW = 0; sim.soc = 88; sim.gear = "P"; sim.bleConnected = true; sim.navActive = false; }
+        if (p === "cruise") { sim.speed = 46; sim.powerW = 1350; sim.soc = 78; sim.bleConnected = true; sim.navActive = false; }
+        if (p === "boost") { sim.speed = 86; sim.powerW = 5400; sim.soc = 64; sim.bleConnected = true; sim.navActive = false; }
+        if (p === "regen") { sim.speed = 34; sim.powerW = -950; sim.soc = 71; sim.bleConnected = true; sim.navActive = false; }
+        if (p === "lowbat") { sim.speed = 24; sim.powerW = 680; sim.soc = 12; sim.bleConnected = true; sim.navActive = false; }
+        if (p === "gps") { sim.speed = 52; sim.powerW = 0; sim.soc = 80; sim.bleConnected = false; sim.navActive = false; }
+        if (p === "nav") { sim.speed = 42; sim.powerW = 1400; sim.soc = 82; sim.bleConnected = true; sim.navActive = true; sim.redLightSec = 18; sim.greenLight = false; }
+        syncTelemetryUI();
+      };
+    });
+
+    async function copyText(text, successMsg) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(successMsg);
+      } catch (_) {
+        showToast("复制失败，请手动复制");
+      }
+    }
+
+    document.getElementById("copyFeedBtn").onclick = () => {
+      if (catalog) copyText(catalog.feedUrl, "已复制订阅源地址");
+    };
+
+    document.getElementById("copyDeepLinkBtn").onclick = () => {
+      if (!activeTheme) return;
+      const deep = "zeewho://theme/import?url=" + encodeURIComponent(activeTheme.downloadUrl);
+      copyText(deep, "已复制 App 深链导入地址");
+    };
+
+    async function boot() {
+      syncTelemetryUI();
+      try {
+        const res = await fetch("./catalog.json");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        catalog = await res.json();
+        document.getElementById("themeCountText").textContent = `已发布 ${catalog.themes.length} 款主题`;
+        document.getElementById("repoLink").href = catalog.repoUrl;
+        document.getElementById("previewMdLink").href = `${catalog.repoUrl}/blob/main/preview.md`;
+        renderThemeGrid();
+
+        const hashMatch = window.location.hash.match(/^#theme=(.+)$/);
+        const initialId = hashMatch ? decodeURIComponent(hashMatch[1]) : (catalog.themes[0] && catalog.themes[0].id);
+        if (initialId) await selectTheme(initialId, false);
+      } catch (err) {
+        showError(`无法读取主题目录 catalog.json：${err.message || err}`);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    boot();
+  })();
+  </script>
+</body>
+</html>
