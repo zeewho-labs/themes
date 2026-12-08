@@ -2,6 +2,7 @@
 
 本仓库是 **ZEEWHO** 车机投屏仪表的官方默认主题订阅源与主题开发套件仓库。
 
+- ZEEWHO App 发布仓库（iOS 下载 / AltStore 源）：[https://github.com/zeewho-labs/zeewho-release](https://github.com/zeewho-labs/zeewho-release)（[最新版下载](https://github.com/zeewho-labs/zeewho-release/releases/latest)）
 - 在线实时试驾（GitHub Pages）：[https://zeewho-labs.github.io/themes/](https://zeewho-labs.github.io/themes/)
 - 主题预览画廊：[查看全部主题实机渲染预览（preview.md）](preview.md)
 - 默认订阅源地址：`https://raw.githubusercontent.com/zeewho-labs/themes/main/feed.json`
