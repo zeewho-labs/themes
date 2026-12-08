@@ -18,12 +18,12 @@
     {
       "id": "com.zeewho.style.hypermi",
       "name": "澎湃座舱 · 无极光翼",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": "zeewho-labs",
       "description": "1:1复刻小米SU7翻转仪表与九号五寸屏澎湃车机UI：纯黑无框座舱、对称动态变色氛围光柱、双向零点无极水平功率条、双侧弧形滚动速度标尺、SU7 Ultra黄金点阵氮气动效、GT音乐与实时功率曲线多视图及高德导航无缝嵌入。",
       "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip",
-      "sha256": "7300631c7153bc89f1f5b68e3fcfadc5d2ee1d7466dde9e43e4bf220f4355ddc",
-      "sizeBytes": 651075,
+      "sha256": "16935c1e9d7d9909ea53d1eecc7325f6b2e5c4be2cc634d96e7deba916306c74",
+      "sizeBytes": 662869,
       "shortTag": "澎湃车机",
       "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.hypermi/preview.png"
     }
