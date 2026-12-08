@@ -101,20 +101,20 @@ ZeewhoTheme.register({
     ctx.clear("#000000");
 
     // 2. 两侧对称全高流光氛围灯柱与内舞台安全边界
-    const pillarMarginX = Math.round(ZeewhoUtils.clamp(safe.w * 0.036, 22 * u, 54 * u));
-    const pillarW = Math.max(10, Math.round(15 * u));
+    const pillarMarginX = Math.round(ZeewhoUtils.clamp(safe.w * 0.032, 20 * u, 48 * u));
+    const pillarW = Math.max(9, Math.round(14 * u));
     const stageGutter = showPowerWings
-      ? (pillarMarginX + Math.round(pillarW * 0.5 + 22 * u))
-      : Math.round(ZeewhoUtils.clamp(safe.w * 0.035, 22 * u, 48 * u));
+      ? (pillarMarginX + Math.round(pillarW * 0.5 + 20 * u))
+      : Math.round(ZeewhoUtils.clamp(safe.w * 0.032, 20 * u, 44 * u));
 
     const stageX = safe.x + stageGutter;
     const stageRight = safe.right - stageGutter;
     const stageW = Math.max(240, stageRight - stageX);
     const stageMidX = stageX + stageW * 0.5;
 
-    const topBarY = safe.y + Math.round(safe.h * 0.032);
-    const topBarH = Math.round(ZeewhoUtils.clamp(safe.h * 0.092, 38 * u, 60 * u));
-    const botLineY = safe.y + Math.round(safe.h * 0.858);
+    const topBarY = safe.y + Math.round(safe.h * 0.024);
+    const topBarH = Math.round(ZeewhoUtils.clamp(safe.h * 0.106, 44 * u, 68 * u));
+    const botLineY = safe.y + Math.round(safe.h * 0.848);
     const stageTop = topBarY + topBarH + Math.round(4 * sy);
     const stageH = Math.max(140, botLineY - stageTop);
 
@@ -196,8 +196,8 @@ ZeewhoTheme.register({
       });
     }
 
-    // 6. 原视频 1:1 顶部状态栏（含电池下方绿色圆角电量进度条、居中 READY、蓝牙音符+卫星+信号+温度+时钟）
-    drawVideoTopStatusBar(ctx, stageX, topBarY, stageW, topBarH, d, {
+    // 6. 原视频 1:1 顶部状态栏（含电量百分比+续航+加粗绿色进度条、居中状态/音乐车速、手机电量+蓝牙+卫星+信号+温度+时钟）
+    drawVideoTopStatusBar(ctx, stageX, topBarY, stageW, topBarH, d, state, {
       u: u,
       bleOn: bleOn,
       hasSoc: hasSoc,
@@ -206,6 +206,9 @@ ZeewhoTheme.register({
       isPark: isPark,
       isFault: isFault,
       isCruise: isCruise,
+      rawGear: rawGear,
+      centerView: centerView,
+      navActive: navActive,
       lowPulse: lowPulse
     });
 
@@ -326,10 +329,10 @@ function drawBottomHorizonGlow(ctx, stageX, stageTop, stageW, stageH, midX, botL
 }
 
 function drawSu7UltraGoldenMatrix(ctx, cx, cy, stageW, stageH, now, alpha, u) {
-  // 复刻原视频 frame_12：SU7 Ultra 全电门环形黄金点阵脉冲光场
-  const step = Math.max(17, Math.round(23 * u));
-  const maxRx = Math.min(stageW * 0.36, 300 * u);
-  const maxRy = Math.min(stageH * 0.54, 235 * u);
+  // 复刻原视频 frame_12：SU7 Ultra 全电门环形黄金点阵脉冲光场（扩大中心与文字净空保护，保障高车速读数零干扰）
+  const step = Math.max(18, Math.round(24 * u));
+  const maxRx = Math.min(stageW * 0.37, 315 * u);
+  const maxRy = Math.min(stageH * 0.56, 240 * u);
   const cols = Math.floor(maxRx / step);
   const rows = Math.floor(maxRy / step);
 
@@ -341,42 +344,44 @@ function drawSu7UltraGoldenMatrix(ctx, cx, cy, stageW, stageH, now, alpha, u) {
       const nx = dx / Math.max(1, maxRx);
       const ny = dy / Math.max(1, maxRy);
       const radSq = nx * nx + ny * ny;
-      if (radSq > 1.0 || radSq < 0.075) continue;
+      if (radSq > 1.0 || radSq < 0.145) continue;
 
       const dist = Math.sqrt(radSq);
       const wave = 0.55 + 0.45 * Math.sin(dist * 7.2 - now * 9.0);
       const edgeFade = ZeewhoUtils.smoothstep(1.02 - dist);
-      const centerClear = ZeewhoUtils.smoothstep((dist - 0.24) / 0.18);
-      const a = alpha * edgeFade * centerClear * (0.35 + 0.65 * wave);
-      if (a < 0.04) continue;
+      // 扩大中心车速与刻度数字净空区，防止高亮金点遮挡车速与整十刻度
+      const centerClear = ZeewhoUtils.smoothstep((dist - 0.36) / 0.24);
+      // 左右翼数字水平带上适度柔化点阵亮度
+      const wingBandDamp = (Math.abs(ny) < 0.28 && Math.abs(nx) > 0.52) ? 0.45 : 1.0;
+      const a = alpha * edgeFade * centerClear * wingBandDamp * (0.28 + 0.54 * wave);
+      if (a < 0.035) continue;
 
       const px = cx + dx;
       const py = cy + dy;
-      const dotR = (2.8 + 2.0 * wave) * u;
+      const dotR = (2.6 + 1.8 * wave) * u;
 
-      // 向外微拉伸彗星尾迹（复刻 frame_12 点阵放射感）
-      const tailX = px + nx * 6.8 * u;
-      const tailY = py + ny * 6.8 * u;
+      const tailX = px + nx * 6.4 * u;
+      const tailY = py + ny * 6.4 * u;
       ctx.drawLine(
         px,
         py,
         tailX,
         tailY,
-        `rgba(255, 156, 16, ${(a * 0.72).toFixed(3)})`,
-        dotR * 1.75,
+        `rgba(255, 156, 16, ${(a * 0.66).toFixed(3)})`,
+        dotR * 1.65,
         "round"
       );
-      ctx.fillCircle(px, py, dotR, `rgba(255, 224, 112, ${Math.min(1, a * 1.05).toFixed(3)})`);
+      ctx.fillCircle(px, py, dotR, `rgba(255, 224, 112, ${Math.min(0.92, a * 0.96).toFixed(3)})`);
     }
   }
   ctx.restore();
 }
 
 function drawSu7WarpSpeedRays(ctx, cx, cy, stageW, stageH, now, alpha, u) {
-  // 复刻原视频 frame_14：SU7 星芒放射加速流光线
+  // 复刻原视频 frame_14：SU7 星芒放射加速流光线（扩大中央净空保护车速清晰度）
   const rayCount = 32;
-  const innerBase = Math.min(stageH * 0.25, 102 * u);
-  const outerMax = Math.min(stageW * 0.42, 285 * u);
+  const innerBase = Math.min(stageH * 0.34, 140 * u);
+  const outerMax = Math.min(stageW * 0.44, 305 * u);
 
   ctx.save();
   for (let i = 0; i < rayCount; i++) {
@@ -388,7 +393,7 @@ function drawSu7WarpSpeedRays(ctx, cx, cy, stageW, stageH, now, alpha, u) {
     const r1 = Math.min(outerMax, r0 + len);
     if (r1 <= r0 + 2) continue;
 
-    const fade = Math.sin(phase * Math.PI) * alpha;
+    const fade = Math.sin(phase * Math.PI) * alpha * 0.82;
     if (fade < 0.04) continue;
 
     const cosA = Math.cos(angle);
@@ -400,8 +405,8 @@ function drawSu7WarpSpeedRays(ctx, cx, cy, stageW, stageH, now, alpha, u) {
       cx + cosA * r1,
       cy + sinA * r1 * yScale,
       i % 3 === 0
-        ? `rgba(130, 214, 255, ${(fade * 0.78).toFixed(3)})`
-        : `rgba(245, 250, 255, ${(fade * 0.72).toFixed(3)})`,
+        ? `rgba(130, 214, 255, ${(fade * 0.76).toFixed(3)})`
+        : `rgba(245, 250, 255, ${(fade * 0.70).toFixed(3)})`,
       (1.2 + phase * 1.4) * u,
       "round"
     );
@@ -413,56 +418,66 @@ function drawSu7WarpSpeedRays(ctx, cx, cy, stageW, stageH, now, alpha, u) {
 // 2. 原视频 1:1 顶部状态眉栏
 // ============================================================================
 
-function drawVideoTopStatusBar(ctx, x, y, w, h, d, cfg) {
-  const tScale = Math.min(cfg.u, w / 760);
-  const midY = y + h * 0.44;
+function drawVideoTopStatusBar(ctx, x, y, w, h, d, state, cfg) {
+  const tScale = Math.min(cfg.u, w / 800);
+  const midY = y + h * 0.43;
 
-  // --- 左侧：[蓄电池图标] + 136km + 底部绿色圆角 SOC 进度条 + 自动远近光/示廓灯 + TCS ON / ABS ON ---
+  // --- 左侧：[蓄电池图标] + SOC 百分比 + 预计续航 + 加粗绿色圆角 SOC 进度条 + 自动远近光/示廓灯 + TCS / ABS ---
   let curX = x + 4 * tScale;
   const batStartX = curX;
 
-  const batCol = cfg.isLowSoc ? "#FF3B30" : "rgba(245, 248, 252, 0.92)";
-  drawCarBatteryOutlineIcon(ctx, curX + 9 * tScale, midY, tScale, batCol);
-  curX += 24 * tScale;
+  const batCol = cfg.isLowSoc ? "#FF453A" : "#F8FAFC";
+  drawCarBatteryOutlineIcon(ctx, curX + 10 * tScale, midY, tScale * 1.15, batCol);
+  curX += 27 * tScale;
+
+  const socStr = cfg.hasSoc ? `${Math.round(d.battery.soc)}%` : "--%";
+  const socStyle = {
+    size: Math.max(14.5, Math.round(21.5 * tScale)),
+    weight: "bold",
+    baseline: "middle",
+    color: cfg.isLowSoc ? "#FF453A" : "#FFFFFF",
+    monoDigits: true
+  };
+  ctx.drawText(socStr, curX, midY, socStyle);
+  curX += ctx.measureText(socStr, socStyle).width + 9 * tScale;
 
   const rangeValid = d.trip && d.trip.rangeKm != null && isFinite(d.trip.rangeKm);
   const rangeStr = rangeValid ? `${Math.round(d.trip.rangeKm)}km` : "--km";
   const rangeStyle = {
-    size: Math.max(12, 16.5 * tScale),
+    size: Math.max(13.5, Math.round(19 * tScale)),
     weight: "bold",
     baseline: "middle",
-    color: cfg.isLowSoc ? "#FF453A" : "#F8FAFC",
+    color: cfg.isLowSoc ? "#FF6B6B" : "rgba(218, 232, 248, 0.92)",
     monoDigits: true
   };
-  ctx.drawText(rangeStr, curX, midY, rangeStyle);
-  const rangeW = ctx.measureText(rangeStr, rangeStyle).width;
-  curX += rangeW;
+  ctx.drawText(rangeStr, curX, midY + 0.5 * tScale, rangeStyle);
+  curX += ctx.measureText(rangeStr, rangeStyle).width;
 
-  // 蓄电池+续航正下方的 4px 翠绿圆角电量条（原视频极具辨识度的细节！）
-  const socBarW = Math.max(54 * tScale, curX - batStartX);
-  const socBarH = Math.max(3, 4.2 * tScale);
-  const socBarY = midY + 12.5 * tScale;
-  ctx.fillRect(batStartX, socBarY, socBarW, socBarH, "rgba(255, 255, 255, 0.18)", socBarH * 0.5);
+  // 蓄电池+电量+续航正下方的加粗翠绿圆角电量进度条
+  const socBarW = Math.max(96 * tScale, curX - batStartX);
+  const socBarH = Math.max(4, 5.8 * tScale);
+  const socBarY = midY + 15 * tScale;
+  ctx.fillRect(batStartX, socBarY, socBarW, socBarH, "rgba(255, 255, 255, 0.22)", socBarH * 0.5);
   if (cfg.hasSoc && cfg.socRatio > 0.01) {
-    const socCol = cfg.isLowSoc ? "#FF3B30" : "#3CE669";
+    const socCol = cfg.isLowSoc ? "#FF453A" : "#3CE669";
     ctx.save();
     ctx.setAlpha(cfg.lowPulse);
     ctx.fillRect(batStartX, socBarY, Math.max(socBarH, socBarW * cfg.socRatio), socBarH, socCol, socBarH * 0.5);
     ctx.restore();
   }
 
-  curX = batStartX + socBarW + 13 * tScale;
+  curX = batStartX + socBarW + 15 * tScale;
 
   // 绿色自动大灯 (A) 图标 + 绿色双侧示廓灯图标
-  const lampCol = cfg.bleOn ? "#3CE669" : "rgba(255, 255, 255, 0.24)";
+  const lampCol = cfg.bleOn ? "#3CE669" : "rgba(255, 255, 255, 0.30)";
   if (!cfg.isPark) {
-    drawAutoBeamLampIcon(ctx, curX + 8 * tScale, midY + 1 * tScale, tScale, lampCol);
-    curX += 21 * tScale;
+    drawAutoBeamLampIcon(ctx, curX + 9 * tScale, midY + 1 * tScale, tScale * 1.12, lampCol);
+    curX += 24 * tScale;
   }
-  drawPositionLampIcon(ctx, curX + 10 * tScale, midY + 1 * tScale, tScale, lampCol);
-  curX += 25 * tScale;
+  drawPositionLampIcon(ctx, curX + 11 * tScale, midY + 1 * tScale, tScale * 1.12, lampCol);
+  curX += 28 * tScale;
 
-  // TCS ON/OFF 与 ABS ON 双层紧凑微标
+  // TCS ON/OFF 与 ABS ON 高对比双层微标（放大字号保障实车可读性）
   const tcsOff = cfg.isPark || cfg.isFault;
   if (cfg.bleOn) {
     curX += drawVideoStackedTag(
@@ -473,75 +488,91 @@ function drawVideoTopStatusBar(ctx, x, y, w, h, d, cfg) {
       tcsOff ? "OFF" : "ON",
       tScale,
       tcsOff ? "#FF453A" : "#F8FAFC"
-    ) + 5 * tScale;
+    ) + 6 * tScale;
     curX += drawVideoStackedTag(ctx, curX, midY + 1 * tScale, "ABS", "ON", tScale, "#F8FAFC") + 8 * tScale;
   } else {
-    curX += drawVideoStackedTag(ctx, curX, midY + 1 * tScale, "TCS", "--", tScale, "rgba(255,255,255,0.32)") + 5 * tScale;
-    curX += drawVideoStackedTag(ctx, curX, midY + 1 * tScale, "ABS", "--", tScale, "rgba(255,255,255,0.32)") + 8 * tScale;
+    curX += drawVideoStackedTag(ctx, curX, midY + 1 * tScale, "TCS", "--", tScale, "rgba(255,255,255,0.40)") + 6 * tScale;
+    curX += drawVideoStackedTag(ctx, curX, midY + 1 * tScale, "ABS", "--", tScale, "rgba(255,255,255,0.40)") + 8 * tScale;
   }
 
-  // 低电量告警醒目红标
-  if (cfg.isLowSoc) {
-    const lowText = `${Math.round(d.battery.soc)}% 低电`;
+  // 低电量告警醒目红标（保留安全边距不撞中央标签）
+  if (cfg.isLowSoc && curX + 44 * tScale < x + w * 0.42) {
+    const lowText = "低电";
     const lowStyle = {
-      size: Math.max(9.5, 11.5 * tScale),
+      size: Math.max(10.5, Math.round(12.5 * tScale)),
+      weight: "bold",
+      align: "center",
+      baseline: "middle",
+      color: "#FFFFFF"
+    };
+    const pillW = ctx.measureText(lowText, lowStyle).width + 14 * tScale;
+    const pillH = Math.max(19, 22 * tScale);
+    ctx.save();
+    ctx.setAlpha(cfg.lowPulse);
+    ctx.fillRect(curX, midY - pillH * 0.5, pillW, pillH, "#E5252A", 5 * tScale);
+    ctx.drawText(lowText, curX + pillW * 0.5, midY, lowStyle);
+    ctx.restore();
+  }
+
+  // --- 正中央：READY / CRUISE / FAULT / GPS（GT 音乐视图下常驻醒目车速+档位保障安全） ---
+  if (cfg.centerView === "澎湃GT音乐" && !cfg.navActive) {
+    const spdTxt = `${Math.round(state.smoothSpeed)} km/h`;
+    const gearTxt = cfg.isFault ? "!" : (cfg.rawGear || (cfg.bleOn ? "D" : "G"));
+    const hudTxt = `${spdTxt} · ${gearTxt}`;
+    const hudStyle = {
+      size: Math.max(15, Math.round(20.5 * tScale)),
       weight: "bold",
       align: "center",
       baseline: "middle",
       color: "#FFFFFF",
       monoDigits: true
     };
-    const pillW = ctx.measureText(lowText, lowStyle).width + 12 * tScale;
-    const pillH = 18 * tScale;
-    ctx.save();
-    ctx.setAlpha(cfg.lowPulse);
-    ctx.fillRect(curX, midY - pillH * 0.5, pillW, pillH, "#E5252A", 4 * tScale);
-    ctx.drawText(lowText, curX + pillW * 0.5, midY, lowStyle);
-    ctx.restore();
-  }
-
-  // --- 正中央：READY（P 档驻车时隐藏，与原视频 frame_02 一致） ---
-  if (!cfg.isPark) {
+    const pillW = ctx.measureText(hudTxt, hudStyle).width + 24 * tScale;
+    const pillH = Math.max(26, 32 * tScale);
+    ctx.fillRect(x + w * 0.5 - pillW * 0.5, midY - pillH * 0.5 + 1 * tScale, pillW, pillH, "rgba(255, 255, 255, 0.12)", pillH * 0.5);
+    ctx.strokeRect(x + w * 0.5 - pillW * 0.5, midY - pillH * 0.5 + 1 * tScale, pillW, pillH, "rgba(255, 255, 255, 0.24)", 1, pillH * 0.5);
+    ctx.drawText(hudTxt, x + w * 0.5, midY + 1 * tScale, hudStyle);
+  } else if (!cfg.isPark) {
     let centerTag = "READY";
     let centerCol = "#3CE669";
     if (cfg.isFault) {
       centerTag = "FAULT";
-      centerCol = "#FF3B30";
+      centerCol = "#FF453A";
     } else if (cfg.isCruise) {
       centerTag = "CRUISE";
       centerCol = "#38BDF8";
     } else if (!cfg.bleOn) {
       centerTag = "GPS";
-      centerCol = "#3898FF";
+      centerCol = "#47A6FF";
     }
     ctx.drawText(centerTag, x + w * 0.5, midY + 1 * tScale, {
-      size: Math.max(13, 18 * tScale),
+      size: Math.max(15, Math.round(21 * tScale)),
       weight: "bold",
       align: "center",
       baseline: "middle",
       color: centerCol,
-      kern: 1.2 * tScale
+      kern: 1.4 * tScale
     });
   }
 
-  // --- 右侧：[蓝色蓝牙音符] + [白色卫星雷达] + [4格信号] + 24° + 23:40 ---
+  // --- 右侧：[手机电量(可选)] + [蓝色蓝牙音符] + [白色卫星雷达] + [4格信号] + 32° + 14:28 ---
   let rightX = x + w - 4 * tScale;
   const clockStr = (d.time && d.time.hhmm) || "--:--";
   const clockStyle = {
-    size: Math.max(13, 18 * tScale),
+    size: Math.max(15, Math.round(21.5 * tScale)),
     weight: "bold",
     align: "right",
     baseline: "middle",
-    color: "#F8FAFC",
+    color: "#FFFFFF",
     monoDigits: true
   };
   ctx.drawText(clockStr, rightX, midY + 1 * tScale, clockStyle);
-  rightX -= ctx.measureText(clockStr, clockStyle).width + 13 * tScale;
+  rightX -= ctx.measureText(clockStr, clockStyle).width + 14 * tScale;
 
   const tempValid = d.battery && d.battery.tempC != null && isFinite(d.battery.tempC);
   const tempStr = tempValid ? `${Math.round(d.battery.tempC)}°` : "--°";
   const tempStyle = {
-    size: Math.max(12.5, 17 * tScale),
+    size: Math.max(14.5, Math.round(20 * tScale)),
     weight: "bold",
     align: "right",
     baseline: "middle",
@@ -549,17 +580,38 @@ function drawVideoTopStatusBar(ctx, x, y, w, h, d, cfg) {
     monoDigits: true
   };
   ctx.drawText(tempStr, rightX, midY + 1 * tScale, tempStyle);
-  rightX -= ctx.measureText(tempStr, tempStyle).width + 12 * tScale;
+  rightX -= ctx.measureText(tempStr, tempStyle).width + 14 * tScale;
 
   const gpsFix = Boolean((d.gps && d.gps.hasFix) || (d.speed && d.speed.source === "gps"));
   const sigCount = cfg.bleOn ? 4 : (gpsFix ? 3 : 1);
-  drawVideoSignalBars(ctx, rightX - 14 * tScale, midY + 7 * tScale, tScale, sigCount);
-  rightX -= 22 * tScale;
+  drawVideoSignalBars(ctx, rightX - 16 * tScale, midY + 8 * tScale, tScale * 1.12, sigCount);
+  rightX -= 25 * tScale;
 
-  drawSatelliteDishIcon(ctx, rightX - 7 * tScale, midY + 1 * tScale, tScale, gpsFix ? "#F1F5F9" : "rgba(255,255,255,0.28)");
-  rightX -= 21 * tScale;
+  drawSatelliteDishIcon(ctx, rightX - 8 * tScale, midY + 1 * tScale, tScale * 1.12, gpsFix ? "#F1F5F9" : "rgba(255,255,255,0.34)");
+  rightX -= 24 * tScale;
 
-  drawBluetoothNoteIcon(ctx, rightX - 7 * tScale, midY + 1 * tScale, tScale, cfg.bleOn ? "#2B7BFF" : "rgba(255,255,255,0.25)");
+  drawBluetoothNoteIcon(ctx, rightX - 8 * tScale, midY + 1 * tScale, tScale * 1.12, cfg.bleOn ? "#3898FF" : "rgba(255,255,255,0.30)");
+  rightX -= 24 * tScale;
+
+  // 宽度充裕时轻量展示手机电量（极简竖向手机电芯图标，绝不与左电车电量混淆）
+  const phoneBat = d.device && d.device.phoneBatteryPct != null && isFinite(d.device.phoneBatteryPct)
+    ? ZeewhoUtils.clamp(Math.round(d.device.phoneBatteryPct), 0, 100)
+    : null;
+  if (phoneBat != null && rightX - 46 * tScale > x + w * 0.60) {
+    const pCol = phoneBat <= 20 ? "#FF453A" : "rgba(218, 228, 240, 0.88)";
+    const pbTxt = `${phoneBat}%`;
+    const pbStyle = {
+      size: Math.max(11, Math.round(13.5 * tScale)),
+      weight: "semibold",
+      align: "right",
+      baseline: "middle",
+      color: pCol,
+      monoDigits: true
+    };
+    ctx.drawText(pbTxt, rightX, midY + 1.5 * tScale, pbStyle);
+    const pbW = ctx.measureText(pbTxt, pbStyle).width;
+    drawMiniPhoneBatteryIcon(ctx, rightX - pbW - 9 * tScale, midY + 1 * tScale, tScale, phoneBat / 100, pCol);
+  }
 }
 
 // ============================================================================
@@ -567,87 +619,99 @@ function drawVideoTopStatusBar(ctx, x, y, w, h, d, cfg) {
 // ============================================================================
 
 function drawSu7DrivingHudStage(ctx, stageX, stageTop, stageW, stageH, d, state, cfg) {
-  const cScale = Math.min(stageH / 425, stageW / 850);
+  const cScale = Math.min(stageH / 425, stageW / 860);
   const midX = stageX + stageW * 0.5;
   const midY = stageTop + stageH * 0.475;
 
   // --- 中央：宽体几何巨幅时速（或 P 档） + 左右对称内弯弧形滚动速度标尺 ---
   if (cfg.isPark) {
+    ctx.save();
+    ctx.setShadow(14 * cScale, "rgba(0, 0, 0, 0.90)", 0, 2 * cScale);
     drawWideText(ctx, "P", midX, midY + 2 * cScale, 1.12, {
-      size: Math.round(108 * cScale),
+      size: Math.round(132 * cScale),
       weight: "bold",
       align: "center",
       baseline: "middle",
-      color: "#F8FAFC",
+      color: "#FFFFFF",
       monoDigits: true
     });
+    ctx.clearShadow();
+    ctx.restore();
   } else {
     const speedStr = String(Math.round(state.smoothSpeed));
-    drawWideText(ctx, speedStr, midX, midY - 6 * cScale, 1.16, {
-      size: Math.round(112 * cScale),
+    ctx.save();
+    ctx.setShadow(16 * cScale, "rgba(0, 0, 0, 0.92)", 0, 2 * cScale);
+    drawWideText(ctx, speedStr, midX, midY - 10 * cScale, 1.12, {
+      size: Math.round(138 * cScale),
       weight: "bold",
       align: "center",
       baseline: "middle",
       color: "#FFFFFF",
       monoDigits: true,
-      maxWidth: 166 * cScale
+      maxWidth: 184 * cScale
     });
+    ctx.clearShadow();
+    ctx.restore();
 
-    ctx.drawText("km/h", midX, midY + 67 * cScale, {
-      size: Math.max(12, Math.round(17.5 * cScale)),
-      weight: "medium",
+    ctx.drawText("km/h", midX, midY + 76 * cScale, {
+      size: Math.max(13.5, Math.round(20 * cScale)),
+      weight: "semibold",
       align: "center",
       baseline: "middle",
-      color: "rgba(241, 245, 249, 0.85)"
+      color: "rgba(235, 242, 250, 0.92)"
     });
   }
 
   // 经济模式（frame_04）自动收起两侧弧形标尺呈现极简视界；运动/舒适模式展开双侧滚动速度带
   if (cfg.modeKey !== "eco") {
     const pointerCol = cfg.isFault
-      ? "#FF3B30"
-      : (cfg.modeKey === "sport" || cfg.isPark ? "#E62429" : "#F8FAFC");
+      ? "#FF453A"
+      : (cfg.modeKey === "sport" || cfg.isPark ? "#FF3B30" : "#FFFFFF");
     drawScrollingSpeedBrackets(ctx, midX, midY, cScale, cfg.isPark ? 0 : state.smoothSpeed, pointerCol);
   }
 
-  // --- 左翼无框模块：本次里程 km + 水平圆角进度条 + 用时 h min ---
-  const wingW = Math.round(166 * cScale);
-  const leftX = Math.max(stageX + 6 * cScale, midX - Math.round(386 * cScale));
+  // --- 左翼无框模块：本次里程 km + 水平圆角进度条 + 用时 h min + 电池电压 ---
+  const leftAvailRight = midX - Math.round(196 * cScale);
+  const leftMinX = stageX + Math.round(12 * cScale);
+  const wingW = Math.round(ZeewhoUtils.clamp(leftAvailRight - leftMinX, 118 * cScale, 204 * cScale));
+  const leftX = Math.max(leftMinX, leftAvailRight - wingW);
   drawFramelessLeftTripWing(ctx, leftX, midY, wingW, cScale, d, cfg);
 
-  // --- 右翼无框模块：(D) 圆环档位徽章 + 70% 零点双向无极水平功率条（正向左增 / 回充右增） ---
-  const gearCx = midX + Math.round(186 * cScale);
-  const rightBarX = gearCx + Math.round(30 * cScale);
-  const rightBarW = Math.min(wingW, Math.max(92 * cScale, stageX + stageW - 6 * cScale - rightBarX));
-  drawFramelessRightPowerWing(ctx, gearCx, rightBarX, midY, rightBarW, cScale, d, state, cfg);
+  // --- 右翼无框模块：(D) 圆环档位徽章 + 66% 零点双向无极水平功率条（正向左增 / 回充右增） ---
+  const gearCx = midX + Math.round(210 * cScale);
+  const gearR = Math.max(13.5, 20.5 * cScale);
+  const rightBarX = gearCx + Math.round(gearR + 16 * cScale);
+  const rightMaxRight = stageX + stageW - Math.round(12 * cScale);
+  const rightBarW = Math.min(wingW, Math.max(96 * cScale, rightMaxRight - rightBarX));
+  drawFramelessRightPowerWing(ctx, gearCx, gearR, rightBarX, midY, rightBarW, cScale, d, state, cfg);
 }
 
 function drawScrollingSpeedBrackets(ctx, midX, midY, sc, speedVal, pointerCol) {
   // 左右对称大半径内弯圆弧 ( | 与 | )
-  const vertexOffset = 154 * sc;
-  const arcR = 295 * sc;
-  const halfAngle = 22.8;
+  const vertexOffset = 172 * sc;
+  const arcR = 320 * sc;
+  const halfAngle = 23.5;
 
   // 左外弧 `(`：圆心在右侧 midX + (arcR - vertexOffset)
   const leftArcCx = midX + (arcR - vertexOffset);
-  ctx.drawArc(leftArcCx, midY, arcR, 180 - halfAngle, 180 + halfAngle, "rgba(248, 250, 252, 0.90)", Math.max(1.6, 2.5 * sc), "round");
+  ctx.drawArc(leftArcCx, midY, arcR, 180 - halfAngle, 180 + halfAngle, "rgba(248, 250, 252, 0.94)", Math.max(1.8, 2.8 * sc), "round");
 
   // 右外弧 `)`：圆心在左侧 midX - (arcR - vertexOffset)
   const rightArcCx = midX - (arcR - vertexOffset);
-  ctx.drawArc(rightArcCx, midY, arcR, -halfAngle, halfAngle, "rgba(248, 250, 252, 0.90)", Math.max(1.6, 2.5 * sc), "round");
+  ctx.drawArc(rightArcCx, midY, arcR, -halfAngle, halfAngle, "rgba(248, 250, 252, 0.94)", Math.max(1.8, 2.8 * sc), "round");
 
   // 内侧垂直滚动速度带（每 1 km/h 一格短刻度，每 10 km/h 一格长刻度并在外弧与刻度之间标注数字）
-  const pxPerKmh = 7.4 * sc;
-  const maxHalfSpan = 94 * sc;
-  const numMaxHalfSpan = 78 * sc;
+  const pxPerKmh = 7.8 * sc;
+  const maxHalfSpan = 104 * sc;
+  const numMaxHalfSpan = 86 * sc;
   const baseKmh = Math.floor(speedVal);
   const minK = baseKmh - 14;
   const maxK = baseKmh + 14;
 
-  const tickInnerOff = 104 * sc;
-  const minorOuterOff = 113 * sc;
-  const majorOuterOff = 118 * sc;
-  const numOff = 131 * sc;
+  const tickInnerOff = 112 * sc;
+  const minorOuterOff = 121 * sc;
+  const majorOuterOff = 128 * sc;
+  const numOff = 145 * sc;
 
   for (let k = minK; k <= maxK; k++) {
     const dy = (speedVal - k) * pxPerKmh;
@@ -655,11 +719,12 @@ function drawScrollingSpeedBrackets(ctx, midX, midY, sc, speedVal, pointerCol) {
 
     const ty = midY + dy;
     const norm = Math.abs(dy) / maxHalfSpan;
-    const fade = ZeewhoUtils.clamp(1 - Math.pow(norm, 2.5), 0.14, 1);
+    const fade = ZeewhoUtils.clamp(1 - Math.pow(norm, 2.3), 0.24, 1);
     const isMajor = ((k % 10) + 10) % 10 === 0;
-    const outerOff = isMajor ? majorOuterOff : minorOuterOff;
-    const lw = (isMajor ? 2.0 : 1.35) * sc;
-    const col = `rgba(241, 245, 249, ${(fade * (isMajor ? 0.94 : 0.72)).toFixed(3)})`;
+    const isFive = !isMajor && ((k % 5) + 5) % 5 === 0;
+    const outerOff = isMajor ? majorOuterOff : (isFive ? minorOuterOff + 3 * sc : minorOuterOff);
+    const lw = (isMajor ? 2.4 : (isFive ? 1.75 : 1.45)) * sc;
+    const col = `rgba(241, 245, 249, ${(fade * (isMajor ? 0.98 : (isFive ? 0.86 : 0.72))).toFixed(3)})`;
 
     // 左侧水平刻度线与整十数字
     ctx.drawLine(midX - outerOff, ty, midX - tickInnerOff, ty, col, lw, "butt");
@@ -668,13 +733,13 @@ function drawScrollingSpeedBrackets(ctx, midX, midY, sc, speedVal, pointerCol) {
 
     if (isMajor && k >= 0 && Math.abs(dy) <= numMaxHalfSpan) {
       const numNorm = Math.abs(dy) / numMaxHalfSpan;
-      const numFade = ZeewhoUtils.clamp(1 - Math.pow(numNorm, 2.8), 0.20, 1);
+      const numFade = ZeewhoUtils.clamp(1 - Math.pow(numNorm, 2.5), 0.30, 1);
       const labelStyle = {
-        size: Math.max(9.5, Math.round(12.5 * sc)),
+        size: Math.max(11.5, Math.round(15.5 * sc)),
         weight: "bold",
         align: "center",
         baseline: "middle",
-        color: `rgba(248, 250, 252, ${(numFade * 0.94).toFixed(3)})`,
+        color: `rgba(255, 255, 255, ${(numFade * 0.96).toFixed(3)})`,
         monoDigits: true
       };
       ctx.drawText(String(k), midX - numOff, ty, labelStyle);
@@ -682,194 +747,257 @@ function drawScrollingSpeedBrackets(ctx, midX, midY, sc, speedVal, pointerCol) {
     }
   }
 
-  // 正中水平切线指针（从外弯弧贯穿数字区切入刻度梯）
+  // 正中水平切线指针（从外弯弧贯穿数字区切入刻度梯，内端配精巧三角标头提升瞬间锁定感）
   const ptrOuter = vertexOffset - 1 * sc;
-  const ptrInner = tickInnerOff - 3 * sc;
-  ctx.drawLine(midX - ptrOuter, midY, midX - ptrInner, midY, pointerCol, Math.max(2, 3.2 * sc), "butt");
-  ctx.drawLine(midX + ptrInner, midY, midX + ptrOuter, midY, pointerCol, Math.max(2, 3.2 * sc), "butt");
+  const ptrInner = tickInnerOff - 4 * sc;
+  const ptrLw = Math.max(2.4, 3.6 * sc);
+  ctx.drawLine(midX - ptrOuter, midY, midX - ptrInner, midY, pointerCol, ptrLw, "butt");
+  ctx.drawLine(midX + ptrInner, midY, midX + ptrOuter, midY, pointerCol, ptrLw, "butt");
+
+  // 内侧微型指向箭头尖端
+  const tipH = 3.8 * sc;
+  const tipW = 5.5 * sc;
+  ctx.beginPath();
+  ctx.moveTo(midX - ptrInner + tipW, midY);
+  ctx.lineTo(midX - ptrInner, midY - tipH);
+  ctx.lineTo(midX - ptrInner, midY + tipH);
+  ctx.closePath();
+  ctx.fillPath(pointerCol);
+
+  ctx.beginPath();
+  ctx.moveTo(midX + ptrInner - tipW, midY);
+  ctx.lineTo(midX + ptrInner, midY - tipH);
+  ctx.lineTo(midX + ptrInner, midY + tipH);
+  ctx.closePath();
+  ctx.fillPath(pointerCol);
 }
 
 function drawFramelessLeftTripWing(ctx, x, midY, w, sc, d, cfg) {
-  // 上方：2.0 km（宽体粗数字 + 次级单位）
+  // 上方：12.6 km（放大宽体粗数字 + 提亮单位）
   const distValid = d.trip && d.trip.distanceKm != null && isFinite(d.trip.distanceKm);
   const distStr = distValid ? d.trip.distanceKm.toFixed(1) : "--";
-  const numSize = Math.max(15, Math.round(25 * sc));
-  const unitSize = Math.max(10.5, Math.round(14.5 * sc));
-  const topY = midY - 23 * sc;
+  const numSize = Math.max(18, Math.round(31 * sc));
+  const unitSize = Math.max(12, Math.round(16.5 * sc));
+  const topY = midY - 29 * sc;
 
-  const distAdv = drawWideText(ctx, distStr, x, topY, 1.14, {
+  const distAdv = drawWideText(ctx, distStr, x, topY, 1.12, {
     size: numSize,
     weight: "bold",
     align: "left",
     baseline: "middle",
-    color: "#F8FAFC",
+    color: "#FFFFFF",
     monoDigits: true
   });
-  ctx.drawText("km", x + distAdv + 5 * sc, topY + 2 * sc, {
+  ctx.drawText("km", x + distAdv + 6 * sc, topY + 3 * sc, {
     size: unitSize,
     weight: "semibold",
     align: "left",
     baseline: "middle",
-    color: "rgba(203, 213, 225, 0.85)"
+    color: "rgba(222, 232, 244, 0.90)"
   });
 
-  // 中间：水平圆角亮白进度条（低电时脉冲红警）
-  const barH = Math.max(3, 4.5 * sc);
+  // 中间：加粗高对比水平圆角电量/行程进度条（与右翼无极功率条等高镜像对称）
+  const barH = Math.max(4.5, 7.0 * sc);
   const barY = midY - barH * 0.5;
-  ctx.fillRect(x, barY, w, barH, "#485162", barH * 0.5);
-  const fillRatio = cfg.hasSoc
-    ? ZeewhoUtils.clamp(cfg.socRatio, 0.04, 1)
-    : (distValid ? ZeewhoUtils.clamp(0.25 + ((d.trip.distanceKm % 10) / 10) * 0.75, 0.2, 1) : 0);
+  ctx.fillRect(x, barY, w, barH, "#3C4658", barH * 0.5);
+  ctx.strokeRect(x, barY, w, barH, "rgba(255, 255, 255, 0.12)", 1, barH * 0.5);
+  const fillRatio = cfg.hasSoc ? ZeewhoUtils.clamp(cfg.socRatio, 0.04, 1) : 0;
   if (fillRatio > 0.01) {
     ctx.save();
     if (cfg.isLowSoc) ctx.setAlpha(cfg.lowPulse);
-    ctx.fillRect(x, barY, Math.max(barH, w * fillRatio), barH, cfg.isLowSoc ? "#FF3B30" : "#FFFFFF", barH * 0.5);
+    ctx.fillRect(x, barY, Math.max(barH, w * fillRatio), barH, cfg.isLowSoc ? "#FF453A" : "#FFFFFF", barH * 0.5);
     ctx.restore();
   }
 
-  // 下方：0 h 12 min（宽体粗数字 + 次级 h / min 单位）
-  const botY = midY + 25 * sc;
+  // 下方：0 h 20 min（宽体粗数字 + 提亮 h / min 单位）
+  const botY = midY + 29 * sc;
   const durValid = d.trip && d.trip.durationSec != null && isFinite(d.trip.durationSec);
   const totalMin = durValid ? Math.max(0, Math.floor(d.trip.durationSec / 60)) : null;
   const hrsStr = totalMin != null ? String(Math.floor(totalMin / 60)) : "--";
   const minsStr = totalMin != null ? String(totalMin % 60) : "--";
 
   let curX = x;
-  const durNumSize = Math.max(14, Math.round(23.5 * sc));
-  curX += drawWideText(ctx, hrsStr, curX, botY, 1.14, {
+  const durNumSize = Math.max(16.5, Math.round(27 * sc));
+  curX += drawWideText(ctx, hrsStr, curX, botY, 1.12, {
     size: durNumSize,
     weight: "bold",
     align: "left",
     baseline: "middle",
-    color: "#F8FAFC",
+    color: "#FFFFFF",
     monoDigits: true
-  }) + 4 * sc;
+  }) + 5 * sc;
 
   const hStyle = {
     size: unitSize,
     weight: "semibold",
     align: "left",
     baseline: "middle",
-    color: "rgba(203, 213, 225, 0.82)"
+    color: "rgba(222, 232, 244, 0.88)"
   };
-  ctx.drawText("h", curX, botY + 2 * sc, hStyle);
-  curX += ctx.measureText("h", hStyle).width + 7 * sc;
+  ctx.drawText("h", curX, botY + 2.5 * sc, hStyle);
+  curX += ctx.measureText("h", hStyle).width + 8 * sc;
 
-  curX += drawWideText(ctx, minsStr, curX, botY, 1.14, {
+  curX += drawWideText(ctx, minsStr, curX, botY, 1.12, {
     size: durNumSize,
     weight: "bold",
     align: "left",
     baseline: "middle",
-    color: "#F8FAFC",
+    color: "#FFFFFF",
     monoDigits: true
-  }) + 4 * sc;
+  }) + 5 * sc;
 
-  ctx.drawText("min", curX, botY + 2 * sc, hStyle);
+  ctx.drawText("min", curX, botY + 2.5 * sc, hStyle);
+
+  // 次级行：电池实时电压（无多余中文标题，让数字与 V 单位直观表达）
+  const voltValid = d.battery && d.battery.voltage != null && isFinite(d.battery.voltage);
+  if (voltValid) {
+    const vText = `${Number(d.battery.voltage).toFixed(1)} V`;
+    ctx.drawText(vText, x, midY + 60 * sc, {
+      size: Math.max(12, Math.round(15.5 * sc)),
+      weight: "semibold",
+      align: "left",
+      baseline: "middle",
+      color: cfg.isLowSoc ? "#FF6B6B" : "rgba(196, 214, 235, 0.86)",
+      monoDigits: true
+    });
+  }
 }
 
-function drawFramelessRightPowerWing(ctx, gearCx, barX, midY, barW, sc, d, state, cfg) {
+function drawFramelessRightPowerWing(ctx, gearCx, gearR, barX, midY, barW, sc, d, state, cfg) {
   const barRight = barX + barW;
-  const topY = midY - 23 * sc;
-  const botY = midY + 25 * sc;
-  const barH = Math.max(3, 4.6 * sc);
+  const topY = midY - 29 * sc;
+  const botY = midY + 29 * sc;
+  const barH = Math.max(4.5, 7.0 * sc);
 
   // P 档驻车态（复刻原视频 frame_02：隐藏 (D) 环，显示 行程能耗 / 0 Wh/km）
   if (cfg.isPark) {
     ctx.drawText("行程能耗", barRight, topY, {
-      size: Math.max(11.5, Math.round(16 * sc)),
+      size: Math.max(13, Math.round(18 * sc)),
       weight: "bold",
       align: "right",
       baseline: "middle",
-      color: "rgba(226, 232, 240, 0.88)"
+      color: "rgba(235, 242, 250, 0.92)"
     });
-    ctx.fillRect(barX, midY - barH * 0.5, barW, barH, "#485162", barH * 0.5);
+    ctx.fillRect(barX, midY - barH * 0.5, barW, barH, "#3C4658", barH * 0.5);
 
     const whValid = d.battery && d.battery.energyWh != null && d.trip && d.trip.distanceKm > 0.2;
     const whNum = whValid ? String(Math.round(d.battery.energyWh / d.trip.distanceKm)) : "0";
-    drawRightAlignedValueWithUnit(ctx, whNum, "Wh/km", barRight, botY, sc);
+    drawRightAlignedValueWithUnit(ctx, whNum, "Wh/km", barRight, botY, sc, "#FFFFFF");
     return;
   }
 
-  // 行驶态：(D) 圆环档位徽章
-  const gearR = Math.max(12, 17.5 * sc);
+  // 行驶态：放大高对比 (D) 圆环档位徽章
   const gearLetter = cfg.isFault ? "!" : (cfg.isCruise ? "C" : (cfg.rawGear || (cfg.bleOn ? "D" : "G")));
-  const ringCol = cfg.isFault ? "#FF3B30" : (cfg.isCruise ? "#38BDF8" : "rgba(241, 245, 249, 0.92)");
-  ctx.strokeCircle(gearCx, midY, gearR, ringCol, Math.max(1.4, 2.0 * sc));
+  const ringCol = cfg.isFault
+    ? "#FF453A"
+    : (cfg.isCruise ? "#38BDF8" : (cfg.isRegen ? "#34EE8E" : "#F8FAFC"));
+  ctx.fillCircle(gearCx, midY, gearR, "rgba(255, 255, 255, 0.06)");
+  ctx.strokeCircle(gearCx, midY, gearR, ringCol, Math.max(1.8, 2.5 * sc));
   ctx.drawText(gearLetter, gearCx, midY + 0.5 * sc, {
-    size: Math.max(11, Math.round(17 * sc)),
+    size: Math.max(13.5, Math.round(21 * sc)),
     weight: "bold",
     align: "center",
     baseline: "middle",
-    color: cfg.isFault ? "#FF3B30" : (cfg.isCruise ? "#38BDF8" : "#FFFFFF"),
+    color: cfg.isFault ? "#FF453A" : (cfg.isCruise ? "#38BDF8" : (cfg.isRegen ? "#34EE8E" : "#FFFFFF")),
     monoDigits: true
   });
 
-  // 上方标题：瞬时功率
-  ctx.drawText("瞬时功率", barRight, topY, {
-    size: Math.max(11.5, Math.round(16 * sc)),
+  // 上方语义标题：正向“瞬时功率” / 负向回充高亮翠绿“动能回收” / 高能爆发“高能输出”
+  const curPower = cfg.hasPower ? state.smoothPower : 0;
+  const isHighOut = cfg.hasPower && curPower >= 4000;
+  const powerTitle = cfg.isRegen ? "动能回收" : (isHighOut ? "高能输出" : "瞬时功率");
+  const titleCol = cfg.isRegen ? "#34EE8E" : (isHighOut ? "#FFB84D" : "rgba(235, 242, 250, 0.92)");
+  ctx.drawText(powerTitle, barRight, topY, {
+    size: Math.max(13, Math.round(18 * sc)),
     weight: "bold",
     align: "right",
     baseline: "middle",
-    color: "rgba(235, 241, 248, 0.90)"
+    color: titleCol
   });
 
-  // 中间核心签名组件：70% 零点圆点双向无极功率条（加速纯白向左延伸，动能回收翠绿向右延伸！）
-  drawSteplessHorizontalPowerBar(ctx, barX, midY, barW, barH, sc, cfg.hasPower ? state.smoothPower : 0, cfg.hasPower);
+  // 中间核心签名组件：66% 零点圆点加粗双向无极功率条（加速纯白/高能金向左延伸，动能回收翠绿向右延伸）
+  drawSteplessHorizontalPowerBar(ctx, barX, midY, barW, barH, sc, curPower, cfg.hasPower);
 
-  // 下方功率数值与单位（遵循功率显示单位设置，无蓝牙优雅降级为 -- W）
+  // 下方放大功率数值与单位（动能回收整行变亮翠绿，0.2秒瞬间区分正负功率）
   const fmt = formatVideoPower(cfg.hasPower ? state.smoothPower : null, cfg.powerUnit);
-  drawRightAlignedValueWithUnit(ctx, fmt.num, fmt.unit, barRight, botY, sc);
+  const valCol = cfg.isRegen ? "#34EE8E" : (isHighOut ? "#FFE099" : "#FFFFFF");
+  const unitCol = cfg.isRegen ? "rgba(52, 238, 142, 0.88)" : "rgba(222, 232, 244, 0.90)";
+  drawRightAlignedValueWithUnit(ctx, fmt.num, fmt.unit, barRight, botY, sc, valCol, unitCol);
+
+  // 与左翼电压水平对称的峰值功率行（与实时正向功率取较大值，杜绝瞬时高于峰值穿帮）
+  const rawPeakW = cfg.bleOn && cfg.hasPower && d.battery.peakPowerW != null && isFinite(d.battery.peakPowerW)
+    ? Number(d.battery.peakPowerW)
+    : null;
+  const peakW = rawPeakW != null ? Math.max(rawPeakW, curPower > 0 ? curPower : 0) : null;
+  if (peakW != null && peakW > 100) {
+    const pFmt = formatVideoPower(peakW, cfg.powerUnit);
+    ctx.drawText(`峰值 ${pFmt.num} ${pFmt.unit}`, barRight, midY + 60 * sc, {
+      size: Math.max(12, Math.round(15 * sc)),
+      weight: "semibold",
+      align: "right",
+      baseline: "middle",
+      color: "rgba(196, 214, 235, 0.84)",
+      monoDigits: true
+    });
+  }
 }
 
 function drawSteplessHorizontalPowerBar(ctx, x, midY, w, h, sc, powerW, active) {
   const r = h * 0.5;
-  ctx.fillRect(x, midY - r, w, h, "#4B5362", r);
+  ctx.fillRect(x, midY - r, w, h, "#3C4658", r);
+  ctx.strokeRect(x, midY - r, w, h, "rgba(255, 255, 255, 0.14)", 1, r);
 
-  // 70% 处常驻纯白零点锚点圆珠（1:1 复刻 zoom_power_bar.png）
-  const zeroX = x + w * 0.70;
-  const dotR = Math.max(2.0, 2.8 * sc);
-  ctx.fillCircle(zeroX, midY, dotR, active ? "#FFFFFF" : "rgba(255,255,255,0.42)");
+  // 66% 处常驻纯白零点锚点圆珠（为正向出力和负向回充留出更均衡可读的行程空间）
+  const zeroX = x + w * 0.66;
+  const dotR = Math.max(2.6, 3.8 * sc);
+  ctx.fillCircle(zeroX, midY, dotR + 1.5 * sc, "#0A0E15");
+  ctx.fillCircle(zeroX, midY, dotR, active ? "#FFFFFF" : "rgba(255,255,255,0.45)");
 
   if (!active) return;
 
-  const gapFromDot = dotR + 2.6 * sc;
+  const gapFromDot = dotR + 3.2 * sc;
   const activeH = h * 1.12;
   const activeR = activeH * 0.5;
 
   if (powerW > 12) {
-    // 正向电门输出：从零点左侧起向左无极生长至左端（峰值基准 ~6800W）
+    // 正向电门输出：从零点左侧起向左无极生长至左端（高功率 >= 4000W 切换亮琥珀金增强反馈）
     const maxLeftSpan = Math.max(4, zeroX - gapFromDot - x);
-    const ratio = ZeewhoUtils.clamp(Math.pow(powerW / 6800, 0.86), 0.04, 1);
+    const ratio = ZeewhoUtils.clamp(Math.pow(powerW / 6800, 0.86), 0.05, 1);
     const fillW = Math.max(activeH, maxLeftSpan * ratio);
-    ctx.fillRect(zeroX - gapFromDot - fillW, midY - activeR, fillW, activeH, "#FFFFFF", activeR);
+    const fillCol = powerW >= 4000 ? "#FFB84D" : "#FFFFFF";
+    ctx.fillRect(zeroX - gapFromDot - fillW, midY - activeR, fillW, activeH, fillCol, activeR);
   } else if (powerW < -12) {
-    // 负向动能回收：从零点右侧起向右无极生长翠绿能量条（峰值回收基准 ~-1800W）
+    // 负向动能回收：从零点右侧起向右无极生长亮翠绿能量条（带柔和绿光提升扫视辨识）
     const maxRightSpan = Math.max(4, x + w - (zeroX + gapFromDot));
-    const ratio = ZeewhoUtils.clamp(Math.pow(Math.abs(powerW) / 1800, 0.85), 0.06, 1);
+    const ratio = ZeewhoUtils.clamp(Math.pow(Math.abs(powerW) / 1800, 0.82), 0.08, 1);
     const fillW = Math.max(activeH, maxRightSpan * ratio);
-    ctx.fillRect(zeroX + gapFromDot, midY - activeR, fillW, activeH, "#2EE585", activeR);
+    ctx.save();
+    ctx.setShadow(8 * sc, "rgba(52, 238, 142, 0.65)", 0, 0);
+    ctx.fillRect(zeroX + gapFromDot, midY - activeR, fillW, activeH, "#34EE8E", activeR);
+    ctx.clearShadow();
+    ctx.restore();
   }
 }
 
-function drawRightAlignedValueWithUnit(ctx, numStr, unitStr, rightX, cy, sc) {
-  const unitSize = Math.max(10.5, Math.round(14.5 * sc));
-  const numSize = Math.max(15, Math.round(25 * sc));
+function drawRightAlignedValueWithUnit(ctx, numStr, unitStr, rightX, cy, sc, numColor, unitColor) {
+  const unitSize = Math.max(12, Math.round(17 * sc));
+  const numSize = Math.max(18, Math.round(31 * sc));
   const unitStyle = {
     size: unitSize,
     weight: "bold",
     align: "right",
     baseline: "middle",
-    color: "rgba(210, 220, 232, 0.86)"
+    color: unitColor || "rgba(222, 232, 244, 0.90)"
   };
-  ctx.drawText(unitStr, rightX, cy + 2 * sc, unitStyle);
+  ctx.drawText(unitStr, rightX, cy + 3 * sc, unitStyle);
   const unitW = ctx.measureText(unitStr, unitStyle).width;
 
-  drawWideText(ctx, numStr, rightX - unitW - 5 * sc, cy, 1.14, {
+  drawWideText(ctx, numStr, rightX - unitW - 6 * sc, cy, 1.12, {
     size: numSize,
     weight: "bold",
     align: "right",
     baseline: "middle",
-    color: "#FFFFFF",
+    color: numColor || "#FFFFFF",
     monoDigits: true
   });
 }
@@ -940,17 +1068,17 @@ function drawFramelessGtMusicStage(ctx, stageX, stageTop, stageW, stageH, d, sta
   }
 
   ctx.drawText(titleMain || "Oscillation", infoX, coverY + coverS * 0.11, {
-    size: Math.max(15, Math.round(23 * sc)),
+    size: Math.max(17, Math.round(25 * sc)),
     weight: "bold",
     baseline: "middle",
     color: "#FFFFFF",
     maxWidth: infoW
   });
-  ctx.drawText(titleSub, infoX, coverY + coverS * 0.25, {
-    size: Math.max(12, Math.round(17.5 * sc)),
+  ctx.drawText(titleSub, infoX, coverY + coverS * 0.26, {
+    size: Math.max(13.5, Math.round(18.5 * sc)),
     weight: "medium",
     baseline: "middle",
-    color: "rgba(186, 198, 214, 0.76)",
+    color: "rgba(214, 224, 236, 0.88)",
     maxWidth: infoW
   });
 
@@ -959,26 +1087,26 @@ function drawFramelessGtMusicStage(ctx, stageX, stageTop, stageW, stageH, d, sta
   drawLargeTransportControls(ctx, infoX + infoW * 0.5, ctrlY, Math.min(sc, infoW / 240));
 
   // 蓝色圆角进度条 + 白色圆头游标 + 左右 mm:ss 时间与本次骑行摘要
-  const progY = coverY + coverS * 0.82;
-  const progH = Math.max(4, 6 * sc);
+  const progY = coverY + coverS * 0.81;
+  const progH = Math.max(5, 7 * sc);
   const durSec = d.trip && d.trip.durationSec != null && isFinite(d.trip.durationSec) ? Math.max(0, Math.floor(d.trip.durationSec)) : 122;
   const totalTrackSec = 165;
   const curTrackSec = durSec % totalTrackSec;
   const progRatio = ZeewhoUtils.clamp(curTrackSec / totalTrackSec, 0.03, 1);
 
-  ctx.fillRect(infoX, progY, infoW, progH, "rgba(71, 85, 105, 0.55)", progH * 0.5);
-  ctx.fillRect(infoX, progY, infoW * progRatio, progH, "#2B7BFF", progH * 0.5);
-  ctx.fillCircle(infoX + infoW * progRatio, progY + progH * 0.5, progH * 0.85, "#FFFFFF");
+  ctx.fillRect(infoX, progY, infoW, progH, "rgba(100, 116, 139, 0.55)", progH * 0.5);
+  ctx.fillRect(infoX, progY, infoW * progRatio, progH, "#3898FF", progH * 0.5);
+  ctx.fillCircle(infoX + infoW * progRatio, progY + progH * 0.5, progH * 0.88, "#FFFFFF");
 
   const timeStyle = {
-    size: Math.max(11, Math.round(15 * sc)),
+    size: Math.max(12.5, Math.round(16 * sc)),
     weight: "semibold",
     baseline: "middle",
-    color: "rgba(203, 213, 225, 0.80)",
+    color: "rgba(222, 232, 244, 0.90)",
     monoDigits: true
   };
-  ctx.drawText(formatMmSs(curTrackSec), infoX, progY + 21 * sc, timeStyle);
-  ctx.drawText("02:45", infoRight, progY + 21 * sc, {
+  ctx.drawText(formatMmSs(curTrackSec), infoX, progY + 23 * sc, timeStyle);
+  ctx.drawText("02:45", infoRight, progY + 23 * sc, {
     size: timeStyle.size,
     weight: "semibold",
     align: "right",
@@ -989,31 +1117,56 @@ function drawFramelessGtMusicStage(ctx, stageX, stageTop, stageW, stageH, d, sta
 }
 
 function drawPowerTelemetryCurveStage(ctx, stageX, stageTop, stageW, stageH, d, state, cfg) {
-  // 1:1 复刻原视频 frame_15：性能与行程 -> 实时功率面积曲线视图
+  // 1:1 复刻原视频 frame_15：性能与行程 -> 实时功率面积曲线视图（增强车速常驻、色标与坐标可读性）
   const sc = Math.min(stageH / 420, stageW / 860);
-  const sideW = Math.round(Math.min(stageW * 0.21, 168 * sc));
+  const sideW = Math.round(Math.min(stageW * 0.22, 178 * sc));
   const sideX = stageX + 6 * sc;
-  const topY = stageTop + 14 * sc;
+  const topY = stageTop + 12 * sc;
 
   ctx.drawText("性能与行程", sideX + 8 * sc, topY + 12 * sc, {
-    size: Math.max(14, Math.round(21 * sc)),
+    size: Math.max(15, Math.round(22 * sc)),
     weight: "bold",
     baseline: "middle",
-    color: "#F8FAFC"
+    color: "#FFFFFF"
   });
 
   const tabs = ["赛道工具", "实时功率", "行程能耗", "本次行程"];
   for (let i = 0; i < tabs.length; i++) {
-    const ty = topY + (62 + i * 56) * sc;
+    const ty = topY + (58 + i * 48) * sc;
     const isSel = i === 1;
     if (isSel) {
-      ctx.fillRect(sideX, ty - 19 * sc, sideW - 12 * sc, 38 * sc, "rgba(38, 48, 64, 0.72)", 8 * sc);
+      ctx.fillRect(sideX, ty - 18 * sc, sideW - 12 * sc, 36 * sc, "rgba(44, 58, 78, 0.85)", 8 * sc);
     }
     ctx.drawText(tabs[i], sideX + 12 * sc, ty, {
-      size: Math.max(11.5, Math.round(16 * sc)),
+      size: Math.max(12.5, Math.round(17 * sc)),
       weight: isSel ? "bold" : "medium",
       baseline: "middle",
-      color: isSel ? "#FFFFFF" : "rgba(180, 192, 208, 0.72)"
+      color: isSel ? "#FFFFFF" : "rgba(203, 214, 228, 0.82)"
+    });
+  }
+
+  // 左侧栏底部常驻实时车速大读数，确保性能曲线页也能 0.2 秒扫视当前车速
+  const spdBoxY = topY + 250 * sc;
+  const spdBoxH = Math.max(82 * sc, stageTop + stageH - 12 * sc - spdBoxY);
+  if (spdBoxH >= 70 * sc) {
+    ctx.fillRect(sideX, spdBoxY, sideW - 12 * sc, spdBoxH, "rgba(18, 24, 34, 0.90)", 10 * sc);
+    ctx.strokeRect(sideX, spdBoxY, sideW - 12 * sc, spdBoxH, "rgba(255, 255, 255, 0.12)", 1, 10 * sc);
+    const spdStr = String(Math.round(state.smoothSpeed));
+    drawWideText(ctx, spdStr, sideX + (sideW - 12 * sc) * 0.5, spdBoxY + spdBoxH * 0.42, 1.08, {
+      size: Math.max(28, Math.round(44 * sc)),
+      weight: "bold",
+      align: "center",
+      baseline: "middle",
+      color: "#FFFFFF",
+      monoDigits: true,
+      maxWidth: sideW - 28 * sc
+    });
+    ctx.drawText("km/h", sideX + (sideW - 12 * sc) * 0.5, spdBoxY + spdBoxH * 0.80, {
+      size: Math.max(11, Math.round(13.5 * sc)),
+      weight: "semibold",
+      align: "center",
+      baseline: "middle",
+      color: "rgba(210, 222, 236, 0.86)"
     });
   }
 
@@ -1021,54 +1174,59 @@ function drawPowerTelemetryCurveStage(ctx, stageX, stageTop, stageW, stageH, d, 
   const mainW = Math.max(140, stageX + stageW - 6 * sc - mainX);
   const tileGap = Math.round(12 * sc);
   const tileW = (mainW - tileGap * 2) / 3;
-  const tileH = Math.round(74 * sc);
+  const tileH = Math.round(80 * sc);
 
   const curP = cfg.hasPower ? Math.round(state.smoothPower) : null;
-  const peakOut = cfg.bleOn && cfg.hasPower && d.battery.peakPowerW != null ? Math.round(d.battery.peakPowerW) : null;
-  const peakReg = cfg.bleOn && cfg.hasPower && d.battery.peakRegenW != null ? Math.round(d.battery.peakRegenW) : null;
+  const rawPeakOut = cfg.bleOn && cfg.hasPower && d.battery.peakPowerW != null ? Math.round(d.battery.peakPowerW) : null;
+  const peakOut = rawPeakOut != null ? Math.max(rawPeakOut, curP != null && curP > 0 ? curP : 0) : null;
+  const rawPeakReg = cfg.bleOn && cfg.hasPower && d.battery.peakRegenW != null ? Math.round(d.battery.peakRegenW) : null;
+  const peakReg = rawPeakReg != null ? Math.min(rawPeakReg, curP != null && curP < 0 ? curP : 0) : null;
 
   const tiles = [
-    { label: "当前功率", val: curP != null ? String(curP) : "--", col: curP != null && curP < 0 ? "#2EE585" : "#F8FAFC" },
-    { label: "峰值输出", val: peakOut != null ? String(peakOut) : "--", col: "#FFA826" },
-    { label: "峰值回收", val: peakReg != null ? String(peakReg) : "--", col: "#2EE585" }
+    { label: "当前功率", val: curP != null ? String(curP) : "--", col: curP != null && curP < -15 ? "#34EE8E" : "#FFFFFF" },
+    { label: "峰值输出", val: peakOut != null ? String(peakOut) : "--", col: "#FFB84D" },
+    { label: "峰值回收", val: peakReg != null ? String(peakReg) : "--", col: "#34EE8E" }
   ];
 
   for (let i = 0; i < 3; i++) {
     const tx = mainX + i * (tileW + tileGap);
-    ctx.fillRect(tx, topY, tileW, tileH, "rgba(18, 23, 31, 0.88)", 10 * sc);
-    ctx.drawText(tiles[i].label, tx + 14 * sc, topY + 18 * sc, {
-      size: Math.max(10, Math.round(13 * sc)),
+    ctx.fillRect(tx, topY, tileW, tileH, "rgba(18, 24, 34, 0.92)", 10 * sc);
+    ctx.strokeRect(tx, topY, tileW, tileH, "rgba(255, 255, 255, 0.12)", 1, 10 * sc);
+    ctx.drawText(tiles[i].label, tx + 14 * sc, topY + 20 * sc, {
+      size: Math.max(11.5, Math.round(14.5 * sc)),
       weight: "semibold",
       baseline: "middle",
-      color: "rgba(186, 198, 214, 0.76)"
+      color: "rgba(214, 224, 236, 0.88)"
     });
-    drawRightAlignedValueWithUnit(ctx, tiles[i].val, "W", tx + tileW - 14 * sc, topY + 50 * sc, sc * 0.92);
-    // 用彩色高亮覆盖数值主色
-    if (tiles[i].col !== "#F8FAFC") {
-      ctx.fillRect(tx + 14 * sc, topY + tileH - 3 * sc, 28 * sc, 2.2 * sc, tiles[i].col, 1);
+    drawRightAlignedValueWithUnit(ctx, tiles[i].val, "W", tx + tileW - 14 * sc, topY + 54 * sc, sc * 0.86, tiles[i].col);
+    if (tiles[i].col !== "#FFFFFF") {
+      ctx.fillRect(tx + 14 * sc, topY + tileH - 3.5 * sc, 32 * sc, 2.5 * sc, tiles[i].col, 1.2);
     }
   }
 
   // 下方实时功率面积曲线面板
   const chartY = topY + tileH + 14 * sc;
   const chartH = Math.max(90, stageTop + stageH - 12 * sc - chartY);
-  ctx.fillRect(mainX, chartY, mainW, chartH, "rgba(15, 20, 27, 0.90)", 12 * sc);
-  ctx.drawText("实时功率曲线", mainX + 16 * sc, chartY + 20 * sc, {
-    size: Math.max(11, Math.round(14.5 * sc)),
+  ctx.fillRect(mainX, chartY, mainW, chartH, "rgba(15, 20, 29, 0.94)", 12 * sc);
+  ctx.strokeRect(mainX, chartY, mainW, chartH, "rgba(255, 255, 255, 0.12)", 1, 12 * sc);
+  ctx.drawText("实时功率曲线", mainX + 16 * sc, chartY + 22 * sc, {
+    size: Math.max(12.5, Math.round(16 * sc)),
     weight: "bold",
     baseline: "middle",
-    color: "rgba(235, 241, 248, 0.90)"
+    color: "#F8FAFC"
   });
 
   const plotX = mainX + 18 * sc;
-  const plotRight = mainX + mainW - 56 * sc;
+  const plotRight = mainX + mainW - 64 * sc;
   const plotW = Math.max(60, plotRight - plotX);
-  const plotTop = chartY + 42 * sc;
+  const plotTop = chartY + 46 * sc;
   const plotBot = chartY + chartH - 18 * sc;
   const plotH = Math.max(40, plotBot - plotTop);
   const zeroY = plotTop + plotH * 0.66;
 
-  ctx.drawLine(plotX, zeroY, plotRight, zeroY, "rgba(255,255,255,0.18)", 1);
+  ctx.drawLine(plotX, plotTop, plotRight, plotTop, "rgba(255,255,255,0.08)", 1);
+  ctx.drawLine(plotX, (plotTop + zeroY) * 0.5, plotRight, (plotTop + zeroY) * 0.5, "rgba(255,255,255,0.08)", 1);
+  ctx.drawLine(plotX, zeroY, plotRight, zeroY, "rgba(255,255,255,0.28)", 1.2);
   const axisLabels = [
     { txt: "+100%", y: plotTop + 4 * sc },
     { txt: "+50%", y: (plotTop + zeroY) * 0.5 },
@@ -1077,12 +1235,12 @@ function drawPowerTelemetryCurveStage(ctx, stageX, stageTop, stageW, stageH, d, 
   ];
   for (let i = 0; i < axisLabels.length; i++) {
     ctx.drawText(axisLabels[i].txt, mainX + mainW - 12 * sc, axisLabels[i].y, {
-      size: Math.max(8.5, Math.round(10.5 * sc)),
+      size: Math.max(10, Math.round(12.5 * sc)),
       font: "din",
       weight: "semibold",
       align: "right",
       baseline: "middle",
-      color: "rgba(160, 174, 192, 0.65)",
+      color: i === 3 ? "rgba(52, 238, 142, 0.88)" : "rgba(203, 214, 228, 0.84)",
       monoDigits: true
     });
   }
@@ -1102,7 +1260,7 @@ function drawPowerTelemetryCurveStage(ctx, stageX, stageTop, stageW, stageH, d, 
     }
     ctx.lineTo(plotRight, zeroY);
     ctx.closePath();
-    ctx.fillPath(curP != null && curP < -15 ? "rgba(46, 229, 133, 0.18)" : "rgba(43, 138, 255, 0.20)");
+    ctx.fillPath(curP != null && curP < -15 ? "rgba(52, 238, 142, 0.22)" : "rgba(56, 152, 255, 0.24)");
 
     for (let i = 1; i < n; i++) {
       const x0 = plotX + (plotW * (i - 1)) / (n - 1);
@@ -1115,97 +1273,126 @@ function drawPowerTelemetryCurveStage(ctx, stageX, stageTop, stageW, stageH, d, 
       const y1 = v1 >= 0
         ? (zeroY - ZeewhoUtils.clamp(v1 / 6500, 0, 1) * (zeroY - plotTop))
         : (zeroY + ZeewhoUtils.clamp(Math.abs(v1) / 2000, 0, 1) * (plotBot - zeroY));
-      const segCol = (v0 < -10 || v1 < -10) ? "#2EE585" : "#2B8AFF";
-      ctx.drawLine(x0, y0, x1, y1, segCol, Math.max(1.5, 2.3 * sc), "round");
+      const segCol = (v0 < -10 || v1 < -10) ? "#34EE8E" : "#3898FF";
+      ctx.drawLine(x0, y0, x1, y1, segCol, Math.max(2.0, 2.8 * sc), "round");
     }
   }
 }
 
 // ============================================================================
-// 5. 高德导航无缝分屏舞台（保留顶栏、外侧光柱、底栏 5-Dock 与左侧无框速度+无极功率条）
+// 5. 高德导航无缝分屏舞台（保留顶栏、外侧光柱、底栏 5-Dock 与左侧大幅无框速度+无极功率条）
 // ============================================================================
 
 function drawNavSplitHudStage(ctx, stageX, stageTop, stageW, stageH, d, state, cfg) {
-  const sc = Math.min(stageH / 425, stageW / 850);
-  const leftPaneW = Math.round(stageW * 0.37);
+  const sc = Math.min(stageH / 425, stageW / 860);
+  const leftPaneW = Math.round(stageW * 0.375);
   const leftCx = stageX + leftPaneW * 0.48;
-  const midY = stageTop + stageH * 0.46;
+  const midY = stageTop + stageH * 0.45;
 
   ctx.save();
   ctx.setAlpha(cfg.navMix);
 
-  // 左侧无框精简澎湃智驾列：巨幅车速 + (D) + 双向无极功率条 + 本次里程兜底
+  // 左侧无框精简澎湃智驾列：放大巨幅车速 + (D) + 加粗双向无极功率条 + 大号功率与本次里程兜底
   const speedStr = String(Math.round(state.smoothSpeed));
-  drawWideText(ctx, speedStr, leftCx, midY - 46 * sc, 1.15, {
-    size: Math.round(88 * sc),
+  drawWideText(ctx, speedStr, leftCx, midY - 62 * sc, 1.12, {
+    size: Math.round(114 * sc),
     weight: "bold",
     align: "center",
     baseline: "middle",
     color: "#FFFFFF",
     monoDigits: true,
-    maxWidth: leftPaneW * 0.88
+    maxWidth: leftPaneW * 0.90
   });
-  ctx.drawText("km/h", leftCx, midY + 12 * sc, {
-    size: Math.max(11, Math.round(15 * sc)),
-    weight: "medium",
+  ctx.drawText("km/h", leftCx, midY + 8 * sc, {
+    size: Math.max(13, Math.round(17.5 * sc)),
+    weight: "semibold",
     align: "center",
     baseline: "middle",
-    color: "rgba(226, 232, 240, 0.80)"
+    color: "rgba(232, 240, 248, 0.90)"
   });
 
-  // 紧凑 (D) + 双向无极水平功率条
-  const barBlockW = Math.min(leftPaneW * 0.88, 228 * sc);
+  // 醒目 (D) 档位环 + 加粗双向无极水平功率条
+  const barBlockW = Math.min(leftPaneW * 0.90, 268 * sc);
   const blockStart = leftCx - barBlockW * 0.5;
-  const gearR = Math.max(11, 15 * sc);
+  const gearR = Math.max(13, 18 * sc);
   const gearCx = blockStart + gearR;
-  const pBarY = midY + 58 * sc;
+  const pBarY = midY + 56 * sc;
   const gearLetter = cfg.isFault ? "!" : (cfg.isCruise ? "C" : (cfg.rawGear || (cfg.bleOn ? "D" : "G")));
-  ctx.strokeCircle(gearCx, pBarY, gearR, "rgba(241,245,249,0.90)", Math.max(1.3, 1.8 * sc));
+  const gearCol = cfg.isFault ? "#FF453A" : (cfg.isCruise ? "#38BDF8" : (cfg.isRegen ? "#34EE8E" : "#FFFFFF"));
+  ctx.fillCircle(gearCx, pBarY, gearR, "rgba(255, 255, 255, 0.06)");
+  ctx.strokeCircle(gearCx, pBarY, gearR, gearCol, Math.max(1.6, 2.2 * sc));
   ctx.drawText(gearLetter, gearCx, pBarY + 0.5 * sc, {
-    size: Math.max(10.5, Math.round(15 * sc)),
+    size: Math.max(12.5, Math.round(18 * sc)),
     weight: "bold",
     align: "center",
     baseline: "middle",
-    color: "#FFFFFF"
-  });
-
-  const pBarX = gearCx + gearR + 12 * sc;
-  const pBarW = Math.max(60, blockStart + barBlockW - pBarX);
-  drawSteplessHorizontalPowerBar(ctx, pBarX, pBarY, pBarW, Math.max(3, 4.4 * sc), sc, cfg.hasPower ? state.smoothPower : 0, cfg.hasPower);
-
-  const fmt = formatVideoPower(cfg.hasPower ? state.smoothPower : null, cfg.powerUnit);
-  const distStr = d.trip && d.trip.distanceKm != null && isFinite(d.trip.distanceKm)
-    ? `本次 ${d.trip.distanceKm.toFixed(1)} km`
-    : "本次 -- km";
-  ctx.drawText(distStr, blockStart, pBarY + 28 * sc, {
-    size: Math.max(10.5, Math.round(13.5 * sc)),
-    weight: "semibold",
-    align: "left",
-    baseline: "middle",
-    color: "rgba(203, 213, 225, 0.82)",
+    color: gearCol,
     monoDigits: true
   });
-  ctx.drawText(`${fmt.num} ${fmt.unit}`, blockStart + barBlockW, pBarY + 28 * sc, {
-    size: Math.max(10.5, Math.round(14 * sc)),
+
+  const pBarX = gearCx + gearR + 14 * sc;
+  const pBarW = Math.max(70, blockStart + barBlockW - pBarX);
+  const curPower = cfg.hasPower ? state.smoothPower : 0;
+  drawSteplessHorizontalPowerBar(ctx, pBarX, pBarY, pBarW, Math.max(4.5, 6.8 * sc), sc, curPower, cfg.hasPower);
+
+  // 功率大号读数 + 本次里程（回充翠绿高亮）
+  const fmt = formatVideoPower(cfg.hasPower ? state.smoothPower : null, cfg.powerUnit);
+  const pwrCol = cfg.isRegen ? "#34EE8E" : (cfg.hasPower && curPower >= 4000 ? "#FFE099" : "#FFFFFF");
+  const distStr = d.trip && d.trip.distanceKm != null && isFinite(d.trip.distanceKm)
+    ? `${d.trip.distanceKm.toFixed(1)} km`
+    : "-- km";
+  ctx.drawText(distStr, blockStart, pBarY + 38 * sc, {
+    size: Math.max(13.5, Math.round(19 * sc)),
+    weight: "bold",
+    align: "left",
+    baseline: "middle",
+    color: "rgba(232, 240, 248, 0.92)",
+    monoDigits: true
+  });
+  ctx.drawText(`${fmt.num} ${fmt.unit}`, blockStart + barBlockW, pBarY + 38 * sc, {
+    size: Math.max(14.5, Math.round(21.5 * sc)),
     weight: "bold",
     align: "right",
     baseline: "middle",
-    color: "#F8FAFC",
+    color: pwrCol,
+    monoDigits: true
+  });
+
+  // 副行：本次骑行时长与电池电压兜底（清晰无冗余修饰）
+  const durValid = d.trip && d.trip.durationSec != null && isFinite(d.trip.durationSec);
+  const totalMin = durValid ? Math.max(0, Math.floor(d.trip.durationSec / 60)) : null;
+  const durLabel = totalMin != null ? `${Math.floor(totalMin / 60)}h ${totalMin % 60}m` : "--";
+  const voltValid = d.battery && d.battery.voltage != null && isFinite(d.battery.voltage);
+  const voltLabel = voltValid ? `${Number(d.battery.voltage).toFixed(1)} V` : "-- V";
+  ctx.drawText(durLabel, blockStart, pBarY + 66 * sc, {
+    size: Math.max(11.5, Math.round(14.5 * sc)),
+    weight: "semibold",
+    align: "left",
+    baseline: "middle",
+    color: "rgba(196, 214, 235, 0.84)",
+    monoDigits: true
+  });
+  ctx.drawText(voltLabel, blockStart + barBlockW, pBarY + 66 * sc, {
+    size: Math.max(11.5, Math.round(14.5 * sc)),
+    weight: "semibold",
+    align: "right",
+    baseline: "middle",
+    color: cfg.isLowSoc ? "#FF6B6B" : "rgba(196, 214, 235, 0.84)",
     monoDigits: true
   });
 
   // 右侧嵌入高德导航地图视口
-  const navX = stageX + leftPaneW + Math.round(12 * sc);
-  const navY = stageTop + Math.round(8 * sc);
+  const navX = stageX + leftPaneW + Math.round(14 * sc);
+  const navY = stageTop + Math.round(6 * sc);
   const navW = Math.max(140, stageX + stageW - navX);
-  const navH = Math.max(110, stageH - Math.round(20 * sc));
+  const navH = Math.max(110, stageH - Math.round(16 * sc));
   const navR = Math.max(12, Math.round(16 * cfg.u));
 
   ctx.fillRect(navX - 1, navY - 1, navW + 2, navH + 2, "#070B12", navR + 1);
-  ctx.strokeRect(navX - 1, navY - 1, navW + 2, navH + 2, "rgba(255, 255, 255, 0.14)", 1, navR + 1);
+  ctx.strokeRect(navX - 1, navY - 1, navW + 2, navH + 2, "rgba(255, 255, 255, 0.22)", 1.2, navR + 1);
   ctx.restore();
 
-  const navAccent = cfg.modeKey === "eco" ? "#2EE585" : (cfg.modeKey === "comfort" ? "#3898FF" : "#2B7BFF");
+  const navAccent = cfg.modeKey === "eco" ? "#34EE8E" : (cfg.modeKey === "comfort" ? "#47A6FF" : "#2B7BFF");
   ctx.drawNavViewport(navX, navY, navW, navH, {
     style: "seamless",
     accentColor: navAccent,
@@ -1220,94 +1407,112 @@ function drawNavSplitHudStage(ctx, stageX, stageTop, stageW, stageH, d, state, c
 // ============================================================================
 
 function drawVideoBottomDockBar(ctx, x, lineY, w, h, d, cfg) {
-  // 贯穿式极细暗灰水平分割线
-  ctx.drawLine(x, lineY, x + w, lineY, "rgba(255, 255, 255, 0.14)", 1);
+  // 贯穿式清晰分割线
+  ctx.drawLine(x, lineY, x + w, lineY, "rgba(255, 255, 255, 0.20)", 1.2);
 
   const availW = Math.max(220, w - cfg.badgeReserveW);
   const availRight = x + availW;
-  const bScale = Math.min(cfg.u, availW / 760);
+  // 按可用宽度自适应底栏字号，防止窄屏或开启屏幕信息角标时出现碰撞
+  const bScale = Math.min(cfg.u, availW / 860);
   const midY = lineY + h * 0.50;
 
-  // 1) 最左侧：11323.8 km（总里程）
+  // 1) 最左侧：总里程 ODO（放大加粗高对比）
   const odoValid = d.trip && d.trip.odometerKm != null && isFinite(d.trip.odometerKm);
   const odoNum = odoValid ? d.trip.odometerKm.toFixed(1) : "--";
   let leftCur = x + 4 * bScale;
   const odoNumStyle = {
-    size: Math.max(12, Math.round(17.5 * bScale)),
+    size: Math.max(13.5, Math.round(20.5 * bScale)),
     weight: "bold",
     align: "left",
     baseline: "middle",
-    color: "#F8FAFC",
+    color: "#FFFFFF",
     monoDigits: true
   };
   ctx.drawText(odoNum, leftCur, midY, odoNumStyle);
-  leftCur += ctx.measureText(odoNum, odoNumStyle).width + 3 * bScale;
+  leftCur += ctx.measureText(odoNum, odoNumStyle).width + 3.5 * bScale;
 
   const smallUnitStyle = {
-    size: Math.max(9.5, Math.round(12 * bScale)),
+    size: Math.max(10.5, Math.round(13.5 * bScale)),
     weight: "semibold",
     align: "left",
     baseline: "middle",
-    color: "rgba(186, 198, 214, 0.75)"
+    color: "rgba(210, 222, 236, 0.86)"
   };
   ctx.drawText("km", leftCur, midY + 2 * bScale, smallUnitStyle);
-  leftCur += ctx.measureText("km", smallUnitStyle).width + Math.round(26 * bScale);
+  leftCur += ctx.measureText("km", smallUnitStyle).width + Math.round(20 * bScale);
 
-  // 2) 左内侧：前轮胎压与温度（1.9 bar  27°C，异常气压标红预警）
-  drawBottomTireReadout(ctx, leftCur, midY, bScale, d.tire && d.tire.frontBar, d.tire && d.tire.frontTempC, "left");
+  // 2) 左内侧：前轮胎压与温度（带“前”微标 + 异常气压红警胶囊）
+  drawBottomTireReadout(ctx, leftCur, midY, bScale, "前", d.tire && d.tire.frontBar, d.tire && d.tire.frontTempC, "left");
 
-  // 5) 最右侧：彩色驾驶模式字（运动 #E53935 / 舒适 #3898FF / 经济 #2EE585）
+  // 5) 最右侧：高对比彩色驾驶模式微胶囊（亮红运动 / 海湾蓝舒适 / 极光绿经济）
   let modeTxt = "运动";
-  let modeCol = "#E53935";
+  let modeCol = "#FF4D4F";
+  let modeBg = "rgba(255, 77, 79, 0.16)";
+  let modeBd = "rgba(255, 77, 79, 0.45)";
   if (cfg.isFault) {
     modeTxt = "故障";
-    modeCol = "#FF3B30";
+    modeCol = "#FF453A";
+    modeBg = "rgba(255, 69, 58, 0.24)";
+    modeBd = "rgba(255, 69, 58, 0.65)";
   } else if (cfg.isCruise) {
     modeTxt = "巡航";
     modeCol = "#38BDF8";
+    modeBg = "rgba(56, 189, 248, 0.18)";
+    modeBd = "rgba(56, 189, 248, 0.48)";
   } else if (!cfg.bleOn && cfg.modeKey === "comfort") {
     modeTxt = "GPS";
-    modeCol = "#3898FF";
+    modeCol = "#47A6FF";
+    modeBg = "rgba(71, 166, 255, 0.18)";
+    modeBd = "rgba(71, 166, 255, 0.48)";
   } else if (cfg.modeKey === "comfort") {
     modeTxt = "舒适";
-    modeCol = "#3898FF";
+    modeCol = "#47A6FF";
+    modeBg = "rgba(71, 166, 255, 0.18)";
+    modeBd = "rgba(71, 166, 255, 0.48)";
   } else if (cfg.modeKey === "eco") {
     modeTxt = "经济";
-    modeCol = "#2EE585";
+    modeCol = "#34EE8E";
+    modeBg = "rgba(52, 238, 142, 0.16)";
+    modeBd = "rgba(52, 238, 142, 0.46)";
   }
   const modeStyle = {
-    size: Math.max(12, Math.round(16.5 * bScale)),
+    size: Math.max(13.5, Math.round(19.5 * bScale)),
     weight: "bold",
-    align: "right",
+    align: "center",
     baseline: "middle",
     color: modeCol
   };
-  ctx.drawText(modeTxt, availRight - 4 * bScale, midY, modeStyle);
-  const rightTireAnchor = availRight - 4 * bScale - ctx.measureText(modeTxt, modeStyle).width - Math.round(28 * bScale);
+  const modeTw = ctx.measureText(modeTxt, modeStyle).width;
+  const modePillW = modeTw + 18 * bScale;
+  const modePillH = Math.max(24, 30 * bScale);
+  const modePillX = availRight - 4 * bScale - modePillW;
+  ctx.fillRect(modePillX, midY - modePillH * 0.5, modePillW, modePillH, modeBg, modePillH * 0.5);
+  ctx.strokeRect(modePillX, midY - modePillH * 0.5, modePillW, modePillH, modeBd, 1, modePillH * 0.5);
+  ctx.drawText(modeTxt, modePillX + modePillW * 0.5, midY, modeStyle);
+  const rightTireAnchor = modePillX - Math.round(18 * bScale);
 
-  // 4) 右内侧：后轮胎压与温度（2.3 bar  29°C，异常气压标红预警）
-  drawBottomTireReadout(ctx, rightTireAnchor, midY, bScale, d.tire && d.tire.rearBar, d.tire && d.tire.rearTempC, "right");
+  // 4) 右内侧：后轮胎压与温度（带“后”微标 + 异常气压红警胶囊）
+  drawBottomTireReadout(ctx, rightTireAnchor, midY, bScale, "后", d.tire && d.tire.rearBar, d.tire && d.tire.rearTempC, "right");
 
-  // 3) 正中央：原视频 5 枚无框矢量 Dock 图标（消息 / 导航 / 仪表 / 音乐 / 设置）+ 激活态纯白圆角方块与底部小白横条
+  // 3) 正中央：原视频 5 枚无框矢量 Dock 图标（消息 / 导航 / 仪表 / 音乐 / 设置）
   const dockCenterX = cfg.badgeReserveW > 0 ? (x + availW * 0.50) : (x + w * 0.50);
-  const iconStep = Math.round(37 * bScale);
+  const iconStep = Math.round(39 * bScale);
   for (let i = 0; i < 5; i++) {
     const icx = dockCenterX + (i - 2) * iconStep;
     const isAct = i === cfg.activeDockIdx;
     if (isAct) {
-      const boxS = Math.max(20, Math.round(28 * bScale));
-      const boxR = Math.max(5, Math.round(7 * bScale));
-      ctx.fillRect(icx - boxS * 0.5, midY - boxS * 0.5 - 1 * bScale, boxS, boxS, "#F1F5F9", boxR);
-      // 方块正下方标志性纯白短横条指示器
-      const pillW = Math.max(8, Math.round(11 * bScale));
-      const pillH = Math.max(2, 2.6 * bScale);
-      ctx.fillRect(icx - pillW * 0.5, midY + boxS * 0.5 + 2.2 * bScale, pillW, pillH, "#FFFFFF", pillH * 0.5);
+      const boxS = Math.max(22, Math.round(31 * bScale));
+      const boxR = Math.max(5.5, Math.round(7.5 * bScale));
+      ctx.fillRect(icx - boxS * 0.5, midY - boxS * 0.5 - 1 * bScale, boxS, boxS, "#F8FAFC", boxR);
+      const pillW = Math.max(9, Math.round(12 * bScale));
+      const pillH = Math.max(2.2, 3.0 * bScale);
+      ctx.fillRect(icx - pillW * 0.5, midY + boxS * 0.5 + 2.6 * bScale, pillW, pillH, "#FFFFFF", pillH * 0.5);
     }
-    drawVideoDockIcon(ctx, i, icx, midY - 1 * bScale, bScale, isAct ? "#12151C" : "rgba(203, 213, 225, 0.56)");
+    drawVideoDockIcon(ctx, i, icx, midY - 1 * bScale, bScale * 1.08, isAct ? "#0E1218" : "rgba(216, 226, 238, 0.74)");
   }
 }
 
-function drawBottomTireReadout(ctx, anchorX, midY, sc, rawBar, rawTemp, alignMode) {
+function drawBottomTireReadout(ctx, anchorX, midY, sc, posLabel, rawBar, rawTemp, alignMode) {
   const hasBar = rawBar != null && isFinite(rawBar);
   const hasTemp = rawTemp != null && isFinite(rawTemp);
   const barVal = hasBar ? Number(rawBar) : null;
@@ -1316,16 +1521,25 @@ function drawBottomTireReadout(ctx, anchorX, midY, sc, rawBar, rawTemp, alignMod
   const barNum = barVal != null ? barVal.toFixed(1) : "--";
   const tempNum = hasTemp ? String(Math.round(rawTemp)) : "--";
 
+  const tagStyle = {
+    size: Math.max(9.5, Math.round(11.5 * sc)),
+    weight: "bold",
+    align: "center",
+    baseline: "middle",
+    color: isWarn ? "#FFFFFF" : "rgba(226, 234, 244, 0.90)"
+  };
+  const tagS = Math.max(15, Math.round(19 * sc));
+
   const numStyle = {
-    size: Math.max(12, Math.round(17.5 * sc)),
+    size: Math.max(13.5, Math.round(20.5 * sc)),
     weight: "bold",
     align: "left",
     baseline: "middle",
-    color: isWarn ? "#FF3B30" : "#F8FAFC",
+    color: isWarn ? "#FF453A" : "#FFFFFF",
     monoDigits: true
   };
   const tempNumStyle = {
-    size: numStyle.size,
+    size: Math.max(13, Math.round(19.5 * sc)),
     weight: "bold",
     align: "left",
     baseline: "middle",
@@ -1333,30 +1547,45 @@ function drawBottomTireReadout(ctx, anchorX, midY, sc, rawBar, rawTemp, alignMod
     monoDigits: true
   };
   const unitStyle = {
-    size: Math.max(9.5, Math.round(12 * sc)),
+    size: Math.max(10.5, Math.round(13.2 * sc)),
     weight: "semibold",
     align: "left",
     baseline: "middle",
-    color: isWarn ? "#FF6B6B" : "rgba(186, 198, 214, 0.76)"
+    color: isWarn ? "#FF7A73" : "rgba(210, 222, 236, 0.86)"
   };
   const degUnitStyle = {
     size: unitStyle.size,
     weight: "semibold",
     align: "left",
     baseline: "middle",
-    color: "rgba(186, 198, 214, 0.76)"
+    color: "rgba(210, 222, 236, 0.86)"
   };
 
   const w1 = ctx.measureText(barNum, numStyle).width;
   const w2 = ctx.measureText("bar", unitStyle).width;
   const w3 = ctx.measureText(tempNum, tempNumStyle).width;
   const w4 = ctx.measureText("°C", degUnitStyle).width;
+  const gTag = 6 * sc;
   const g1 = 3 * sc;
   const g2 = 9 * sc;
   const g3 = 2 * sc;
-  const totalW = w1 + g1 + w2 + g2 + w3 + g3 + w4;
+  const totalW = tagS + gTag + w1 + g1 + w2 + g2 + w3 + g3 + w4;
 
   let curX = alignMode === "right" ? (anchorX - totalW) : anchorX;
+
+  // 异常胎压整组高亮红警胶囊底衬，保障余光零遗漏
+  if (isWarn) {
+    const padX = 7 * sc;
+    const warnH = Math.max(24, 30 * sc);
+    ctx.fillRect(curX - padX, midY - warnH * 0.5, totalW + padX * 2, warnH, "rgba(255, 59, 48, 0.22)", 8 * sc);
+    ctx.strokeRect(curX - padX, midY - warnH * 0.5, totalW + padX * 2, warnH, "rgba(255, 69, 58, 0.72)", 1.2, 8 * sc);
+  }
+
+  // 前 / 后 轮胎方位微标
+  ctx.fillRect(curX, midY - tagS * 0.5, tagS, tagS, isWarn ? "#E5252A" : "rgba(255, 255, 255, 0.14)", 4.5 * sc);
+  ctx.drawText(posLabel, curX + tagS * 0.5, midY + 0.5 * sc, tagStyle);
+  curX += tagS + gTag;
+
   ctx.drawText(barNum, curX, midY, numStyle);
   curX += w1 + g1;
   ctx.drawText("bar", curX, midY + 2 * sc, unitStyle);
@@ -1392,17 +1621,29 @@ function drawWideText(ctx, text, x, y, stretchX, style) {
 }
 
 function drawVideoStackedTag(ctx, x, cy, line1, line2, sc, col) {
-  const tagW = 22 * sc;
+  const tagW = 28 * sc;
   const st = {
-    size: Math.max(7, Math.round(8.6 * sc)),
+    size: Math.max(9, Math.round(10.8 * sc)),
     weight: "heavy",
     align: "center",
     baseline: "middle",
     color: col
   };
-  ctx.drawText(line1, x + tagW * 0.5, cy - 4.5 * sc, st);
-  ctx.drawText(line2, x + tagW * 0.5, cy + 4.5 * sc, st);
+  ctx.drawText(line1, x + tagW * 0.5, cy - 5.6 * sc, st);
+  ctx.drawText(line2, x + tagW * 0.5, cy + 5.6 * sc, st);
   return tagW;
+}
+
+function drawMiniPhoneBatteryIcon(ctx, cx, cy, sc, ratio, color) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(sc, sc);
+  // 竖向迷你手机电芯轮廓（明显区别于左上角横向汽车蓄电池图标）
+  ctx.fillRect(-1.8, -7.2, 3.6, 1.6, color, 0.6);
+  ctx.strokeRect(-4.0, -5.6, 8.0, 11.4, color, 1.25, 1.6);
+  const fillH = Math.max(1.5, 8.2 * ZeewhoUtils.clamp(ratio, 0, 1));
+  ctx.fillRect(-2.4, 4.2 - fillH, 4.8, fillH, color, 0.8);
+  ctx.restore();
 }
 
 function drawCarBatteryOutlineIcon(ctx, cx, cy, sc, color) {
