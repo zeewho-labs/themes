@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.style.hypermi",
+  "name": "澎湃座舱 · 无极光翼",
+  "shortTag": "澎湃车机",
+  "version": "1.0.0",
+  "minApiVersion": 1,
+  "author": "zeewho-labs",
+  "authorUrl": "https://github.com/zeewho-labs/themes",
+  "description": "1:1复刻小米SU7翻转仪表与九号五寸屏澎湃车机UI：纯黑无框座舱、对称动态变色氛围光柱、双向零点无极水平功率条、双侧弧形滚动速度标尺、SU7 Ultra黄金点阵氮气动效、GT音乐与实时功率曲线多视图及高德导航无缝嵌入。",
+  "preview": "preview.png",
+  "appearance": "dark",
+  "tags": ["scifi", "racing", "navigation"],
+  "layoutMode": "responsive",
+  "referenceSize": { "width": 1024, "height": 600 },
+  "capabilities": {
+    "supportsNavigation": true,
+    "usesMapBackdrop": true,
+    "continuousDynamic": true,
+    "preferredFps": 15
+  },
+  "settings": [
+    {
+      "key": "centerView",
+      "type": "select",
+      "label": "座舱主视图",
+      "options": ["智驾主仪表", "澎湃GT音乐", "性能功率曲线"],
+      "default": "智驾主仪表"
+    },
+    {
+      "key": "driveStyle",
+      "type": "select",
+      "label": "驾驶模式风格",
+      "options": ["跟随车辆", "运动 · 烈焰红", "舒适 · 海湾蓝", "经济 · 极光绿"],
+      "default": "跟随车辆"
+    },
+    {
+      "key": "ambientGlow",
+      "type": "select",
+      "label": "底部氛围光晕",
+      "options": ["跟随模式", "烈焰红", "海湾蓝", "极光绿", "关闭"],
+      "default": "跟随模式"
+    },
+    {
+      "key": "nitroFx",
+      "type": "select",
+      "label": "氮气动效样式",
+      "options": ["SU7 Ultra 点阵", "SU7 星芒流光", "关闭"],
+      "default": "SU7 Ultra 点阵"
+    },
+    {
+      "key": "powerUnit",
+      "type": "select",
+      "label": "功率显示单位",
+      "options": ["自动切换 (<10kW)", "始终瓦特 (W)", "始终千瓦 (kW)"],
+      "default": "自动切换 (<10kW)"
+    },
+    {
+      "key": "mediaTitle",
+      "type": "text",
+      "label": "座舱卡片曲目",
+      "default": "Oscillation · SNAP NOW!"
+    },
+    {
+      "key": "showPowerWings",
+      "type": "bool",
+      "label": "外侧流光氛围灯柱",
+      "default": true
+    },
+    {
+      "key": "showScreenInfo",
+      "type": "bool",
+      "label": "显示屏幕信息",
+      "default": false
+    }
+  ]
+}
