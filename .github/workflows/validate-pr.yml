@@ -23,8 +23,8 @@ jobs:
           CHANGED=$(git diff --name-only origin/${{ github.base_ref }}...HEAD)
           echo "Changed files:"
           echo "$CHANGED"
-          if echo "$CHANGED" | grep -Eq '^(dist/|feed\.json$)'; then
-            echo "::error::PR 无需手动修改 dist/ 或 feed.json，合并到 main 后 GitHub Actions 会自动打包并更新订阅源。请撤销对 dist/ 与 feed.json 的改动。"
+          if echo "$CHANGED" | grep -Eq '^(dist/|feed\.json$|previews/|preview\.md$)'; then
+            echo "::error::PR 无需手动修改 dist/、feed.json、previews/ 或 preview.md，合并到 main 后 GitHub Actions 会自动打包并渲染预览画廊。请撤销对自动生成产物的改动。"
             exit 1
           fi
 
