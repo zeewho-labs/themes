@@ -13,22 +13,23 @@
 
 ## 骑行观感与可读性设计规范（首要原则）
 
-制作任何风格或 IP 联名仪表主题时，**必须优先保障骑行时的瞬时可读性（0.2–0.3 秒余光扫视）与字段重要性分级，基于传统仪表布局发散，而非一味追求大幅插画画面**：
+制作任何车机复刻、原创风格或 IP 联名仪表主题时，**必须优先保障骑行时的瞬时可读性（0.2–0.3 秒余光扫视）、字段重要性分级以及目标风格空间拓扑的忠实呈现，严禁僵化套用单一公版或用大幅海报挤压骑行数据**：
 
 1. **可读性优先于画面装饰**：
    - 优先采用防眩光暗色或高对比度仪表座舱底色，确保白天强光清晰可读、夜间骑行不刺眼；避免用大面积亮白底或高饱和插画挤压遥测数据到窄边栏。
    - 实时变动的数字统一启用 `monoDigits: true` 等宽数字，杜绝加速/减速时数字左右抖动。
-   - 装饰图形与 IP 角色元素须克制融入表盘结构（如 270° 环表底部 90° 自然缺口徽章、表冠微标、指针游标、边框切角与主题配色），**严禁遮挡或干扰任何刻度与读数**。
-2. **基于传统仪表架构发散**：
-   - 推荐以传统两轮车/电摩三区对称仪表为骨架（中央主速度表盘 + 左右对称核心遥测翼舱 + 顶部状态眉栏 + 底部车况通栏），再结合主题风格在表圈形态、边框语言、能量弧与点缀动效上做差异化演进。
-   - 避免「背景大图 + 角落挤字」的海报式排版，让屏幕主体空间服务于驾驶信息本身。
+   - 装饰图形与 IP 角色元素须克制融入仪表结构（如 HUD 支架、表环缺口徽章、表冠微标、指针游标、边框切角与主题配色），**严禁遮挡或干扰任何刻度与读数**。
+2. **版式骨架多样化与风格忠实还原（严禁套用单一公版）**：
+   - **严禁将所有主题锁定在单一固定的「中央 270° 圆环表 + 左右四卡片」（`ZeewhoLayout.threeZone`）模板中！**
+   - 当复刻特定车机界面、参考实拍视频或鲜明工业设计 UI（例如小米 SU7 无边框翻转仪表、澎湃座舱舞台、MotoGP/F1 横向速度/转速带、双圆机械指针表、极简战斗机 HUD 等）时，**必须忠实采用目标原型的原生空间拓扑、无边框留白比例与视觉层级**，严禁将其强行包装进通用的左右四卡片公版模板。
+   - 对于原创风格或 IP 主题，鼓励探索多元化的座舱拓扑（如无边框 HUD 括号舞台、线性/弧形速度带、偏心/双表盘、非对称分栏舞台、经典三区座舱等），只需避免「全屏高亮海报大图把车速挤到不可读角落」即可。
 3. **字段重要性分级（T0 → T3）**：
-   - **T0 核心主焦点（黄金视区中心、最大字号）**：实时车速（配直观刻度弧或线性标尺便于余光感知速度区间）、档位/骑行模式、定速巡航、故障告警。
-   - **T1 一级生命线（左右主翼大字号）**：剩余电量 `SOC` 与预计续航 `rangeKm`（电动车核心关切，建议同框突出展示）及电压；实时功率 `powerW`（正向输出与负向回充 `REGEN` 颜色/方向明确区分）及峰值；本次里程 `distanceKm`；前后双轮胎压 `frontBar / rearBar`（异常气压高亮告警）。
-   - **T2 顶部状态眉栏**：居中或醒目位置展示通勤大时钟 `hhmm`，两侧排布蓝牙/GPS 测速源状态与手机电量 `phoneBatteryPct`。
+   - **T0 核心主焦点（黄金视区核心、最大字号）**：实时车速（配直观刻度弧、滚动速度梯或线性标尺便于余光感知速度区间）、档位/骑行模式、定速巡航、故障告警。
+   - **T1 一级生命线（核心副视区醒目字号）**：剩余电量 `SOC` 与预计续航 `rangeKm`（电动车核心关切，需突出展示）及电压；实时功率 `powerW`（正向输出与负向回充 `REGEN` 颜色/方向明确区分）及峰值；本次里程 `distanceKm`；前后双轮胎压 `frontBar / rearBar`（异常气压高亮告警）。
+   - **T2 顶部状态眉栏**：清晰展示时钟 `hhmm`、蓝牙/GPS 测速源状态与手机电量 `phoneBatteryPct`（复刻特定车机时可贴合其原生顶栏排布）。
    - **T3 底部车况通栏**：稳重收纳总里程 `odometerKm`、电机/电池温度、电芯压差 `vdiffV` 与实时航向 `headingDeg`。
 4. **导航分屏无损切换**：
-   - 开启高德导航（`data.nav && data.nav.active`）时，主速度表盘与左翼核心模块平滑左移收窄，右侧让出宽敞清晰的 `drawNavViewport` 地图视口；非导航态右翼原本展示的胎压、本次里程等关键信息须自动兜底显示到左翼或底栏，确保导航中行车安全信息零丢失。
+   - 开启高德导航（`data.nav && data.nav.active`）时，应顺应当前主题的版式拓扑平滑集成 `drawNavViewport` 地图视口（如主舞台左移让出右侧分屏，或在无边框中央舞台/专属分栏无缝嵌入）；原本位于地图区域内的胎压、本次里程等关键行车信息须自动兜底保留在常驻区域（如侧栏或顶底栏），确保导航中行车安全信息零丢失。
 
 ## `manifest.json` 模板
 
@@ -95,10 +96,10 @@ ZeewhoTheme.register({
   - `data.screen`: `width`, `height`, `pixelWidth`, `pixelHeight`, `aspectRatio`, `aspectText`, `screenId`, `isPreview`, `showInfo`, `overlayHandledByHost`
   - `data.settings`: 用户在 App 中调节的参数字典
 - 工具 `ZeewhoUtils`：`clamp`, `lerp`, `smoothstep`, `damp`, `formatDistance`, `formatDuration`, `formatPower`, `formatAspectRatio`。
-- 响应式布局框架 `ZeewhoLayout`（优先使用，避免手写 `resolveScreen` / `drawScreenInfoBadge` / `gcd` 样板代码）：
-  - `ZeewhoLayout.metrics(data, state, { refW = 1024, refH = 600 })`：返回 `{ w, h, pw, ph, sx, sy, u, aspect, logicalAspect, aspectText, insets, safe, isNarrow, isUltraWide, showScreenInfo, hostHandled, px(v), py(v), sp(v) }`。
-  - `ZeewhoLayout.inset(rect, top, right, bottom, left)`：支持 CSS 1/2/3/4 参简写，返回非负宽高的 `{ x, y, w, h, right, bottom }`。
-  - `ZeewhoLayout.fitRect(container, targetAspect)` / `ZeewhoLayout.coverRect(container, targetAspect)`：居中计算等比适配 / 铺满矩形 `{ x, y, w, h, right, bottom, scale }`。
-  - `ZeewhoLayout.threeZone(m, { navMix, topH, botH, padX, gap, leftRatio, rightRatio, navRatio })`：一键生成标准三区骑行座舱布局 `{ topBar, botBar, body, left, center, right, nav, dial: { cx, cy, r }, wingAlpha }`，自动随 `navMix` 平滑过渡导航分屏。
-  - `ZeewhoLayout.drawScreenInfo(ctx, m, { bg, border, color, margin, align })`：当 `m.showScreenInfo && !m.hostHandled` 时在 `m.safe` 内绘制高对比度分辨率/比例角标（若需隐藏可能冲突的角落装饰字，可判断 `m.showScreenInfo`）。
+- 响应式布局框架 `ZeewhoLayout`（`metrics` / `inset` / `fitRect` / `coverRect` / `drawScreenInfo` 为标准响应式底座，优先使用以避免手写 `resolveScreen` / `drawScreenInfoBadge` / `gcd` 样板代码；而 `threeZone` 严格仅为可选辅助函数，绝非强制布局网格）：
+  - `ZeewhoLayout.metrics(data, state, { refW = 1024, refH = 600 })`：标准响应式基础度量，返回 `{ w, h, pw, ph, sx, sy, u, aspect, logicalAspect, aspectText, insets, safe, isNarrow, isUltraWide, showScreenInfo, hostHandled, px(v), py(v), sp(v) }`。
+  - `ZeewhoLayout.inset(rect, top, right, bottom, left)`：标准内缩裁剪工具，支持 CSS 1/2/3/4 参简写，返回非负宽高的 `{ x, y, w, h, right, bottom }`。
+  - `ZeewhoLayout.fitRect(container, targetAspect)` / `ZeewhoLayout.coverRect(container, targetAspect)`：标准等比适配 / 铺满矩形计算 `{ x, y, w, h, right, bottom, scale }`。
+  - `ZeewhoLayout.drawScreenInfo(ctx, m, { bg, border, color, margin, align })`：标准屏幕信息角标，当 `m.showScreenInfo && !m.hostHandled` 时在 `m.safe` 内绘制高对比度分辨率/比例角标（若需隐藏可能冲突的角落装饰字，可判断 `m.showScreenInfo`）。
+  - `ZeewhoLayout.threeZone(m, { navMix, topH, botH, padX, gap, leftRatio, rightRatio, navRatio })`：**【严格可选便捷辅助，绝非强制布局网格】** 仅供选择经典三区布局的主题快速生成 `{ topBar, botBar, body, left, center, right, nav, dial: { cx, cy, r }, wingAlpha }` 及 `navMix` 分屏过渡；车机复刻、无边框 HUD、线性速度带、双圆表或非对称舞台主题应直接基于 `metrics` / `inset` 自由构建原生空间拓扑。
   - 向后兼容提示：如需兼容尚未内置 `ZeewhoLayout` 的旧版 App，可通过 `typeof ZeewhoLayout !== "undefined"` 提供精简降级实现。
