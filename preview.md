@@ -1,0 +1,78 @@
+# ZEEWHO Themes 主题预览画廊
+
+> 本页面与 `previews/` 下的多工况实机渲染图均由 GitHub Actions 通过 `devkit/studio.html` 无头渲染自动生成，请勿手动修改。
+
+- 在线实时试驾：[ZEEWHO 仪表在线预览站点](https://zeewho-labs.github.io/themes/)
+- 返回首页：[README.md](README.md)
+- 官方订阅源：[`feed.json`](https://raw.githubusercontent.com/zeewho-labs/themes/main/feed.json)
+- 当前收录主题：**2** 款
+
+## 主题总览
+
+| 主题 | 标签 | 版本 | 布局模式 | 导航支持 | 作者 | 下载包 |
+| --- | --- | :---: | :---: | :---: | --- | --- |
+| [猪猪侠 · 五灵超星](#theme-com-zeewho-style-ggbond) | `猪猪侠` | `v1.2.0` | `responsive` | 支持 | zeewho-labs | [ZIP (441.6 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip) |
+| [澎湃座舱 · 无极光翼](#theme-com-zeewho-style-hypermi) | `澎湃车机` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (635.8 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip) |
+
+---
+
+<a id="theme-com-zeewho-style-ggbond"></a>
+## 猪猪侠 · 五灵超星
+
+- **ID**：`com.zeewho.style.ggbond` ｜ **版本**：`v1.2.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`15 FPS` ｜ **标签**：`猪猪侠` `竞速` `机械` `导航`
+- **源码与下载**：[查看源码](themes/com.zeewho.style.ggbond/) ｜ [下载主题包（441.6 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip)
+
+> 基于传统三区电摩仪表架构演进的全画幅自适应猪猪侠联名主题：中央五灵锁高对比时速环表、左右对称电量续航与双向功率翼舱、独立双轮胎压监测、高德导航分屏及屏幕分辨率比例显示。
+
+![猪猪侠 · 五灵超星 - 城市巡航（1024×600）](previews/com.zeewho.style.ggbond/cruise.png)
+
+| 导航分屏（1024×600） | 高功率加速（1024×600） | 多屏自适配 · 动能回充（848×480） |
+| :---: | :---: | :---: |
+| ![猪猪侠 · 五灵超星 - 导航分屏（1024×600）](previews/com.zeewho.style.ggbond/nav.png) | ![猪猪侠 · 五灵超星 - 高功率加速（1024×600）](previews/com.zeewho.style.ggbond/boost.png) | ![猪猪侠 · 五灵超星 - 多屏自适配 · 动能回充（848×480）](previews/com.zeewho.style.ggbond/compact_regen.png) |
+
+<details>
+<summary>可调参数（5 项）</summary>
+
+| 参数名 | Key | 类型 | 默认值 |
+| --- | --- | :---: | --- |
+| 战衣英雄红 | `heroRed` | `color` | `"#E61E2A"` |
+| 五灵超星金 | `goldColor` | `color` | `"#FFD000"` |
+| 联名铭牌 | `callsign` | `text` | `"GG BOND · FIVE ELEMENTS"` |
+| 显示胎压专卡 | `showTire` | `bool` | `true` |
+| 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
+
+</details>
+
+---
+
+<a id="theme-com-zeewho-style-hypermi"></a>
+## 澎湃座舱 · 无极光翼
+
+- **ID**：`com.zeewho.style.hypermi` ｜ **版本**：`v1.0.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`15 FPS` ｜ **标签**：`澎湃车机` `科幻` `竞速` `导航`
+- **源码与下载**：[查看源码](themes/com.zeewho.style.hypermi/) ｜ [下载主题包（635.8 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip)
+
+> 1:1复刻小米SU7翻转仪表与九号五寸屏澎湃车机UI：纯黑无框座舱、对称动态变色氛围光柱、双向零点无极水平功率条、双侧弧形滚动速度标尺、SU7 Ultra黄金点阵氮气动效、GT音乐与实时功率曲线多视图及高德导航无缝嵌入。
+
+![澎湃座舱 · 无极光翼 - 城市巡航（1024×600）](previews/com.zeewho.style.hypermi/cruise.png)
+
+| 导航分屏（1024×600） | 高功率加速（1024×600） | 多屏自适配 · 动能回充（848×480） |
+| :---: | :---: | :---: |
+| ![澎湃座舱 · 无极光翼 - 导航分屏（1024×600）](previews/com.zeewho.style.hypermi/nav.png) | ![澎湃座舱 · 无极光翼 - 高功率加速（1024×600）](previews/com.zeewho.style.hypermi/boost.png) | ![澎湃座舱 · 无极光翼 - 多屏自适配 · 动能回充（848×480）](previews/com.zeewho.style.hypermi/compact_regen.png) |
+
+<details>
+<summary>可调参数（8 项）</summary>
+
+| 参数名 | Key | 类型 | 默认值 |
+| --- | --- | :---: | --- |
+| 座舱主视图 | `centerView` | `select` | `"智驾主仪表"` |
+| 驾驶模式风格 | `driveStyle` | `select` | `"跟随车辆"` |
+| 底部氛围光晕 | `ambientGlow` | `select` | `"跟随模式"` |
+| 氮气动效样式 | `nitroFx` | `select` | `"SU7 Ultra 点阵"` |
+| 功率显示单位 | `powerUnit` | `select` | `"自动切换 (<10kW)"` |
+| 座舱卡片曲目 | `mediaTitle` | `text` | `"Oscillation · SNAP NOW!"` |
+| 外侧流光氛围灯柱 | `showPowerWings` | `bool` | `true` |
+| 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
+
+</details>
