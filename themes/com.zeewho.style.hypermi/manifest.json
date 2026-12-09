@@ -3,11 +3,11 @@
   "id": "com.zeewho.style.hypermi",
   "name": "澎湃座舱 · 无极光翼",
   "shortTag": "澎湃车机",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "minApiVersion": 1,
   "author": "zeewho-labs",
   "authorUrl": "https://github.com/zeewho-labs/themes",
-  "description": "1:1复刻小米SU7翻转仪表与九号五寸屏澎湃车机UI：纯黑无框座舱、对称动态变色氛围光柱、双向零点无极水平功率条、双侧弧形滚动速度标尺、SU7 Ultra黄金点阵氮气动效、GT音乐与实时功率曲线多视图及高德导航无缝嵌入。",
+  "description": "1:1复刻小米SU7翻转仪表与九号五寸屏澎湃车机UI：纯黑无框座舱、临界阻尼3D滚动数字滚轮、对称动态变色氛围光柱、双向零点无极水平功率条、双侧弧形滚动速度标尺、SU7 Ultra黄金点阵氮气动效及高德导航无缝嵌入。",
   "preview": "preview.png",
   "appearance": "dark",
   "tags": ["scifi", "racing", "navigation"],
@@ -17,7 +17,7 @@
     "supportsNavigation": true,
     "usesMapBackdrop": true,
     "continuousDynamic": true,
-    "preferredFps": 15
+    "preferredFps": 20
   },
   "settings": [
     {
