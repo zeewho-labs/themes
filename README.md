@@ -86,7 +86,7 @@ python3 devkit/theme_cli.py pack ./themes/com.yourname.mytheme -o ./dist/com.you
 | `referenceSize` | `object` | 否 | `{"width":1024,"height":480}` | `fixed` 模式逻辑画布宽高 |
 | `capabilities` | `object` | 否 | 见下 | `supportsNavigation` / `usesMapBackdrop` / `continuousDynamic` / `preferredFps`（2–20） |
 | `fonts` | `array` | 否 | `[]` | 每项 `{"family": "字体名", "file": "fonts/xxx.ttf"}`（仅主题私有加载） |
-| `settings` | `array` | 否 | `[]` | 最多 12 项可调参数，支持 `color` / `bool` / `number` / `text` / `select` |
+| `settings` | `array` | 否 | `[]` | 最多 12 项可调参数，支持 `color` / `bool` / `number`（在 App 中自动渲染为滑杆，可用于独立声明车速/功率/里程/顶底栏等字段字号缩放百分比，含 `min`/`max`/`step`）/ `text` / `select` |
 
 ## 五、脚本主题 `theme.js` 支持的数据与绘图接口
 

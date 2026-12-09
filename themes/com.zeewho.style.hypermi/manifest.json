@@ -3,7 +3,7 @@
   "id": "com.zeewho.style.hypermi",
   "name": "澎湃座舱 · 无极光翼",
   "shortTag": "澎湃车机",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "minApiVersion": 1,
   "author": "zeewho-labs",
   "authorUrl": "https://github.com/zeewho-labs/themes",
@@ -60,6 +60,42 @@
       "type": "text",
       "label": "座舱卡片曲目",
       "default": "Oscillation · SNAP NOW!"
+    },
+    {
+      "key": "speedFontScale",
+      "type": "number",
+      "label": "车速字号 (%)",
+      "min": 75,
+      "max": 135,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "powerFontScale",
+      "type": "number",
+      "label": "瞬时功率字号 (%)",
+      "min": 75,
+      "max": 140,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "tripFontScale",
+      "type": "number",
+      "label": "公里/里程字号 (%)",
+      "min": 75,
+      "max": 140,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "barFontScale",
+      "type": "number",
+      "label": "顶底栏字号 (%)",
+      "min": 80,
+      "max": 130,
+      "step": 5,
+      "default": 100
     },
     {
       "key": "showPowerWings",

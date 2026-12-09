@@ -1030,12 +1030,26 @@
           inp.onchange = () => { userSettings[spec.key] = inp.checked; notifySettingsChange(); };
           row.appendChild(inp);
         } else if (spec.type === "number") {
+          const wrap = document.createElement("div");
+          wrap.style.cssText = "display:flex;align-items:center;gap:6px;flex:1;justify-content:flex-end";
           const inp = document.createElement("input");
           inp.type = "range";
+          inp.style.flex = "1";
           inp.min = spec.min ?? 0; inp.max = spec.max ?? 100; inp.step = spec.step ?? 1;
           inp.value = userSettings[spec.key];
-          inp.oninput = () => { userSettings[spec.key] = Number(inp.value); notifySettingsChange(); };
-          row.appendChild(inp);
+          const valEl = document.createElement("span");
+          valEl.className = "val";
+          valEl.style.cssText = "min-width:34px;text-align:right;font-variant-numeric:tabular-nums";
+          valEl.textContent = String(userSettings[spec.key]);
+          inp.oninput = () => {
+            const v = Number(inp.value);
+            userSettings[spec.key] = v;
+            valEl.textContent = String(v);
+            notifySettingsChange();
+          };
+          wrap.appendChild(inp);
+          wrap.appendChild(valEl);
+          row.appendChild(wrap);
         } else if (spec.type === "select") {
           const sel = document.createElement("select");
           (spec.options || []).forEach(opt => {
