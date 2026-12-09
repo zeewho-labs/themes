@@ -3,7 +3,7 @@
   "id": "com.zeewho.style.hypermi",
   "name": "澎湃座舱 · 无极光翼",
   "shortTag": "澎湃车机",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "minApiVersion": 1,
   "author": "zeewho-labs",
   "authorUrl": "https://github.com/zeewho-labs/themes",
@@ -65,10 +65,10 @@
       "default": "自动切换 (<10kW)"
     },
     {
-      "key": "mediaTitle",
-      "type": "text",
-      "label": "座舱卡片曲目",
-      "default": "Oscillation · SNAP NOW!"
+      "key": "showStatusBars",
+      "type": "bool",
+      "label": "显示上下状态栏",
+      "default": true
     },
     {
       "key": "speedFontScale",
