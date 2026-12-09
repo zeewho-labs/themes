@@ -5,13 +5,28 @@ ZeewhoTheme.register({
     state.env = env || { width: 1024, height: 600, pixelWidth: 1024, pixelHeight: 600 };
     if (!state.inited) {
       state.smoothSpeed = 0;
+      state.smoothSpeedVel = 0;
       state.smoothPower = 0;
+      state.smoothPowerVel = 0;
       state.smoothSoc = 0;
+      state.smoothSocVel = 0;
+      state.parkMix = 0;
+      state.parkMixVel = 0;
       state.navMix = 0;
       state.nitroMix = 0;
       state.pillarR = 56;
       state.pillarG = 182;
       state.pillarB = 255;
+      state.pwrColR = 255;
+      state.pwrColG = 255;
+      state.pwrColB = 255;
+      state.speedDisplayInt = 0;
+      state.powerDisplayW = 0;
+      state.powerUseKw = false;
+      state.livePowerUnit = "W";
+      state.peakPowerUnit = "W";
+      state.rollers = {};
+      state.symbols = {};
       state.powerHistory = [];
       state.histSampleTimer = 0;
     }
@@ -86,21 +101,53 @@ ZeewhoTheme.register({
 
     if (!state.inited) {
       state.smoothSpeed = rawSpeed;
+      state.smoothSpeedVel = 0;
       state.smoothPower = rawPower;
+      state.smoothPowerVel = 0;
       state.smoothSoc = rawSoc;
+      state.smoothSocVel = 0;
+      state.parkMix = isPark ? 1 : 0;
+      state.parkMixVel = 0;
       state.navMix = navActive ? 1 : 0;
       state.nitroMix = boostTarget;
       const initRgb = targetPillarRgb(centerView, isPark, isRegen, isFullBoost, isLowSoc, hasPower, rawPower);
       state.pillarR = initRgb[0];
       state.pillarG = initRgb[1];
       state.pillarB = initRgb[2];
+      const initPwrRgb = targetPowerTextRgb(hasPower, isRegen, rawPower);
+      state.pwrColR = initPwrRgb[0];
+      state.pwrColG = initPwrRgb[1];
+      state.pwrColB = initPwrRgb[2];
+      state.speedDisplayInt = Math.max(0, Math.round(rawSpeed));
+      state.powerDisplayW = Math.round(rawPower);
+      state.powerUseKw = resolvePowerUseKw(rawPower, powerUnit, false);
+      state.rollers = {};
+      state.symbols = {};
       state.powerHistory = [0, 220, 480, 620, 540, 420, 980, 1850, 2400, 1650, rawPower];
       state.histSampleTimer = 0;
       state.inited = true;
     } else {
-      state.smoothSpeed = ZeewhoUtils.damp(state.smoothSpeed, rawSpeed, 13, dt);
-      state.smoothPower = ZeewhoUtils.damp(state.smoothPower, rawPower, 11, dt);
-      state.smoothSoc = ZeewhoUtils.damp(state.smoothSoc, rawSoc, 8, dt);
+      // 临界阻尼二阶弹簧追踪速度 / 功率 / SOC / P 档切换（C1 连续速度、零过冲、全帧率无条件稳定）
+      const spStep = stepCriticallyDampedSpring(state.smoothSpeed, state.smoothSpeedVel || 0, rawSpeed, 15.5, dt);
+      state.smoothSpeed = Math.max(0, spStep[0]);
+      state.smoothSpeedVel = spStep[1];
+
+      const pwStep = stepCriticallyDampedSpring(state.smoothPower, state.smoothPowerVel || 0, rawPower, 13.5, dt);
+      state.smoothPower = pwStep[0];
+      state.smoothPowerVel = pwStep[1];
+
+      const socStep = stepCriticallyDampedSpring(state.smoothSoc, state.smoothSocVel || 0, rawSoc, 9.5, dt);
+      state.smoothSoc = ZeewhoUtils.clamp(socStep[0], 0, 100);
+      state.smoothSocVel = socStep[1];
+
+      const pkStep = stepCriticallyDampedSpring(state.parkMix != null ? state.parkMix : (isPark ? 1 : 0), state.parkMixVel || 0, isPark ? 1 : 0, 13.0, dt);
+      state.parkMix = ZeewhoUtils.clamp(pkStep[0], 0, 1);
+      state.parkMixVel = pkStep[1];
+      if (Math.abs(state.parkMix - (isPark ? 1 : 0)) < 0.002 && Math.abs(state.parkMixVel) < 0.01) {
+        state.parkMix = isPark ? 1 : 0;
+        state.parkMixVel = 0;
+      }
+
       state.navMix = ZeewhoUtils.damp(state.navMix, navActive ? 1 : 0, 10, dt);
       state.nitroMix = ZeewhoUtils.damp(state.nitroMix, boostTarget, 7.5, dt);
 
@@ -108,7 +155,43 @@ ZeewhoTheme.register({
       state.pillarR = ZeewhoUtils.damp(state.pillarR, tRgb[0], 7, dt);
       state.pillarG = ZeewhoUtils.damp(state.pillarG, tRgb[1], 7, dt);
       state.pillarB = ZeewhoUtils.damp(state.pillarB, tRgb[2], 7, dt);
+
+      const pRgb = targetPowerTextRgb(hasPower, isRegen, state.smoothPower);
+      state.pwrColR = ZeewhoUtils.damp(state.pwrColR != null ? state.pwrColR : 255, pRgb[0], 11, dt);
+      state.pwrColG = ZeewhoUtils.damp(state.pwrColG != null ? state.pwrColG : 255, pRgb[1], 11, dt);
+      state.pwrColB = ZeewhoUtils.damp(state.pwrColB != null ? state.pwrColB : 255, pRgb[2], 11, dt);
+
+      // 动态滞回整数车速：稳态巡航防传感器 .5 抖动，加减速时零延迟顺滑连续步进
+      state.speedDisplayInt = applyHysteresisInt(
+        state.speedDisplayInt != null ? state.speedDisplayInt : Math.round(state.smoothSpeed),
+        state.smoothSpeed,
+        rawSpeed,
+        0.22,
+        0.75,
+        true
+      );
+      state.powerDisplayW = applyPowerDeadband(
+        state.powerDisplayW != null ? state.powerDisplayW : Math.round(state.smoothPower),
+        state.smoothPower,
+        rawPower
+      );
+      state.powerUseKw = resolvePowerUseKw(state.smoothPower, powerUnit, Boolean(state.powerUseKw));
     }
+
+    // 统一每帧只步进一次所有 3D 滚动数字滚轮与符号槽（避免导航分屏过渡期双重步进 dt）
+    updateAllHudRollers(state, d, {
+      dt: dt,
+      bleOn: bleOn,
+      hasSoc: hasSoc,
+      hasPower: hasPower,
+      isFault: isFault,
+      isCruise: isCruise,
+      isRegen: isRegen,
+      isPark: isPark,
+      rawGear: rawGear,
+      powerUnit: powerUnit
+    });
+    const smoothPowerColor = `rgb(${Math.round(state.pwrColR)}, ${Math.round(state.pwrColG)}, ${Math.round(state.pwrColB)})`;
 
     // 实时功率曲线采样队列
     state.histSampleTimer += dt;
@@ -174,7 +257,8 @@ ZeewhoTheme.register({
       if (centerView === "澎湃GT音乐") {
         drawFramelessGtMusicStage(ctx, stageX, stageTop, stageW, stageH, d, state, {
           u: u,
-          mediaTitle: mediaTitle
+          mediaTitle: mediaTitle,
+          baseAlpha: nonNavAlpha
         });
       } else if (centerView === "性能功率曲线") {
         drawPowerTelemetryCurveStage(ctx, stageX, stageTop, stageW, stageH, d, state, {
@@ -183,7 +267,9 @@ ZeewhoTheme.register({
           hasPower: hasPower,
           powerUnit: powerUnit,
           speedFontScale: speedFontScale,
-          powerFontScale: powerFontScale
+          powerFontScale: powerFontScale,
+          smoothPowerColor: smoothPowerColor,
+          baseAlpha: nonNavAlpha
         });
       } else {
         drawSu7DrivingHudStage(ctx, stageX, stageTop, stageW, stageH, d, state, {
@@ -197,14 +283,17 @@ ZeewhoTheme.register({
           isFault: isFault,
           isCruise: isCruise,
           isPark: isPark,
+          parkMix: state.parkMix,
           rawGear: rawGear,
           modeKey: modeKey,
           powerUnit: powerUnit,
+          smoothPowerColor: smoothPowerColor,
           lowPulse: lowPulse,
           speedFontScale: speedFontScale,
           powerFontScale: powerFontScale,
           tripFontScale: tripFontScale,
-          compactNoBars: !showStatusBars
+          compactNoBars: !showStatusBars,
+          baseAlpha: nonNavAlpha
         });
       }
       ctx.restore();
@@ -226,11 +315,13 @@ ZeewhoTheme.register({
         rawGear: rawGear,
         modeKey: modeKey,
         powerUnit: powerUnit,
+        smoothPowerColor: smoothPowerColor,
         lowPulse: lowPulse,
         speedFontScale: speedFontScale,
         powerFontScale: powerFontScale,
         tripFontScale: tripFontScale,
-        compactNoBars: !showStatusBars
+        compactNoBars: !showStatusBars,
+        baseAlpha: state.navMix
       });
     }
 
@@ -267,7 +358,7 @@ ZeewhoTheme.register({
       }
 
       const activeDockIdx = navActive ? 1 : (centerView === "澎湃GT音乐" ? 3 : 2);
-      drawVideoBottomDockBar(ctx, stageX, botLineY, stageW, safe.bottom - botLineY, d, {
+      drawVideoBottomDockBar(ctx, stageX, botLineY, stageW, safe.bottom - botLineY, d, state, {
         u: u,
         bleOn: bleOn,
         isFault: isFault,
@@ -280,21 +371,30 @@ ZeewhoTheme.register({
       });
     } else if (!navActive && centerView !== "智驾主仪表") {
       // GT 音乐 / 性能功率曲线在隐藏上下栏时，左上角轻量保留电量+续航，右上角轻量保留车速
-      drawCompactFloatingBatteryStrip(ctx, stageX + 6 * u, safe.y + 18 * u, Math.min(220 * u, stageW * 0.42), u, d, {
+      drawCompactFloatingBatteryStrip(ctx, stageX + 6 * u, safe.y + 18 * u, Math.min(220 * u, stageW * 0.42), u, d, state, {
         hasSoc: hasSoc,
         socRatio: socRatio,
         isLowSoc: isLowSoc,
-        lowPulse: lowPulse
+        lowPulse: lowPulse,
+        baseAlpha: 1
       });
       if (centerView === "澎湃GT音乐") {
         const gTxt = isFault ? "!" : (rawGear || (bleOn ? "D" : "G"));
-        ctx.drawText(`${Math.round(state.smoothSpeed)} km/h · ${gTxt}`, stageX + stageW - 6 * u, safe.y + 20 * u, {
+        const tailStr = ` km/h · ${gTxt}`;
+        const spdStyle = {
           size: Math.max(14, Math.round(19 * u)),
           weight: "bold",
           align: "right",
           baseline: "middle",
           color: "#FFFFFF",
           monoDigits: true
+        };
+        const tailW = ctx.measureText(tailStr, spdStyle).width;
+        ctx.drawText(tailStr, stageX + stageW - 6 * u, safe.y + 20 * u, spdStyle);
+        drawRollingNumber(ctx, state.rollers.mainSpeed, stageX + stageW - 6 * u - tailW, safe.y + 20 * u, spdStyle, {
+          stretchX: 1,
+          align: "right",
+          baseAlpha: 1
         });
       }
     }
@@ -559,29 +659,42 @@ function drawVideoTopStatusBar(ctx, x, y, w, h, d, state, cfg) {
   drawCarBatteryOutlineIcon(ctx, curX + 10 * tScale, midY, tScale * 1.15, batCol);
   curX += 27 * tScale;
 
-  const socStr = cfg.hasSoc ? `${Math.round(d.battery.soc)}%` : "--%";
   const socStyle = {
     size: Math.max(14.5, Math.round(21.5 * tScale)),
     weight: "bold",
+    align: "left",
     baseline: "middle",
     color: cfg.isLowSoc ? "#FF453A" : "#FFFFFF",
     monoDigits: true
   };
-  ctx.drawText(socStr, curX, midY, socStyle);
-  curX += ctx.measureText(socStr, socStyle).width + 9 * tScale;
+  const socNumW = drawRollingNumber(ctx, state.rollers.soc, curX, midY, socStyle, {
+    stretchX: 1,
+    align: "left",
+    fallbackText: "--",
+    baseAlpha: 1
+  });
+  curX += socNumW;
+  ctx.drawText("%", curX, midY, socStyle);
+  curX += ctx.measureText("%", socStyle).width + 9 * tScale;
 
-  const rangeValid = d.trip && d.trip.rangeKm != null && isFinite(d.trip.rangeKm);
-  const rangeStr = rangeValid ? `${Math.round(d.trip.rangeKm)}km` : "--km";
   const rangeBoost = ZeewhoUtils.clamp(0.70 + 0.30 * (cfg.tripFontScale || 1), 0.88, 1.16);
   const rangeStyle = {
     size: Math.max(15, Math.round(22.5 * tScale * rangeBoost)),
     weight: "bold",
+    align: "left",
     baseline: "middle",
     color: cfg.isLowSoc ? "#FF6B6B" : "#E6F4FF",
     monoDigits: true
   };
-  ctx.drawText(rangeStr, curX, midY, rangeStyle);
-  curX += ctx.measureText(rangeStr, rangeStyle).width;
+  const rangeNumW = drawRollingNumber(ctx, state.rollers.range, curX, midY, rangeStyle, {
+    stretchX: 1,
+    align: "left",
+    fallbackText: "--",
+    baseAlpha: 1
+  });
+  curX += rangeNumW;
+  ctx.drawText("km", curX, midY, rangeStyle);
+  curX += ctx.measureText("km", rangeStyle).width;
 
   // 蓄电池+电量+续航正下方的加粗翠绿圆角电量进度条
   const socBarW = Math.max(96 * tScale, curX - batStartX);
@@ -646,23 +759,31 @@ function drawVideoTopStatusBar(ctx, x, y, w, h, d, state, cfg) {
 
   // --- 正中央：READY / CRUISE / FAULT / GPS（GT 音乐视图下常驻醒目车速+档位保障安全） ---
   if (cfg.centerView === "澎湃GT音乐" && !cfg.navActive) {
-    const spdTxt = `${Math.round(state.smoothSpeed)} km/h`;
     const gearTxt = cfg.isFault ? "!" : (cfg.rawGear || (cfg.bleOn ? "D" : "G"));
-    const hudTxt = `${spdTxt} · ${gearTxt}`;
+    const suffixTxt = ` km/h · ${gearTxt}`;
     const hudScale = ZeewhoUtils.clamp(0.70 + 0.30 * (cfg.speedFontScale || 1), 0.88, 1.16);
     const hudStyle = {
       size: Math.max(15, Math.round(20.5 * tScale * hudScale)),
       weight: "bold",
-      align: "center",
+      align: "left",
       baseline: "middle",
       color: "#FFFFFF",
       monoDigits: true
     };
-    const pillW = ctx.measureText(hudTxt, hudStyle).width + 24 * tScale;
+    const spdW = measureRollingWidth(ctx, state.rollers.mainSpeed, hudStyle, 1);
+    const suffixW = ctx.measureText(suffixTxt, hudStyle).width;
+    const totalW = spdW + suffixW;
+    const pillW = totalW + 24 * tScale;
     const pillH = Math.max(26, 32 * tScale);
+    const startX = x + w * 0.5 - totalW * 0.5;
     ctx.fillRect(x + w * 0.5 - pillW * 0.5, midY - pillH * 0.5 + 1 * tScale, pillW, pillH, "rgba(255, 255, 255, 0.12)", pillH * 0.5);
     ctx.strokeRect(x + w * 0.5 - pillW * 0.5, midY - pillH * 0.5 + 1 * tScale, pillW, pillH, "rgba(255, 255, 255, 0.24)", 1, pillH * 0.5);
-    ctx.drawText(hudTxt, x + w * 0.5, midY + 1 * tScale, hudStyle);
+    drawRollingNumber(ctx, state.rollers.mainSpeed, startX, midY + 1 * tScale, hudStyle, {
+      stretchX: 1,
+      align: "left",
+      baseAlpha: 1
+    });
+    ctx.drawText(suffixTxt, startX + spdW, midY + 1 * tScale, hudStyle);
   } else if (!cfg.isPark) {
     let centerTag = "READY";
     let centerCol = "#3CE669";
@@ -688,7 +809,6 @@ function drawVideoTopStatusBar(ctx, x, y, w, h, d, state, cfg) {
 
   // --- 右侧：[手机电量(可选)] + [蓝色蓝牙音符] + [白色卫星雷达] + [4格信号] + 32° + 14:28 ---
   let rightX = x + w - 4 * tScale;
-  const clockStr = (d.time && d.time.hhmm) || "--:--";
   const clockStyle = {
     size: Math.max(15, Math.round(21.5 * tScale)),
     weight: "bold",
@@ -697,11 +817,26 @@ function drawVideoTopStatusBar(ctx, x, y, w, h, d, state, cfg) {
     color: "#FFFFFF",
     monoDigits: true
   };
-  ctx.drawText(clockStr, rightX, midY + 1 * tScale, clockStyle);
-  rightX -= ctx.measureText(clockStr, clockStyle).width + 14 * tScale;
+  if (state.rollers.clockH && state.rollers.clockH.valid && state.rollers.clockM && state.rollers.clockM.valid) {
+    const mW = drawRollingNumber(ctx, state.rollers.clockM, rightX, midY + 1 * tScale, clockStyle, {
+      stretchX: 1,
+      align: "right",
+      baseAlpha: 1
+    });
+    const colonW = ctx.measureText(":", clockStyle).width;
+    ctx.drawText(":", rightX - mW, midY + 1 * tScale, clockStyle);
+    const hW = drawRollingNumber(ctx, state.rollers.clockH, rightX - mW - colonW, midY + 1 * tScale, clockStyle, {
+      stretchX: 1,
+      align: "right",
+      baseAlpha: 1
+    });
+    rightX -= (mW + colonW + hW) + 14 * tScale;
+  } else {
+    const clockStr = (d.time && d.time.hhmm) || "--:--";
+    ctx.drawText(clockStr, rightX, midY + 1 * tScale, clockStyle);
+    rightX -= ctx.measureText(clockStr, clockStyle).width + 14 * tScale;
+  }
 
-  const tempValid = d.battery && d.battery.tempC != null && isFinite(d.battery.tempC);
-  const tempStr = tempValid ? `${Math.round(d.battery.tempC)}°` : "--°";
   const tempStyle = {
     size: Math.max(14.5, Math.round(20 * tScale)),
     weight: "bold",
@@ -710,8 +845,15 @@ function drawVideoTopStatusBar(ctx, x, y, w, h, d, state, cfg) {
     color: "#F8FAFC",
     monoDigits: true
   };
-  ctx.drawText(tempStr, rightX, midY + 1 * tScale, tempStyle);
-  rightX -= ctx.measureText(tempStr, tempStyle).width + 14 * tScale;
+  const degW = ctx.measureText("°", tempStyle).width;
+  ctx.drawText("°", rightX, midY + 1 * tScale, tempStyle);
+  const tempNumW = drawRollingNumber(ctx, state.rollers.batTemp, rightX - degW, midY + 1 * tScale, tempStyle, {
+    stretchX: 1,
+    align: "right",
+    fallbackText: "--",
+    baseAlpha: 1
+  });
+  rightX -= (degW + tempNumW) + 14 * tScale;
 
   const gpsFix = Boolean((d.gps && d.gps.hasFix) || (d.speed && d.speed.source === "gps"));
   const sigCount = cfg.bleOn ? 4 : (gpsFix ? 3 : 1);
@@ -730,7 +872,6 @@ function drawVideoTopStatusBar(ctx, x, y, w, h, d, state, cfg) {
     : null;
   if (phoneBat != null && rightX - 46 * tScale > x + w * 0.60) {
     const pCol = phoneBat <= 20 ? "#FF453A" : "rgba(218, 228, 240, 0.88)";
-    const pbTxt = `${phoneBat}%`;
     const pbStyle = {
       size: Math.max(11, Math.round(13.5 * tScale)),
       weight: "semibold",
@@ -739,9 +880,14 @@ function drawVideoTopStatusBar(ctx, x, y, w, h, d, state, cfg) {
       color: pCol,
       monoDigits: true
     };
-    ctx.drawText(pbTxt, rightX, midY + 1.5 * tScale, pbStyle);
-    const pbW = ctx.measureText(pbTxt, pbStyle).width;
-    drawMiniPhoneBatteryIcon(ctx, rightX - pbW - 9 * tScale, midY + 1 * tScale, tScale, phoneBat / 100, pCol);
+    const pctW = ctx.measureText("%", pbStyle).width;
+    ctx.drawText("%", rightX, midY + 1.5 * tScale, pbStyle);
+    const pbNumW = drawRollingNumber(ctx, state.rollers.phoneBat, rightX - pctW, midY + 1.5 * tScale, pbStyle, {
+      stretchX: 1,
+      align: "right",
+      baseAlpha: 1
+    });
+    drawMiniPhoneBatteryIcon(ctx, rightX - (pctW + pbNumW) - 9 * tScale, midY + 1 * tScale, tScale, phoneBat / 100, pCol);
   }
 }
 
@@ -754,12 +900,21 @@ function drawSu7DrivingHudStage(ctx, stageX, stageTop, stageW, stageH, d, state,
   const midX = stageX + stageW * 0.5;
   const midY = stageTop + stageH * (cfg.compactNoBars ? 0.50 : 0.475);
 
-  // --- 中央：宽体几何巨幅时速（或 P 档） + 左右对称内弯弧形滚动速度标尺 ---
+  // --- 中央：宽体几何巨幅时速（临界阻尼 3D 滚动数字滚轮，并与 P 档顺滑交叉过渡） + 左右对称内弯弧形滚动速度标尺 ---
   const spdSc = cfg.speedFontScale || 1;
-  if (cfg.isPark) {
+  const baseAlpha = cfg.baseAlpha != null ? cfg.baseAlpha : 1;
+  const parkMix = cfg.parkMix != null ? cfg.parkMix : (cfg.isPark ? 1 : 0);
+
+  if (parkMix > 0.005) {
+    const pAlpha = baseAlpha * parkMix;
+    const pScale = 0.86 + 0.14 * parkMix;
+    const pShiftY = -(1 - parkMix) * 28 * cScale;
     ctx.save();
+    ctx.setAlpha(pAlpha);
     ctx.setShadow(14 * cScale, "rgba(0, 0, 0, 0.90)", 0, 2 * cScale);
-    drawWideText(ctx, "P", midX, midY + 2 * cScale, 1.12, {
+    ctx.translate(midX, midY + 2 * cScale + pShiftY);
+    ctx.scale(pScale, pScale);
+    drawWideText(ctx, "P", 0, 0, 1.12, {
       size: Math.round(132 * cScale * spdSc),
       weight: "bold",
       align: "center",
@@ -770,29 +925,39 @@ function drawSu7DrivingHudStage(ctx, stageX, stageTop, stageW, stageH, d, state,
     });
     ctx.clearShadow();
     ctx.restore();
-  } else {
-    const speedStr = String(Math.round(state.smoothSpeed));
+  }
+
+  if (parkMix < 0.995) {
+    const driveAlpha = baseAlpha * (1 - parkMix);
+    const sShiftY = parkMix * 28 * cScale;
     ctx.save();
+    if (parkMix > 0.005) ctx.setAlpha(driveAlpha);
     ctx.setShadow(16 * cScale, "rgba(0, 0, 0, 0.92)", 0, 2 * cScale);
-    drawWideText(ctx, speedStr, midX, midY - 10 * cScale, 1.12, {
+    drawRollingNumber(ctx, state.rollers.mainSpeed, midX, midY - 10 * cScale + sShiftY, {
       size: Math.round(138 * cScale * spdSc),
       weight: "bold",
       align: "center",
       baseline: "middle",
       color: "#FFFFFF",
-      monoDigits: true,
-      maxWidth: 202 * cScale
+      monoDigits: true
+    }, {
+      stretchX: 1.12,
+      align: "center",
+      maxWidth: 202 * cScale,
+      baseAlpha: driveAlpha,
+      alwaysPerDigit: true,
+      clipHalfFactor: 0.54
     });
     ctx.clearShadow();
-    ctx.restore();
 
-    ctx.drawText("km/h", midX, midY + Math.round((62 + 14 * spdSc) * cScale), {
+    ctx.drawText("km/h", midX, midY + Math.round((62 + 14 * spdSc) * cScale) + sShiftY * 0.45, {
       size: Math.max(13.5, Math.round(20 * cScale * (0.72 + 0.28 * spdSc))),
       weight: "semibold",
       align: "center",
       baseline: "middle",
       color: "rgba(235, 242, 250, 0.92)"
     });
+    ctx.restore();
   }
 
   // 关闭上下栏时，若任一轮胎胎压异常则在中下区浮出红警胶囊，保障行车安全不丢告警
@@ -835,7 +1000,7 @@ function drawSu7DrivingHudStage(ctx, stageX, stageTop, stageW, stageH, d, state,
   const leftMinX = stageX + Math.round(8 * cScale);
   const wingW = Math.round(ZeewhoUtils.clamp(leftAvailRight - leftMinX, 126 * cScale, 224 * cScale));
   const leftX = Math.max(leftMinX, leftAvailRight - wingW);
-  drawFramelessLeftTripWing(ctx, leftX, midY, wingW, cScale, d, cfg);
+  drawFramelessLeftTripWing(ctx, leftX, midY, wingW, cScale, d, state, cfg);
 
   // --- 右翼无框模块：(D) 圆环档位徽章 + 66% 零点双向无极水平功率条（正向左增 / 回充右增） ---
   const gearCx = midX + Math.round(202 * cScale);
@@ -932,11 +1097,10 @@ function drawScrollingSpeedBrackets(ctx, midX, midY, sc, speedVal, pointerCol) {
   ctx.fillPath(pointerCol);
 }
 
-function drawFramelessLeftTripWing(ctx, x, midY, w, sc, d, cfg) {
-  // 上方：12.6 km（支持公里/里程字号滑杆缩放 + 安全最大宽度防撞）
+function drawFramelessLeftTripWing(ctx, x, midY, w, sc, d, state, cfg) {
+  // 上方：12.6 km（支持公里/里程字号滑杆缩放 + 安全最大宽度防撞 + 3D 滚动数字）
+  const baseAlpha = cfg.baseAlpha != null ? cfg.baseAlpha : 1;
   const tSc = cfg.tripFontScale || 1;
-  const distValid = d.trip && d.trip.distanceKm != null && isFinite(d.trip.distanceKm);
-  const distStr = distValid ? d.trip.distanceKm.toFixed(1) : "--";
   const numSize = Math.max(20, Math.round(42 * sc * tSc));
   const unitSize = Math.max(13, Math.round(20.5 * sc * (0.55 + 0.45 * tSc)));
   const topY = midY - Math.round((24 + 12 * tSc) * sc);
@@ -950,7 +1114,6 @@ function drawFramelessLeftTripWing(ctx, x, midY, w, sc, d, cfg) {
     drawCarBatteryOutlineIcon(ctx, bx + 10 * batSc, batY, batSc * 1.18, batCol);
     bx += 28 * batSc;
 
-    const socStr = cfg.hasSoc ? `${Math.round(d.battery.soc)}%` : "--%";
     const socStyle = {
       size: Math.max(16, Math.round(25 * batSc)),
       weight: "bold",
@@ -959,21 +1122,34 @@ function drawFramelessLeftTripWing(ctx, x, midY, w, sc, d, cfg) {
       color: cfg.isLowSoc ? "#FF453A" : "#FFFFFF",
       monoDigits: true
     };
-    ctx.drawText(socStr, bx, batY, socStyle);
-    bx += ctx.measureText(socStr, socStyle).width + 10 * batSc;
+    const socW = drawRollingNumber(ctx, state.rollers.soc, bx, batY, socStyle, {
+      stretchX: 1,
+      align: "left",
+      fallbackText: "--",
+      baseAlpha: baseAlpha
+    });
+    bx += socW;
+    ctx.drawText("%", bx, batY, socStyle);
+    bx += ctx.measureText("%", socStyle).width + 10 * batSc;
 
-    const rangeValid = d.trip && d.trip.rangeKm != null && isFinite(d.trip.rangeKm);
-    const rangeStr = rangeValid ? `${Math.round(d.trip.rangeKm)}km` : "--km";
-    const rangeMaxW = Math.max(46 * sc, (x + w + 18 * sc) - bx);
-    ctx.drawText(rangeStr, bx, batY + 0.5 * batSc, {
+    const rangeStyle = {
       size: Math.max(14.5, Math.round(22.5 * batSc)),
       weight: "bold",
       align: "left",
       baseline: "middle",
       color: cfg.isLowSoc ? "#FF6B6B" : "#C8F5D8",
-      monoDigits: true,
-      maxWidth: rangeMaxW
+      monoDigits: true
+    };
+    const kmUnitW = ctx.measureText("km", rangeStyle).width;
+    const rangeMaxW = Math.max(30 * sc, (x + w + 18 * sc) - bx - kmUnitW);
+    const rangeW = drawRollingNumber(ctx, state.rollers.range, bx, batY + 0.5 * batSc, rangeStyle, {
+      stretchX: 1,
+      align: "left",
+      maxWidth: rangeMaxW,
+      fallbackText: "--",
+      baseAlpha: baseAlpha
     });
+    ctx.drawText("km", bx + rangeW, batY + 0.5 * batSc, rangeStyle);
   }
 
   const kmStyle = {
@@ -985,14 +1161,20 @@ function drawFramelessLeftTripWing(ctx, x, midY, w, sc, d, cfg) {
   };
   const kmW = ctx.measureText("km", kmStyle).width;
   const maxDistW = Math.max(60 * sc, w - kmW - 8 * sc);
-  const distAdv = drawWideText(ctx, distStr, x, topY, 1.10, {
+  const distAdv = drawRollingNumber(ctx, state.rollers.tripDist, x, topY, {
     size: numSize,
     weight: "bold",
     align: "left",
     baseline: "middle",
     color: "#FFFFFF",
-    monoDigits: true,
-    maxWidth: maxDistW
+    monoDigits: true
+  }, {
+    stretchX: 1.10,
+    align: "left",
+    maxWidth: maxDistW,
+    fallbackText: "--",
+    baseAlpha: baseAlpha,
+    alwaysPerDigit: true
   });
   ctx.drawText("km", x + Math.min(distAdv, maxDistW) + 6 * sc, topY + Math.round(numSize * 0.12), kmStyle);
 
@@ -1005,29 +1187,31 @@ function drawFramelessLeftTripWing(ctx, x, midY, w, sc, d, cfg) {
   if (fillRatio > 0.01) {
     const barFillCol = cfg.isLowSoc ? "#FF453A" : (cfg.compactNoBars ? "#3CE669" : "#FFFFFF");
     ctx.save();
-    if (cfg.isLowSoc) ctx.setAlpha(cfg.lowPulse);
+    if (cfg.isLowSoc) ctx.setAlpha(baseAlpha * cfg.lowPulse);
     ctx.fillRect(x, barY, Math.max(barH, w * fillRatio), barH, barFillCol, barH * 0.5);
     ctx.restore();
   }
 
-  // 下方：0 h 20 min（温和跟随里程字号缩放，避免越界）
+  // 下方：0 h 20 min（温和跟随里程字号缩放，避免越界 + 滚轮平滑进位）
   const subSc = 0.65 + 0.35 * tSc;
   const botY = midY + Math.round((24 + 11 * subSc) * sc);
-  const durValid = d.trip && d.trip.durationSec != null && isFinite(d.trip.durationSec);
-  const totalMin = durValid ? Math.max(0, Math.floor(d.trip.durationSec / 60)) : null;
-  const hrsStr = totalMin != null ? String(Math.floor(totalMin / 60)) : "--";
-  const minsStr = totalMin != null ? String(totalMin % 60) : "--";
 
   let curX = x;
   const durNumSize = Math.max(17, Math.round(31 * sc * subSc));
   const durUnitSize = Math.max(12.5, Math.round(18 * sc * subSc));
-  curX += drawWideText(ctx, hrsStr, curX, botY, 1.10, {
+  const durStyle = {
     size: durNumSize,
     weight: "bold",
     align: "left",
     baseline: "middle",
     color: "#FFFFFF",
     monoDigits: true
+  };
+  curX += drawRollingNumber(ctx, state.rollers.tripHrs, curX, botY, durStyle, {
+    stretchX: 1.10,
+    align: "left",
+    fallbackText: "--",
+    baseAlpha: baseAlpha
   }) + 5 * sc;
 
   const hStyle = {
@@ -1040,13 +1224,11 @@ function drawFramelessLeftTripWing(ctx, x, midY, w, sc, d, cfg) {
   ctx.drawText("h", curX, botY + 3 * sc, hStyle);
   curX += ctx.measureText("h", hStyle).width + 8 * sc;
 
-  curX += drawWideText(ctx, minsStr, curX, botY, 1.10, {
-    size: durNumSize,
-    weight: "bold",
+  curX += drawRollingNumber(ctx, state.rollers.tripMins, curX, botY, durStyle, {
+    stretchX: 1.10,
     align: "left",
-    baseline: "middle",
-    color: "#FFFFFF",
-    monoDigits: true
+    fallbackText: "--",
+    baseAlpha: baseAlpha
   }) + 5 * sc;
 
   ctx.drawText("min", curX, botY + 3 * sc, hStyle);
@@ -1059,7 +1241,6 @@ function drawFramelessLeftTripWing(ctx, x, midY, w, sc, d, cfg) {
     const voltY = botY + Math.round(39 * sc * subSc);
     const voltSize = Math.max(15, Math.round(22 * sc * infoSc));
     const vdiffSize = Math.max(14, Math.round(20.5 * sc * infoSc));
-    const vText = voltValid ? `${Number(d.battery.voltage).toFixed(1)}V` : "--V";
     const voltStyle = {
       size: voltSize,
       weight: "bold",
@@ -1068,10 +1249,16 @@ function drawFramelessLeftTripWing(ctx, x, midY, w, sc, d, cfg) {
       color: cfg.isLowSoc ? "#FF6B6B" : "#E6F0FA",
       monoDigits: true
     };
-    ctx.drawText(vText, x, voltY, voltStyle);
+    const voltNumW = drawRollingNumber(ctx, state.rollers.voltage, x, voltY, voltStyle, {
+      stretchX: 1,
+      align: "left",
+      fallbackText: "--",
+      baseAlpha: baseAlpha
+    });
+    ctx.drawText("V", x + voltNumW, voltY, voltStyle);
+    const voltW = voltNumW + ctx.measureText("V", voltStyle).width;
 
     if (vdiffInfo) {
-      const voltW = ctx.measureText(vText, voltStyle).width;
       const gapX = Math.round(12 * sc);
       const vdX = x + voltW + gapX;
       const vdStyle = {
@@ -1082,28 +1269,32 @@ function drawFramelessLeftTripWing(ctx, x, midY, w, sc, d, cfg) {
         color: vdiffInfo.color,
         monoDigits: true
       };
+      const deltaW = ctx.measureText("Δ", vdStyle).width;
+      const mvW = ctx.measureText("mV", vdStyle).width;
       const vdMaxW = Math.max(48 * sc, (x + w + 18 * sc) - vdX);
-      const vdW = Math.min(vdMaxW, ctx.measureText(vdiffInfo.text, vdStyle).width);
+      const numMaxW = Math.max(20 * sc, vdMaxW - deltaW - mvW);
+      const numW = measureRollingWidth(ctx, state.rollers.vdiff, vdStyle, 1, numMaxW);
+      const vdW = Math.min(vdMaxW, deltaW + numW + mvW);
       if (vdiffInfo.warn) {
         const pX = 6 * sc;
         const pH = Math.max(20, Math.round(vdiffSize + 8 * sc));
         ctx.fillRect(vdX - pX, voltY - pH * 0.5, vdW + pX * 2, pH, "rgba(255, 69, 58, 0.22)", 6 * sc);
         ctx.strokeRect(vdX - pX, voltY - pH * 0.5, vdW + pX * 2, pH, "rgba(255, 69, 58, 0.72)", 1.1, 6 * sc);
       }
-      ctx.drawText(vdiffInfo.text, vdX, voltY, {
-        size: vdStyle.size,
-        weight: vdStyle.weight,
+      ctx.drawText("Δ", vdX, voltY, vdStyle);
+      const drawnNumW = drawRollingNumber(ctx, state.rollers.vdiff, vdX + deltaW, voltY, vdStyle, {
+        stretchX: 1,
         align: "left",
-        baseline: "middle",
-        color: vdiffInfo.color,
-        monoDigits: true,
-        maxWidth: vdMaxW
+        maxWidth: numMaxW,
+        baseAlpha: baseAlpha
       });
+      ctx.drawText("mV", vdX + deltaW + drawnNumW, voltY, vdStyle);
     }
   }
 }
 
 function drawFramelessRightPowerWing(ctx, gearCx, gearR, barX, midY, barW, sc, d, state, cfg) {
+  const baseAlpha = cfg.baseAlpha != null ? cfg.baseAlpha : 1;
   const pSc = cfg.powerFontScale || 1;
   const barRight = barX + barW;
   const topY = midY - Math.round((25 + 11 * (0.65 + 0.35 * pSc)) * sc);
@@ -1121,31 +1312,30 @@ function drawFramelessRightPowerWing(ctx, gearCx, gearR, barX, midY, barW, sc, d
     });
     ctx.fillRect(barX, midY - barH * 0.5, barW, barH, "#3C4658", barH * 0.5);
 
-    const whValid = d.battery && d.battery.energyWh != null && d.trip && d.trip.distanceKm > 0.2;
-    const whNum = whValid ? String(Math.round(d.battery.energyWh / d.trip.distanceKm)) : "0";
-    drawRightAlignedValueWithUnit(ctx, whNum, "Wh/km", barRight, botY, sc, "#FFFFFF", null, {
+    drawRightAlignedValueWithUnit(ctx, state.rollers.parkWh, "Wh/km", barRight, botY, sc, "#FFFFFF", null, {
       numSize: Math.max(20, Math.round(40 * sc * pSc)),
       unitSize: Math.max(13, Math.round(19.5 * sc * (0.55 + 0.45 * pSc))),
-      maxWidth: barW + 12 * sc
+      maxWidth: barW + 12 * sc,
+      baseAlpha: baseAlpha
     });
     return;
   }
 
-  // 行驶态：放大高对比 (D) 圆环档位徽章
-  const gearLetter = cfg.isFault ? "!" : (cfg.isCruise ? "C" : (cfg.rawGear || (cfg.bleOn ? "D" : "G")));
+  // 行驶态：放大高对比 (D) 圆环档位徽章（档位切换平滑垂直翻转）
   const ringCol = cfg.isFault
     ? "#FF453A"
     : (cfg.isCruise ? "#38BDF8" : (cfg.isRegen ? "#34EE8E" : "#F8FAFC"));
+  const gearTextCol = cfg.isFault ? "#FF453A" : (cfg.isCruise ? "#38BDF8" : (cfg.isRegen ? "#34EE8E" : "#FFFFFF"));
   ctx.fillCircle(gearCx, midY, gearR, "rgba(255, 255, 255, 0.06)");
   ctx.strokeCircle(gearCx, midY, gearR, ringCol, Math.max(1.8, 2.5 * sc));
-  ctx.drawText(gearLetter, gearCx, midY + 0.5 * sc, {
+  drawRollingSymbol(ctx, state.symbols.gearSym, gearCx, midY + 0.5 * sc, {
     size: Math.max(13.5, Math.round(21 * sc)),
     weight: "bold",
     align: "center",
     baseline: "middle",
-    color: cfg.isFault ? "#FF453A" : (cfg.isCruise ? "#38BDF8" : (cfg.isRegen ? "#34EE8E" : "#FFFFFF")),
+    color: gearTextCol,
     monoDigits: true
-  });
+  }, { baseAlpha: baseAlpha, clipW: gearR * 1.75 });
 
   // 关闭上下状态栏时：在右翼顶部与左翼电量行对称展示 [手机电量] + 模式/状态微胶囊
   if (cfg.compactNoBars) {
@@ -1181,50 +1371,56 @@ function drawFramelessRightPowerWing(ctx, gearCx, gearR, barX, midY, barW, sc, d
     ctx.drawText(mTxt, mPx + mPw * 0.5, badgeY, mStyle);
 
     // 模式胶囊左侧紧跟手机电量（竖向手机电芯图标 + 百分比，低电 <=20% 变红）
-    drawCompactPhoneBatteryRight(ctx, mPx - Math.round(12 * sc), badgeY, sc * 1.15, d);
+    drawCompactPhoneBatteryRight(ctx, mPx - Math.round(12 * sc), badgeY, sc * 1.15, d, state, baseAlpha);
   }
 
-  // 上方语义标题：正向“瞬时功率” / 负向回充高亮翠绿“动能回收” / 高能爆发“高能输出”
+  // 上方语义标题：正向“瞬时功率” / 负向回充高亮翠绿“动能回收” / 高能爆发“高能输出”（切换平滑滚入）
   const curPower = cfg.hasPower ? state.smoothPower : 0;
   const isHighOut = cfg.hasPower && curPower >= 4000;
-  const powerTitle = cfg.isRegen ? "动能回收" : (isHighOut ? "高能输出" : "瞬时功率");
   const titleCol = cfg.isRegen ? "#34EE8E" : (isHighOut ? "#FFB84D" : "rgba(238, 244, 252, 0.94)");
-  ctx.drawText(powerTitle, barRight, topY, {
+  drawRollingSymbol(ctx, state.symbols.powerTitleSym, barRight, topY, {
     size: Math.max(14, Math.round(22 * sc * (0.65 + 0.35 * pSc))),
     weight: "bold",
     align: "right",
     baseline: "middle",
     color: titleCol
-  });
+  }, { baseAlpha: baseAlpha, clipW: barW + 40 * sc });
 
   // 中间核心签名组件：66% 零点圆点加粗双向无极功率条（加速纯白/高能金向左延伸，动能回收翠绿向右延伸）
   drawSteplessHorizontalPowerBar(ctx, barX, midY, barW, barH, sc, curPower, cfg.hasPower);
 
-  // 下方大幅功率数值与单位（支持瞬时功率字号滑杆缩放 + 安全防撞宽度）
-  const fmt = formatVideoPower(cfg.hasPower ? state.smoothPower : null, cfg.powerUnit);
-  const valCol = cfg.isRegen ? "#34EE8E" : (isHighOut ? "#FFE099" : "#FFFFFF");
+  // 下方大幅功率数值与单位（临界阻尼 3D 滚动数字 + 丝滑变色 + 安全防撞宽度）
+  const valCol = cfg.smoothPowerColor || (cfg.isRegen ? "#34EE8E" : (isHighOut ? "#FFE099" : "#FFFFFF"));
   const unitCol = cfg.isRegen ? "rgba(52, 238, 142, 0.90)" : "rgba(226, 236, 248, 0.92)";
-  drawRightAlignedValueWithUnit(ctx, fmt.num, fmt.unit, barRight, botY, sc, valCol, unitCol, {
+  drawRightAlignedValueWithUnit(ctx, state.rollers.livePower, state.livePowerUnit || "W", barRight, botY, sc, valCol, unitCol, {
     numSize: Math.max(20, Math.round(42 * sc * pSc)),
     unitSize: Math.max(13, Math.round(21 * sc * (0.55 + 0.45 * pSc))),
-    maxWidth: barW + 12 * sc
+    maxWidth: barW + 12 * sc,
+    baseAlpha: baseAlpha,
+    alwaysPerDigit: true,
+    clipHalfFactor: 0.52
   });
 
   // 与左翼电压+压差水平对称的峰值功率行（同步放大清晰度，与实时正向功率取较大值）
-  const rawPeakW = cfg.bleOn && cfg.hasPower && d.battery.peakPowerW != null && isFinite(d.battery.peakPowerW)
-    ? Number(d.battery.peakPowerW)
-    : null;
-  const peakW = rawPeakW != null ? Math.max(rawPeakW, curPower > 0 ? curPower : 0) : null;
-  if (peakW != null && peakW > 100) {
-    const pFmt = formatVideoPower(peakW, cfg.powerUnit);
-    ctx.drawText(`峰值 ${pFmt.num} ${pFmt.unit}`, barRight, botY + Math.round((30 + 9 * pSc) * sc), {
+  if (state.rollers.peakPower && state.rollers.peakPower.valid) {
+    const peakY = botY + Math.round((30 + 9 * pSc) * sc);
+    const peakStyle = {
       size: Math.max(14, Math.round(19.5 * sc * (0.72 + 0.28 * pSc))),
       weight: "semibold",
       align: "right",
       baseline: "middle",
       color: "rgba(212, 226, 242, 0.90)",
       monoDigits: true
+    };
+    const unitTail = ` ${state.peakPowerUnit || "W"}`;
+    const unitTailW = ctx.measureText(unitTail, peakStyle).width;
+    ctx.drawText(unitTail, barRight, peakY, peakStyle);
+    const numW = drawRollingNumber(ctx, state.rollers.peakPower, barRight - unitTailW, peakY, peakStyle, {
+      stretchX: 1,
+      align: "right",
+      baseAlpha: baseAlpha
     });
+    ctx.drawText("峰值 ", barRight - unitTailW - numW, peakY, peakStyle);
   }
 }
 
@@ -1265,7 +1461,7 @@ function drawSteplessHorizontalPowerBar(ctx, x, midY, w, h, sc, powerW, active) 
   }
 }
 
-function drawRightAlignedValueWithUnit(ctx, numStr, unitStr, rightX, cy, sc, numColor, unitColor, opts) {
+function drawRightAlignedValueWithUnit(ctx, numOrRoller, unitStr, rightX, cy, sc, numColor, unitColor, opts) {
   const o = opts || {};
   const unitSize = o.unitSize != null ? o.unitSize : Math.max(12, Math.round(17 * sc));
   const numSize = o.numSize != null ? o.numSize : Math.max(18, Math.round(31 * sc));
@@ -1279,16 +1475,36 @@ function drawRightAlignedValueWithUnit(ctx, numStr, unitStr, rightX, cy, sc, num
   ctx.drawText(unitStr, rightX, cy + Math.round(numSize * 0.11), unitStyle);
   const unitW = ctx.measureText(unitStr, unitStyle).width;
   const maxNumW = o.maxWidth ? Math.max(48 * sc, o.maxWidth - unitW - 8 * sc) : undefined;
-
-  drawWideText(ctx, numStr, rightX - unitW - 6 * sc, cy, 1.10, {
+  const numStyle = {
     size: numSize,
     weight: "bold",
     align: "right",
     baseline: "middle",
     color: numColor || "#FFFFFF",
-    monoDigits: true,
-    maxWidth: maxNumW
-  });
+    monoDigits: true
+  };
+
+  if (numOrRoller && typeof numOrRoller === "object" && numOrRoller.slots) {
+    drawRollingNumber(ctx, numOrRoller, rightX - unitW - 6 * sc, cy, numStyle, {
+      stretchX: 1.10,
+      align: "right",
+      maxWidth: maxNumW,
+      fallbackText: "--",
+      baseAlpha: o.baseAlpha != null ? o.baseAlpha : 1,
+      alwaysPerDigit: Boolean(o.alwaysPerDigit),
+      clipHalfFactor: o.clipHalfFactor
+    });
+  } else {
+    drawWideText(ctx, String(numOrRoller), rightX - unitW - 6 * sc, cy, 1.10, {
+      size: numSize,
+      weight: "bold",
+      align: "right",
+      baseline: "middle",
+      color: numColor || "#FFFFFF",
+      monoDigits: true,
+      maxWidth: maxNumW
+    });
+  }
 }
 
 // ============================================================================
@@ -1387,14 +1603,27 @@ function drawFramelessGtMusicStage(ctx, stageX, stageTop, stageW, stageH, d, sta
   ctx.fillRect(infoX, progY, infoW * progRatio, progH, "#3898FF", progH * 0.5);
   ctx.fillCircle(infoX + infoW * progRatio, progY + progH * 0.5, progH * 0.88, "#FFFFFF");
 
+  const baseAlpha = cfg.baseAlpha != null ? cfg.baseAlpha : 1;
   const timeStyle = {
     size: Math.max(12.5, Math.round(16 * sc)),
     weight: "semibold",
+    align: "left",
     baseline: "middle",
     color: "rgba(222, 232, 244, 0.90)",
     monoDigits: true
   };
-  ctx.drawText(formatMmSs(curTrackSec), infoX, progY + 23 * sc, timeStyle);
+  const mMinW = drawRollingNumber(ctx, state.rollers.musicMin, infoX, progY + 23 * sc, timeStyle, {
+    stretchX: 1,
+    align: "left",
+    baseAlpha: baseAlpha
+  });
+  ctx.drawText(":", infoX + mMinW, progY + 23 * sc, timeStyle);
+  const colonW = ctx.measureText(":", timeStyle).width;
+  drawRollingNumber(ctx, state.rollers.musicSec, infoX + mMinW + colonW, progY + 23 * sc, timeStyle, {
+    stretchX: 1,
+    align: "left",
+    baseAlpha: baseAlpha
+  });
   ctx.drawText("02:45", infoRight, progY + 23 * sc, {
     size: timeStyle.size,
     weight: "semibold",
@@ -1434,21 +1663,26 @@ function drawPowerTelemetryCurveStage(ctx, stageX, stageTop, stageW, stageH, d, 
     });
   }
 
-  // 左侧栏底部常驻实时车速大读数，确保性能曲线页也能 0.2 秒扫视当前车速
+  // 左侧栏底部常驻实时车速大读数，确保性能曲线页也能 0.2 秒扫视当前车速（3D 滚动数字）
+  const baseAlpha = cfg.baseAlpha != null ? cfg.baseAlpha : 1;
   const spdBoxY = topY + 250 * sc;
   const spdBoxH = Math.max(82 * sc, stageTop + stageH - 12 * sc - spdBoxY);
   if (spdBoxH >= 70 * sc) {
     ctx.fillRect(sideX, spdBoxY, sideW - 12 * sc, spdBoxH, "rgba(18, 24, 34, 0.90)", 10 * sc);
     ctx.strokeRect(sideX, spdBoxY, sideW - 12 * sc, spdBoxH, "rgba(255, 255, 255, 0.12)", 1, 10 * sc);
-    const spdStr = String(Math.round(state.smoothSpeed));
-    drawWideText(ctx, spdStr, sideX + (sideW - 12 * sc) * 0.5, spdBoxY + spdBoxH * 0.42, 1.08, {
+    drawRollingNumber(ctx, state.rollers.mainSpeed, sideX + (sideW - 12 * sc) * 0.5, spdBoxY + spdBoxH * 0.42, {
       size: Math.max(26, Math.round(44 * sc * (cfg.speedFontScale || 1))),
       weight: "bold",
       align: "center",
       baseline: "middle",
       color: "#FFFFFF",
-      monoDigits: true,
-      maxWidth: sideW - 28 * sc
+      monoDigits: true
+    }, {
+      stretchX: 1.08,
+      align: "center",
+      maxWidth: sideW - 28 * sc,
+      baseAlpha: baseAlpha,
+      alwaysPerDigit: true
     });
     ctx.drawText("km/h", sideX + (sideW - 12 * sc) * 0.5, spdBoxY + spdBoxH * 0.80, {
       size: Math.max(11, Math.round(13.5 * sc)),
@@ -1466,15 +1700,10 @@ function drawPowerTelemetryCurveStage(ctx, stageX, stageTop, stageW, stageH, d, 
   const tileH = Math.round(80 * sc);
 
   const curP = cfg.hasPower ? Math.round(state.smoothPower) : null;
-  const rawPeakOut = cfg.bleOn && cfg.hasPower && d.battery.peakPowerW != null ? Math.round(d.battery.peakPowerW) : null;
-  const peakOut = rawPeakOut != null ? Math.max(rawPeakOut, curP != null && curP > 0 ? curP : 0) : null;
-  const rawPeakReg = cfg.bleOn && cfg.hasPower && d.battery.peakRegenW != null ? Math.round(d.battery.peakRegenW) : null;
-  const peakReg = rawPeakReg != null ? Math.min(rawPeakReg, curP != null && curP < 0 ? curP : 0) : null;
-
   const tiles = [
-    { label: "当前功率", val: curP != null ? String(curP) : "--", col: curP != null && curP < -15 ? "#34EE8E" : "#FFFFFF" },
-    { label: "峰值输出", val: peakOut != null ? String(peakOut) : "--", col: "#FFB84D" },
-    { label: "峰值回收", val: peakReg != null ? String(peakReg) : "--", col: "#34EE8E" }
+    { label: "当前功率", roller: state.rollers.livePowerW, col: cfg.smoothPowerColor || (curP != null && curP < -15 ? "#34EE8E" : "#FFFFFF"), perDigit: true },
+    { label: "峰值输出", roller: state.rollers.peakPowerW, col: "#FFB84D", perDigit: false },
+    { label: "峰值回收", roller: state.rollers.peakRegenW, col: "#34EE8E", perDigit: false }
   ];
 
   for (let i = 0; i < 3; i++) {
@@ -1487,10 +1716,12 @@ function drawPowerTelemetryCurveStage(ctx, stageX, stageTop, stageW, stageH, d, 
       baseline: "middle",
       color: "rgba(214, 224, 236, 0.88)"
     });
-    drawRightAlignedValueWithUnit(ctx, tiles[i].val, "W", tx + tileW - 14 * sc, topY + 54 * sc, sc * 0.86, tiles[i].col, null, {
+    drawRightAlignedValueWithUnit(ctx, tiles[i].roller, "W", tx + tileW - 14 * sc, topY + 54 * sc, sc * 0.86, tiles[i].col, null, {
       numSize: Math.max(18, Math.round(28 * sc * Math.min(1.22, cfg.powerFontScale || 1))),
       unitSize: Math.max(11, Math.round(15 * sc)),
-      maxWidth: tileW - 28 * sc
+      maxWidth: tileW - 28 * sc,
+      baseAlpha: baseAlpha,
+      alwaysPerDigit: tiles[i].perDigit
     });
     if (tiles[i].col !== "#FFFFFF") {
       ctx.fillRect(tx + 14 * sc, topY + tileH - 3.5 * sc, 32 * sc, 2.5 * sc, tiles[i].col, 1.2);
@@ -1586,25 +1817,31 @@ function drawNavSplitHudStage(ctx, stageX, stageTop, stageW, stageH, d, state, c
   ctx.setAlpha(cfg.navMix);
 
   // 关闭上下状态栏时：在导航分屏左栏顶部兼容展示电量百分比 + 预计续航 + 翠绿进度条
+  const baseAlpha = cfg.baseAlpha != null ? cfg.baseAlpha : cfg.navMix;
   const barBlockW = Math.min(leftPaneW * 0.92, 286 * sc);
   const blockStart = leftCx - barBlockW * 0.5;
   if (cfg.compactNoBars) {
-    drawCompactFloatingBatteryStrip(ctx, blockStart, stageTop + Math.round(22 * sc), barBlockW, sc, d, cfg);
+    drawCompactFloatingBatteryStrip(ctx, blockStart, stageTop + Math.round(22 * sc), barBlockW, sc, d, state, cfg);
   }
 
   // 左侧无框精简澎湃智驾列：放大巨幅车速 + (D) + 加粗双向无极功率条 + 大号功率与本次里程兜底
   const nSpdSc = cfg.speedFontScale || 1;
   const nPwrSc = cfg.powerFontScale || 1;
   const nTripSc = cfg.tripFontScale || 1;
-  const speedStr = String(Math.round(state.smoothSpeed));
-  drawWideText(ctx, speedStr, leftCx, midY - Math.round((56 + 8 * nSpdSc) * sc), 1.12, {
+  drawRollingNumber(ctx, state.rollers.mainSpeed, leftCx, midY - Math.round((56 + 8 * nSpdSc) * sc), {
     size: Math.round(114 * sc * nSpdSc),
     weight: "bold",
     align: "center",
     baseline: "middle",
     color: "#FFFFFF",
-    monoDigits: true,
-    maxWidth: leftPaneW * 0.90
+    monoDigits: true
+  }, {
+    stretchX: 1.12,
+    align: "center",
+    maxWidth: leftPaneW * 0.90,
+    baseAlpha: baseAlpha,
+    alwaysPerDigit: true,
+    clipHalfFactor: 0.54
   });
   ctx.drawText("km/h", leftCx, midY + Math.round((-2 + 12 * nSpdSc) * sc), {
     size: Math.max(13, Math.round(17.5 * sc * (0.75 + 0.25 * nSpdSc))),
@@ -1618,66 +1855,87 @@ function drawNavSplitHudStage(ctx, stageX, stageTop, stageW, stageH, d, state, c
   const gearR = Math.max(13, 18 * sc);
   const gearCx = blockStart + gearR;
   const pBarY = midY + 52 * sc;
-  const gearLetter = cfg.isFault ? "!" : (cfg.isCruise ? "C" : (cfg.rawGear || (cfg.bleOn ? "D" : "G")));
   const gearCol = cfg.isFault ? "#FF453A" : (cfg.isCruise ? "#38BDF8" : (cfg.isRegen ? "#34EE8E" : "#FFFFFF"));
   ctx.fillCircle(gearCx, pBarY, gearR, "rgba(255, 255, 255, 0.06)");
   ctx.strokeCircle(gearCx, pBarY, gearR, gearCol, Math.max(1.6, 2.2 * sc));
-  ctx.drawText(gearLetter, gearCx, pBarY + 0.5 * sc, {
+  drawRollingSymbol(ctx, state.symbols.gearSym, gearCx, pBarY + 0.5 * sc, {
     size: Math.max(12.5, Math.round(18 * sc)),
     weight: "bold",
     align: "center",
     baseline: "middle",
     color: gearCol,
     monoDigits: true
-  });
+  }, { baseAlpha: baseAlpha, clipW: gearR * 1.75 });
 
   const pBarX = gearCx + gearR + 14 * sc;
   const pBarW = Math.max(70, blockStart + barBlockW - pBarX);
   const curPower = cfg.hasPower ? state.smoothPower : 0;
   drawSteplessHorizontalPowerBar(ctx, pBarX, pBarY, pBarW, Math.max(4.5, 6.8 * sc), sc, curPower, cfg.hasPower);
 
-  // 功率大号读数 + 本次里程（支持独立字号滑杆缩放，回充翠绿高亮）
-  const fmt = formatVideoPower(cfg.hasPower ? state.smoothPower : null, cfg.powerUnit);
-  const pwrCol = cfg.isRegen ? "#34EE8E" : (cfg.hasPower && curPower >= 4000 ? "#FFE099" : "#FFFFFF");
-  const distStr = d.trip && d.trip.distanceKm != null && isFinite(d.trip.distanceKm)
-    ? `${d.trip.distanceKm.toFixed(1)} km`
-    : "-- km";
+  // 功率大号读数 + 本次里程（临界阻尼 3D 滚动数字，回充翠绿高亮）
+  const pwrCol = cfg.smoothPowerColor || (cfg.isRegen ? "#34EE8E" : (cfg.hasPower && curPower >= 4000 ? "#FFE099" : "#FFFFFF"));
   const navReadoutY = pBarY + Math.round((32 + 10 * Math.max(nPwrSc, nTripSc)) * sc);
-  ctx.drawText(distStr, blockStart, navReadoutY, {
+  const navDistStyle = {
     size: Math.max(15, Math.round(25 * sc * nTripSc)),
     weight: "bold",
     align: "left",
     baseline: "middle",
     color: "#FFFFFF",
-    monoDigits: true,
-    maxWidth: barBlockW * 0.48
+    monoDigits: true
+  };
+  const navKmW = ctx.measureText(" km", navDistStyle).width;
+  const navDistMaxW = Math.max(36 * sc, barBlockW * 0.48 - navKmW);
+  const navDistW = drawRollingNumber(ctx, state.rollers.tripDist, blockStart, navReadoutY, navDistStyle, {
+    stretchX: 1,
+    align: "left",
+    maxWidth: navDistMaxW,
+    fallbackText: "--",
+    baseAlpha: baseAlpha
   });
-  ctx.drawText(`${fmt.num} ${fmt.unit}`, blockStart + barBlockW, navReadoutY, {
+  ctx.drawText(" km", blockStart + navDistW, navReadoutY, navDistStyle);
+
+  const navPwrStyle = {
     size: Math.max(16, Math.round(27.5 * sc * nPwrSc)),
     weight: "bold",
     align: "right",
     baseline: "middle",
     color: pwrCol,
-    monoDigits: true,
-    maxWidth: barBlockW * 0.50
+    monoDigits: true
+  };
+  const navPwrUnit = ` ${state.livePowerUnit || "W"}`;
+  const navPwrUnitW = ctx.measureText(navPwrUnit, navPwrStyle).width;
+  ctx.drawText(navPwrUnit, blockStart + barBlockW, navReadoutY, navPwrStyle);
+  drawRollingNumber(ctx, state.rollers.livePower, blockStart + barBlockW - navPwrUnitW, navReadoutY, navPwrStyle, {
+    stretchX: 1,
+    align: "right",
+    maxWidth: Math.max(40 * sc, barBlockW * 0.50 - navPwrUnitW),
+    fallbackText: "--",
+    baseAlpha: baseAlpha,
+    alwaysPerDigit: true,
+    clipHalfFactor: 0.52
   });
 
   // 副行：本次骑行时长 + 放大电池电压与彩色电芯压差兜底
-  const durValid = d.trip && d.trip.durationSec != null && isFinite(d.trip.durationSec);
-  const totalMin = durValid ? Math.max(0, Math.floor(d.trip.durationSec / 60)) : null;
-  const durLabel = totalMin != null ? `${Math.floor(totalMin / 60)}h ${totalMin % 60}m` : "--";
-  const voltValid = d.battery && d.battery.voltage != null && isFinite(d.battery.voltage);
-  const voltLabel = voltValid ? `${Number(d.battery.voltage).toFixed(1)}V` : "--V";
   const navVdiff = resolveVdiffInfo(d.battery && d.battery.vdiffV);
   const navSubY = navReadoutY + Math.round(35 * sc);
-  ctx.drawText(durLabel, blockStart, navSubY, {
+  const durStyle = {
     size: Math.max(13, Math.round(17 * sc)),
     weight: "semibold",
     align: "left",
     baseline: "middle",
     color: "rgba(206, 222, 240, 0.88)",
     monoDigits: true
-  });
+  };
+  if (state.rollers.tripHrs && state.rollers.tripHrs.valid && state.rollers.tripMins && state.rollers.tripMins.valid) {
+    let dCur = blockStart;
+    dCur += drawRollingNumber(ctx, state.rollers.tripHrs, dCur, navSubY, durStyle, { stretchX: 1, align: "left", baseAlpha: baseAlpha });
+    ctx.drawText("h ", dCur, navSubY, durStyle);
+    dCur += ctx.measureText("h ", durStyle).width;
+    dCur += drawRollingNumber(ctx, state.rollers.tripMins, dCur, navSubY, durStyle, { stretchX: 1, align: "left", baseAlpha: baseAlpha });
+    ctx.drawText("m", dCur, navSubY, durStyle);
+  } else {
+    ctx.drawText("--", blockStart, navSubY, durStyle);
+  }
 
   let navRightCursor = blockStart + barBlockW;
   if (navVdiff) {
@@ -1689,23 +1947,40 @@ function drawNavSplitHudStage(ctx, stageX, stageTop, stageW, stageH, d, state, c
       color: navVdiff.color,
       monoDigits: true
     };
-    const vdW = ctx.measureText(navVdiff.text, vdStyle).width;
+    const mvW = ctx.measureText("mV", vdStyle).width;
+    const deltaW = ctx.measureText("Δ", vdStyle).width;
+    const vdNumW = measureRollingWidth(ctx, state.rollers.vdiff, vdStyle, 1);
+    const vdW = deltaW + vdNumW + mvW;
     if (navVdiff.warn) {
       const pX = 5 * sc;
       const pH = Math.max(19, Math.round(vdStyle.size + 7 * sc));
       ctx.fillRect(navRightCursor - vdW - pX, navSubY - pH * 0.5, vdW + pX * 2, pH, "rgba(255, 69, 58, 0.22)", 5 * sc);
       ctx.strokeRect(navRightCursor - vdW - pX, navSubY - pH * 0.5, vdW + pX * 2, pH, "rgba(255, 69, 58, 0.72)", 1, 5 * sc);
     }
-    ctx.drawText(navVdiff.text, navRightCursor, navSubY, vdStyle);
-    navRightCursor -= vdW + Math.round(10 * sc);
+    ctx.drawText("mV", navRightCursor, navSubY, vdStyle);
+    const drawnVdW = drawRollingNumber(ctx, state.rollers.vdiff, navRightCursor - mvW, navSubY, vdStyle, {
+      stretchX: 1,
+      align: "right",
+      baseAlpha: baseAlpha
+    });
+    ctx.drawText("Δ", navRightCursor - mvW - drawnVdW, navSubY, vdStyle);
+    navRightCursor -= (deltaW + drawnVdW + mvW) + Math.round(10 * sc);
   }
-  ctx.drawText(voltLabel, navRightCursor, navSubY, {
+  const navVoltStyle = {
     size: Math.max(14, Math.round(18.5 * sc)),
     weight: "bold",
     align: "right",
     baseline: "middle",
     color: cfg.isLowSoc ? "#FF6B6B" : "#E6F0FA",
     monoDigits: true
+  };
+  const vUnitW = ctx.measureText("V", navVoltStyle).width;
+  ctx.drawText("V", navRightCursor, navSubY, navVoltStyle);
+  drawRollingNumber(ctx, state.rollers.voltage, navRightCursor - vUnitW, navSubY, navVoltStyle, {
+    stretchX: 1,
+    align: "right",
+    fallbackText: "--",
+    baseAlpha: baseAlpha
   });
 
   // 右侧嵌入高德导航地图视口
@@ -1733,13 +2008,13 @@ function drawNavSplitHudStage(ctx, stageX, stageTop, stageW, stageH, d, state, c
 // 6. 原视频 1:1 底部车况通栏与 5 枚无框悬浮 Dock 图标
 // ============================================================================
 
-function drawCompactPhoneBatteryRight(ctx, rightX, cy, sc, d) {
+function drawCompactPhoneBatteryRight(ctx, rightX, cy, sc, d, state, baseAlpha) {
+  const bAlpha = baseAlpha != null ? baseAlpha : 1;
   const phoneBat = d.device && d.device.phoneBatteryPct != null && isFinite(d.device.phoneBatteryPct)
     ? ZeewhoUtils.clamp(Math.round(d.device.phoneBatteryPct), 0, 100)
     : null;
   if (phoneBat == null) return 0;
   const pCol = phoneBat <= 20 ? "#FF453A" : (d.device.phoneCharging ? "#34EE8E" : "rgba(220, 232, 246, 0.90)");
-  const pbTxt = `${phoneBat}%`;
   const pbStyle = {
     size: Math.max(12, Math.round(15.5 * sc)),
     weight: "bold",
@@ -1748,20 +2023,26 @@ function drawCompactPhoneBatteryRight(ctx, rightX, cy, sc, d) {
     color: pCol,
     monoDigits: true
   };
-  ctx.drawText(pbTxt, rightX, cy + 0.5 * sc, pbStyle);
-  const pbW = ctx.measureText(pbTxt, pbStyle).width;
+  const pctW = ctx.measureText("%", pbStyle).width;
+  ctx.drawText("%", rightX, cy + 0.5 * sc, pbStyle);
+  const pbNumW = drawRollingNumber(ctx, state && state.rollers && state.rollers.phoneBat, rightX - pctW, cy + 0.5 * sc, pbStyle, {
+    stretchX: 1,
+    align: "right",
+    baseAlpha: bAlpha
+  });
+  const pbW = pctW + pbNumW;
   drawMiniPhoneBatteryIcon(ctx, rightX - pbW - 9 * sc, cy, sc, phoneBat / 100, pCol);
   return pbW + 18 * sc;
 }
 
-function drawCompactFloatingBatteryStrip(ctx, x, cy, maxW, sc, d, cfg) {
+function drawCompactFloatingBatteryStrip(ctx, x, cy, maxW, sc, d, state, cfg) {
   // 关闭上下栏时的通用轻量电量兼容条（左侧电车电池+SOC+续航+绿条，右侧兼容展示手机电量）
+  const baseAlpha = cfg.baseAlpha != null ? cfg.baseAlpha : 1;
   let cx = x;
   const batCol = cfg.isLowSoc ? "#FF453A" : "#3CE669";
   drawCarBatteryOutlineIcon(ctx, cx + 10 * sc, cy, sc * 1.12, batCol);
   cx += 26 * sc;
 
-  const socStr = cfg.hasSoc ? `${Math.round(d.battery.soc)}%` : "--%";
   const socStyle = {
     size: Math.max(14.5, Math.round(21.5 * sc)),
     weight: "bold",
@@ -1770,26 +2051,38 @@ function drawCompactFloatingBatteryStrip(ctx, x, cy, maxW, sc, d, cfg) {
     color: cfg.isLowSoc ? "#FF453A" : "#FFFFFF",
     monoDigits: true
   };
-  ctx.drawText(socStr, cx, cy, socStyle);
-  cx += ctx.measureText(socStr, socStyle).width + 9 * sc;
+  const socNumW = drawRollingNumber(ctx, state.rollers.soc, cx, cy, socStyle, {
+    stretchX: 1,
+    align: "left",
+    fallbackText: "--",
+    baseAlpha: baseAlpha
+  });
+  cx += socNumW;
+  ctx.drawText("%", cx, cy, socStyle);
+  cx += ctx.measureText("%", socStyle).width + 9 * sc;
 
   // 右侧若空间充裕同步展示手机电量
-  const rightUsed = maxW >= 210 * sc ? drawCompactPhoneBatteryRight(ctx, x + maxW, cy, sc * 1.05, d) : 0;
+  const rightUsed = maxW >= 210 * sc ? drawCompactPhoneBatteryRight(ctx, x + maxW, cy, sc * 1.05, d, state, baseAlpha) : 0;
   const rangeAvailW = Math.max(40 * sc, x + maxW - (rightUsed > 0 ? rightUsed + 10 * sc : 0) - cx);
 
-  const rangeValid = d.trip && d.trip.rangeKm != null && isFinite(d.trip.rangeKm);
-  const rangeStr = rangeValid ? `${Math.round(d.trip.rangeKm)}km` : "--km";
   const rangeStyle = {
     size: Math.max(13.5, Math.round(19.5 * sc)),
     weight: "bold",
     align: "left",
     baseline: "middle",
     color: cfg.isLowSoc ? "#FF6B6B" : "#C8F5D8",
-    monoDigits: true,
-    maxWidth: rangeAvailW
+    monoDigits: true
   };
-  ctx.drawText(rangeStr, cx, cy + 0.5 * sc, rangeStyle);
-  const rangeW = Math.min(rangeAvailW, ctx.measureText(rangeStr, rangeStyle).width);
+  const kmW = ctx.measureText("km", rangeStyle).width;
+  const rangeNumW = drawRollingNumber(ctx, state.rollers.range, cx, cy + 0.5 * sc, rangeStyle, {
+    stretchX: 1,
+    align: "left",
+    maxWidth: Math.max(24 * sc, rangeAvailW - kmW),
+    fallbackText: "--",
+    baseAlpha: baseAlpha
+  });
+  ctx.drawText("km", cx + rangeNumW, cy + 0.5 * sc, rangeStyle);
+  const rangeW = Math.min(rangeAvailW, rangeNumW + kmW);
 
   const barW = Math.min(maxW, Math.max(120 * sc, (cx - x) + rangeW));
   const barH = Math.max(3.8, 5.4 * sc);
@@ -1797,13 +2090,13 @@ function drawCompactFloatingBatteryStrip(ctx, x, cy, maxW, sc, d, cfg) {
   ctx.fillRect(x, barY, barW, barH, "rgba(255, 255, 255, 0.20)", barH * 0.5);
   if (cfg.hasSoc && cfg.socRatio > 0.01) {
     ctx.save();
-    if (cfg.isLowSoc) ctx.setAlpha(cfg.lowPulse != null ? cfg.lowPulse : 1);
+    if (cfg.isLowSoc) ctx.setAlpha(baseAlpha * (cfg.lowPulse != null ? cfg.lowPulse : 1));
     ctx.fillRect(x, barY, Math.max(barH, barW * cfg.socRatio), barH, cfg.isLowSoc ? "#FF453A" : "#3CE669", barH * 0.5);
     ctx.restore();
   }
 }
 
-function drawVideoBottomDockBar(ctx, x, lineY, w, h, d, cfg) {
+function drawVideoBottomDockBar(ctx, x, lineY, w, h, d, state, cfg) {
   // 贯穿式清晰分割线
   ctx.drawLine(x, lineY, x + w, lineY, "rgba(255, 255, 255, 0.20)", 1.2);
 
@@ -1814,9 +2107,7 @@ function drawVideoBottomDockBar(ctx, x, lineY, w, h, d, cfg) {
   const bScale = Math.min(baseBScale * (cfg.barFontScale || 1), availW / 760, (h / 70) * 1.15);
   const midY = lineY + h * 0.50;
 
-  // 1) 最左侧：总里程 ODO（放大加粗高对比，温和响应公里/里程字号滑杆）
-  const odoValid = d.trip && d.trip.odometerKm != null && isFinite(d.trip.odometerKm);
-  const odoNum = odoValid ? d.trip.odometerKm.toFixed(1) : "--";
+  // 1) 最左侧：总里程 ODO（放大加粗高对比 + 3D 滚动数字，温和响应公里/里程字号滑杆）
   const odoBoost = ZeewhoUtils.clamp(0.75 + 0.25 * (cfg.tripFontScale || 1), 0.90, 1.12);
   let leftCur = x + 4 * bScale;
   const odoNumStyle = {
@@ -1827,8 +2118,12 @@ function drawVideoBottomDockBar(ctx, x, lineY, w, h, d, cfg) {
     color: "#FFFFFF",
     monoDigits: true
   };
-  ctx.drawText(odoNum, leftCur, midY, odoNumStyle);
-  leftCur += ctx.measureText(odoNum, odoNumStyle).width + 3.5 * bScale;
+  leftCur += drawRollingNumber(ctx, state.rollers.odo, leftCur, midY, odoNumStyle, {
+    stretchX: 1,
+    align: "left",
+    fallbackText: "--",
+    baseAlpha: 1
+  }) + 3.5 * bScale;
 
   const smallUnitStyle = {
     size: Math.max(10.5, Math.round(13.5 * bScale)),
@@ -1840,8 +2135,8 @@ function drawVideoBottomDockBar(ctx, x, lineY, w, h, d, cfg) {
   ctx.drawText("km", leftCur, midY + 2 * bScale, smallUnitStyle);
   leftCur += ctx.measureText("km", smallUnitStyle).width + Math.round(20 * bScale);
 
-  // 2) 左内侧：前轮胎压与温度（带“前”微标 + 异常气压红警胶囊）
-  drawBottomTireReadout(ctx, leftCur, midY, bScale, "前", d.tire && d.tire.frontBar, d.tire && d.tire.frontTempC, "left");
+  // 2) 左内侧：前轮胎压与温度（带“前”微标 + 异常气压红警胶囊 + 平滑滚动数值）
+  drawBottomTireReadout(ctx, leftCur, midY, bScale, "前", d.tire && d.tire.frontBar, state.rollers.tireFBar, state.rollers.tireFTemp, "left");
 
   // 5) 最右侧：高对比彩色驾驶模式微胶囊（亮红运动 / 海湾蓝舒适 / 极光绿经济）
   let modeTxt = "运动";
@@ -1890,8 +2185,8 @@ function drawVideoBottomDockBar(ctx, x, lineY, w, h, d, cfg) {
   ctx.drawText(modeTxt, modePillX + modePillW * 0.5, midY, modeStyle);
   const rightTireAnchor = modePillX - Math.round(18 * bScale);
 
-  // 4) 右内侧：后轮胎压与温度（带“后”微标 + 异常气压红警胶囊）
-  drawBottomTireReadout(ctx, rightTireAnchor, midY, bScale, "后", d.tire && d.tire.rearBar, d.tire && d.tire.rearTempC, "right");
+  // 4) 右内侧：后轮胎压与温度（带“后”微标 + 异常气压红警胶囊 + 平滑滚动数值）
+  drawBottomTireReadout(ctx, rightTireAnchor, midY, bScale, "后", d.tire && d.tire.rearBar, state.rollers.tireRBar, state.rollers.tireRTemp, "right");
 
   // 3) 正中央：原视频 5 枚无框矢量 Dock 图标（消息 / 导航 / 仪表 / 音乐 / 设置）
   const dockCenterX = cfg.badgeReserveW > 0 ? (x + availW * 0.50) : (x + w * 0.50);
@@ -1911,14 +2206,10 @@ function drawVideoBottomDockBar(ctx, x, lineY, w, h, d, cfg) {
   }
 }
 
-function drawBottomTireReadout(ctx, anchorX, midY, sc, posLabel, rawBar, rawTemp, alignMode) {
+function drawBottomTireReadout(ctx, anchorX, midY, sc, posLabel, rawBar, barRoller, tempRoller, alignMode) {
   const hasBar = rawBar != null && isFinite(rawBar);
-  const hasTemp = rawTemp != null && isFinite(rawTemp);
   const barVal = hasBar ? Number(rawBar) : null;
   const isWarn = barVal != null && (barVal < 1.8 || barVal > 3.2);
-
-  const barNum = barVal != null ? barVal.toFixed(1) : "--";
-  const tempNum = hasTemp ? String(Math.round(rawTemp)) : "--";
 
   const tagStyle = {
     size: Math.max(9.5, Math.round(11.5 * sc)),
@@ -1960,9 +2251,9 @@ function drawBottomTireReadout(ctx, anchorX, midY, sc, posLabel, rawBar, rawTemp
     color: "rgba(210, 222, 236, 0.86)"
   };
 
-  const w1 = ctx.measureText(barNum, numStyle).width;
+  const w1 = measureRollingWidth(ctx, barRoller, numStyle, 1, undefined, "--");
   const w2 = ctx.measureText("bar", unitStyle).width;
-  const w3 = ctx.measureText(tempNum, tempNumStyle).width;
+  const w3 = measureRollingWidth(ctx, tempRoller, tempNumStyle, 1, undefined, "--");
   const w4 = ctx.measureText("°C", degUnitStyle).width;
   const gTag = 6 * sc;
   const g1 = 3 * sc;
@@ -1985,12 +2276,10 @@ function drawBottomTireReadout(ctx, anchorX, midY, sc, posLabel, rawBar, rawTemp
   ctx.drawText(posLabel, curX + tagS * 0.5, midY + 0.5 * sc, tagStyle);
   curX += tagS + gTag;
 
-  ctx.drawText(barNum, curX, midY, numStyle);
-  curX += w1 + g1;
+  curX += drawRollingNumber(ctx, barRoller, curX, midY, numStyle, { stretchX: 1, align: "left", fallbackText: "--", baseAlpha: 1 }) + g1;
   ctx.drawText("bar", curX, midY + 2 * sc, unitStyle);
   curX += w2 + g2;
-  ctx.drawText(tempNum, curX, midY, tempNumStyle);
-  curX += w3 + g3;
+  curX += drawRollingNumber(ctx, tempRoller, curX, midY, tempNumStyle, { stretchX: 1, align: "left", fallbackText: "--", baseAlpha: 1 }) + g3;
   ctx.drawText("°C", curX, midY + 1.5 * sc, degUnitStyle);
 }
 
@@ -2253,7 +2542,848 @@ function drawLargeTransportControls(ctx, cx, cy, sc) {
 }
 
 // ============================================================================
-// 8. 状态颜色映射、格式化与 ZeewhoLayout 兼容降级辅助函数
+// 8. 临界阻尼 3D 滚动数字引擎（HyperOS / SU7 丝滑数字滚轮与物理弹簧）
+// ============================================================================
+
+function stepCriticallyDampedSpring(pos, vel, target, omega, dt) {
+  const diff = pos - target;
+  const e = Math.exp(-omega * dt);
+  const b = vel + omega * diff;
+  const nextPos = target + (diff + b * dt) * e;
+  const nextVel = (vel - omega * b * dt) * e;
+  return [nextPos, nextVel];
+}
+
+function applyHysteresisInt(currInt, smoothVal, rawVal, baseDeadband, fastThreshold, snapZero) {
+  if (snapZero && rawVal < 0.35 && smoothVal < 0.45) return 0;
+  const delta = Math.abs(rawVal - smoothVal);
+  const fastRatio = ZeewhoUtils.clamp(delta / Math.max(0.1, fastThreshold), 0, 1);
+  const deadband = baseDeadband * (1 - fastRatio);
+  let res = currInt;
+  if (smoothVal > res + 0.5 + deadband) {
+    res = Math.round(smoothVal);
+  } else if (smoothVal < res - 0.5 - deadband) {
+    res = Math.round(smoothVal);
+  }
+  return snapZero ? Math.max(0, res) : res;
+}
+
+function applyPowerDeadband(currW, smoothW, rawW) {
+  if (Math.abs(rawW) < 4 && Math.abs(smoothW) < 6) return 0;
+  const delta = Math.abs(rawW - smoothW);
+  const fastRatio = ZeewhoUtils.clamp(delta / 18, 0, 1);
+  const deadband = 2.2 * (1 - fastRatio);
+  if (Math.abs(smoothW - currW) > 0.5 + deadband) {
+    return Math.round(smoothW);
+  }
+  return currW;
+}
+
+function resolvePowerUseKw(powerW, unitSetting, prevUseKw) {
+  if (unitSetting.indexOf("始终千瓦") >= 0) return true;
+  if (unitSetting.indexOf("始终瓦特") >= 0) return false;
+  const absP = Math.abs(powerW || 0);
+  if (prevUseKw) return absP >= 9800;
+  return absP >= 10000;
+}
+
+function targetPowerTextRgb(hasPower, isRegen, powerW) {
+  if (!hasPower) return [255, 255, 255];
+  if (isRegen) return [52, 238, 142];
+  if (powerW >= 4000) return [255, 224, 153];
+  return [255, 255, 255];
+}
+
+function getOrCreateRoller(state, key, maxSlots) {
+  if (!state.rollers) state.rollers = {};
+  let r = state.rollers[key];
+  if (!r) {
+    const count = maxSlots || 7;
+    const slots = [];
+    for (let i = 0; i < count; i++) {
+      slots.push({ pos: 0, vel: 0, pres: 0, presVel: 0, holdTarget: 0 });
+    }
+    r = {
+      inited: false,
+      valid: false,
+      decimals: 0,
+      minDigits: 1,
+      wrapMod: 0,
+      wrapOffset: 0,
+      lastRawInt: 0,
+      scaledInt: 0,
+      isNeg: false,
+      signPres: 0,
+      signPresVel: 0,
+      animating: false,
+      motionEcho: false,
+      slots: slots
+    };
+    state.rollers[key] = r;
+  }
+  return r;
+}
+
+function getSlotRadix(placeIdx, wrapMod) {
+  if (wrapMod === 60 && placeIdx === 1) return 6;
+  return 10;
+}
+
+function updateNumericRoller(state, key, rawNum, opts) {
+  const o = opts || {};
+  const r = getOrCreateRoller(state, key, o.maxSlots || 7);
+  const dt = o.dt || 0.016;
+  const decimals = o.decimals || 0;
+  const minDigits = Math.max(decimals + 1, o.minDigits || 1);
+  const wrapMod = o.wrapMod || 0;
+  const valid = o.valid !== false && rawNum != null && isFinite(rawNum);
+
+  r.motionEcho = Boolean(o.motionEcho);
+
+  if (!valid) {
+    r.valid = false;
+    r.inited = false;
+    r.animating = false;
+    return r;
+  }
+
+  const pow10 = decimals === 0 ? 1 : (decimals === 1 ? 10 : Math.pow(10, decimals));
+  const numVal = Number(rawNum);
+  const scaledInt = Math.round(Math.abs(numVal) * pow10);
+  const isNeg = numVal < 0 && scaledInt > 0;
+  const activeCount = Math.min(r.slots.length, Math.max(minDigits, String(scaledInt).length));
+
+  // 精度切换（如 W <-> kW 自动切档）时做轻柔单步入场而非跨量级暴冲
+  const formatSwitched = r.inited && r.decimals !== decimals;
+
+  r.valid = true;
+  r.decimals = decimals;
+  r.minDigits = minDigits;
+  r.wrapMod = wrapMod;
+  r.scaledInt = scaledInt;
+  r.isNeg = isNeg;
+
+  if (!r.inited) {
+    r.wrapOffset = 0;
+    r.lastRawInt = scaledInt;
+    r.signPres = isNeg ? 1 : 0;
+    r.signPresVel = 0;
+    let div = 1;
+    for (let p = 0; p < r.slots.length; p++) {
+      const s = r.slots[p];
+      const active = p < activeCount;
+      const t = Math.floor(scaledInt / div);
+      s.pos = t;
+      s.vel = 0;
+      s.holdTarget = t;
+      s.pres = active ? 1 : 0;
+      s.presVel = 0;
+      div *= 10;
+    }
+    r.animating = false;
+    r.inited = true;
+    return r;
+  }
+
+  // 60 进制分钟/秒表 59 -> 00 顺向上滚（而非倒转 59 格）
+  if (wrapMod > 0 && !formatSwitched) {
+    if (scaledInt < r.lastRawInt && (r.lastRawInt - scaledInt) > wrapMod * 0.5) {
+      r.wrapOffset += wrapMod;
+    } else if (scaledInt > r.lastRawInt && (scaledInt - r.lastRawInt) > wrapMod * 0.5) {
+      r.wrapOffset -= wrapMod;
+    }
+  } else if (formatSwitched) {
+    r.wrapOffset = 0;
+  }
+  r.lastRawInt = scaledInt;
+
+  const effectiveInt = scaledInt + r.wrapOffset;
+  const baseOmega = o.omega || 18.0;
+  const placeDecay = o.placeDecay != null ? o.placeDecay : 2.2;
+  const presOmega = o.presOmega || 16.5;
+
+  // 负号平滑淡入/滑展
+  const targetSignPres = isNeg ? 1 : 0;
+  const sgStep = stepCriticallyDampedSpring(r.signPres, r.signPresVel, targetSignPres, presOmega, dt);
+  r.signPres = ZeewhoUtils.clamp(sgStep[0], 0, 1);
+  r.signPresVel = sgStep[1];
+  if (Math.abs(r.signPres - targetSignPres) < 0.003 && Math.abs(r.signPresVel) < 0.015) {
+    r.signPres = targetSignPres;
+    r.signPresVel = 0;
+  }
+
+  let animating = r.signPres > 0.003 && r.signPres < 0.997;
+  let div = 1;
+
+  for (let p = 0; p < r.slots.length; p++) {
+    const s = r.slots[p];
+    const active = p < activeCount;
+    const radix = getSlotRadix(p, wrapMod);
+    const target = Math.floor(effectiveInt / div);
+    div *= 10;
+
+    if (formatSwitched) {
+      s.pos = active ? (target - 0.50) : target;
+      s.vel = 0;
+      s.holdTarget = target;
+      s.pres = active ? 0.25 : 0;
+      s.presVel = 0;
+    }
+
+    const targetPres = active ? 1 : 0;
+    // 新高位激活（如 9 -> 10）：从略低于目标 0.55 格柔和上浮入场
+    if (active && s.pres < 0.02) {
+      s.pos = target - 0.55;
+      s.vel = 0;
+      s.holdTarget = target;
+    }
+
+    let slotTarget = target;
+    if (active) {
+      s.holdTarget = target;
+      // 同余无损最短前向追赶：按 radix 整数倍快进隐藏圈数，当前可见数字与相位绝不跳变，方向 100% 保持
+      const diff = target - s.pos;
+      if (diff >= radix) {
+        s.pos += Math.floor(diff / radix) * radix;
+      } else if (diff <= -radix) {
+        s.pos += Math.ceil(diff / radix) * radix;
+      }
+    } else {
+      // 高位退场（如 10 -> 9）：轻柔下沉淡出并收窄宽度
+      slotTarget = s.holdTarget - 0.55;
+    }
+
+    const placeOmega = Math.max(10.5, baseOmega - p * placeDecay);
+    if (active || s.pres > 0.003) {
+      const pStep = stepCriticallyDampedSpring(s.pos, s.vel, slotTarget, placeOmega, dt);
+      s.pos = pStep[0];
+      s.vel = pStep[1];
+      if (active && Math.abs(s.pos - slotTarget) < 0.0025 && Math.abs(s.vel) < 0.018) {
+        s.pos = slotTarget;
+        s.vel = 0;
+      }
+    } else {
+      s.pos = target;
+      s.vel = 0;
+    }
+
+    const prStep = stepCriticallyDampedSpring(s.pres, s.presVel, targetPres, presOmega, dt);
+    s.pres = ZeewhoUtils.clamp(prStep[0], 0, 1);
+    s.presVel = prStep[1];
+    if (Math.abs(s.pres - targetPres) < 0.003 && Math.abs(s.presVel) < 0.015) {
+      s.pres = targetPres;
+      s.presVel = 0;
+    }
+
+    if (s.pres > 0.003) {
+      const frac = s.pos - Math.floor(s.pos);
+      if (
+        (s.pres < 0.997) ||
+        (frac > 0.002 && frac < 0.998) ||
+        Math.abs(s.vel) > 0.02
+      ) {
+        animating = true;
+      }
+    }
+  }
+
+  r.animating = animating;
+  return r;
+}
+
+function formatRollerStaticText(r) {
+  let raw = String(r.scaledInt);
+  while (raw.length < r.minDigits) raw = "0" + raw;
+  if (r.decimals > 0) {
+    const splitAt = raw.length - r.decimals;
+    raw = raw.slice(0, splitAt) + "." + raw.slice(splitAt);
+  }
+  return (r.isNeg ? "-" : "") + raw;
+}
+
+function computeRollingLayout(ctx, r, style, stretchX, maxWidth, fallbackText) {
+  const s = style || {};
+  const stX = stretchX || 1;
+  const mStyle = {
+    size: s.size,
+    font: s.font,
+    weight: s.weight,
+    monoDigits: true
+  };
+  if (!r || !r.valid) {
+    const fb = fallbackText != null ? fallbackText : "--";
+    const rawW = ctx.measureText(fb, mStyle).width * stX;
+    const fitX = maxWidth && rawW > maxWidth ? (maxWidth / rawW) : 1;
+    return {
+      isFallback: true,
+      fallbackText: fb,
+      totalW: rawW,
+      renderedW: rawW * fitX,
+      fitX: fitX,
+      effStretchX: stX * fitX
+    };
+  }
+
+  const digitW = ctx.measureText("8", mStyle).width;
+  const dotW = r.decimals > 0 ? ctx.measureText(".", mStyle).width : 0;
+  const signW = r.signPres > 0.004 ? ctx.measureText("-", mStyle).width : 0;
+  const slotDigitW = digitW * stX;
+  const slotDotW = dotW * stX;
+  const slotSignW = signW * stX;
+
+  let highest = r.minDigits - 1;
+  for (let p = r.slots.length - 1; p >= r.minDigits; p--) {
+    if (r.slots[p].pres > 0.004) {
+      highest = p;
+      break;
+    }
+  }
+
+  let totalW = r.signPres > 0.004 ? (slotSignW * r.signPres) : 0;
+  for (let p = highest; p >= 0; p--) {
+    totalW += slotDigitW * r.slots[p].pres;
+    if (r.decimals > 0 && p === r.decimals) {
+      totalW += slotDotW;
+    }
+  }
+  const fitX = maxWidth && totalW > maxWidth ? (maxWidth / totalW) : 1;
+  return {
+    isFallback: false,
+    highest: highest,
+    digitW: digitW,
+    slotDigitW: slotDigitW * fitX,
+    slotDotW: slotDotW * fitX,
+    slotSignW: slotSignW * fitX,
+    totalW: totalW,
+    renderedW: totalW * fitX,
+    fitX: fitX,
+    effStretchX: stX * fitX
+  };
+}
+
+function measureRollingWidth(ctx, r, style, stretchX, maxWidth, fallbackText) {
+  return computeRollingLayout(ctx, r, style, stretchX, maxWidth, fallbackText).renderedW;
+}
+
+function quantizeAlpha(a) {
+  const c = ZeewhoUtils.clamp(a, 0, 1);
+  if (c >= 0.992) return 1;
+  if (c <= 0.012) return 0;
+  return Math.round(c * 24) / 24;
+}
+
+function drawRollingGlyph(ctx, ch, cx, cy, yOff, scaleX, scaleY, alpha, baseAlpha, charStyle) {
+  const finalAlpha = quantizeAlpha(baseAlpha * alpha);
+  if (finalAlpha <= 0) return;
+  ctx.save();
+  ctx.translate(cx, cy + yOff);
+  ctx.scale(scaleX, scaleY);
+  if (finalAlpha < 0.999) {
+    ctx.setAlpha(finalAlpha);
+  }
+  ctx.drawText(ch, 0, 0, charStyle);
+  ctx.restore();
+}
+
+function drawRollingNumber(ctx, r, x, y, style, opts) {
+  const o = opts || {};
+  const s = style || {};
+  const stX = o.stretchX || 1;
+  const align = o.align || s.align || "left";
+  const baseAlpha = o.baseAlpha != null ? o.baseAlpha : 1;
+  const fallbackText = o.fallbackText != null ? o.fallbackText : "--";
+  const layout = computeRollingLayout(ctx, r, s, stX, o.maxWidth, fallbackText);
+
+  if (layout.isFallback) {
+    const fbStyle = {
+      size: s.size,
+      color: s.color,
+      font: s.font,
+      weight: s.weight,
+      align: align,
+      baseline: s.baseline || "middle",
+      monoDigits: true,
+      maxWidth: o.maxWidth
+    };
+    if (stX !== 1) {
+      drawWideText(ctx, layout.fallbackText, x, y, stX, fbStyle);
+    } else {
+      ctx.drawText(layout.fallbackText, x, y, fbStyle);
+    }
+    return layout.renderedW;
+  }
+
+  // 非主舞台次级数字在完全静止时走单次绘制极速通道（零额外开销）
+  if (!r.animating && !o.alwaysPerDigit) {
+    const txt = formatRollerStaticText(r);
+    const staticStyle = {
+      size: s.size,
+      color: s.color,
+      font: s.font,
+      weight: s.weight,
+      align: align,
+      baseline: s.baseline || "middle",
+      monoDigits: true,
+      maxWidth: o.maxWidth
+    };
+    if (stX !== 1) {
+      return Math.min(o.maxWidth || Infinity, drawWideText(ctx, txt, x, y, stX, staticStyle));
+    }
+    ctx.drawText(txt, x, y, staticStyle);
+    const measured = ctx.measureText(txt, staticStyle).width;
+    return o.maxWidth ? Math.min(o.maxWidth, measured) : measured;
+  }
+
+  const fontSize = Number(s.size) || 24;
+  const charStyle = {
+    size: fontSize,
+    color: s.color || "#FFFFFF",
+    font: s.font,
+    weight: s.weight || "bold",
+    align: "center",
+    baseline: "middle",
+    monoDigits: true
+  };
+
+  let leftX = x;
+  if (align === "center") {
+    leftX = x - layout.renderedW * 0.5;
+  } else if (align === "right") {
+    leftX = x - layout.renderedW;
+  }
+
+  const shouldClip = r.animating;
+  if (shouldClip) {
+    const clipHalfH = fontSize * (o.clipHalfFactor || 0.56);
+    const clipPadX = Math.max(8, fontSize * 0.52);
+    ctx.save();
+    ctx.clipRect(leftX - clipPadX, y - clipHalfH, layout.renderedW + clipPadX * 2, clipHalfH * 2, 0);
+  }
+
+  let curX = leftX;
+  const travel = fontSize * 0.72;
+
+  // 负号滑入槽
+  if (r.signPres > 0.004) {
+    const sw = layout.slotSignW * r.signPres;
+    const signAlpha = Math.pow(r.signPres, 1.2);
+    const signScale = 0.78 + 0.22 * r.signPres;
+    drawRollingGlyph(
+      ctx,
+      "-",
+      curX + sw * 0.5,
+      y,
+      (1 - r.signPres) * fontSize * 0.16,
+      layout.effStretchX * signScale,
+      signScale,
+      signAlpha,
+      baseAlpha,
+      charStyle
+    );
+    curX += sw;
+  }
+
+  // 高位 -> 低位逐槽绘制 3D 圆柱滚动滚轮
+  for (let p = layout.highest; p >= 0; p--) {
+    const slot = r.slots[p];
+    const pres = slot.pres;
+    const sw = layout.slotDigitW * pres;
+    if (pres > 0.004) {
+      const slotCx = curX + sw * 0.5;
+      const radix = getSlotRadix(p, r.wrapMod);
+      const lo = Math.floor(slot.pos);
+      const frac = slot.pos - lo;
+      const presScaleX = 0.84 + 0.16 * pres;
+      const presScaleY = 0.82 + 0.18 * pres;
+      const presAlpha = Math.pow(pres, 1.2);
+
+      if (frac < 0.0025 || frac > 0.9975) {
+        const snapped = frac > 0.5 ? (lo + 1) : lo;
+        const digitChar = String(((snapped % radix) + radix) % radix);
+        drawRollingGlyph(
+          ctx,
+          digitChar,
+          slotCx,
+          y,
+          0,
+          layout.effStretchX * presScaleX,
+          presScaleY,
+          presAlpha,
+          baseAlpha,
+          charStyle
+        );
+      } else {
+        const dLo = String(((lo % radix) + radix) % radix);
+        const dHi = String((((lo + 1) % radix) + radix) % radix);
+
+        // 离开数字（数值增加时向上滚出，减少时从上方滚入；3D 柱面透视压扁 + 边缘自然消隐零硬切）
+        const pLo = -frac;
+        const absLo = frac;
+        const aLo = Math.pow(Math.cos(absLo * Math.PI * 0.5), 2.15) * presAlpha;
+        const syLo = (1 - 0.36 * absLo * absLo) * presScaleY;
+        const sxLo = (1 - 0.10 * absLo * absLo) * presScaleX;
+        const yLo = pLo * travel;
+
+        // 进入数字（数值增加时从下方滚入，减少时向下滚出）
+        const pHi = 1 - frac;
+        const absHi = 1 - frac;
+        const aHi = Math.pow(Math.cos(absHi * Math.PI * 0.5), 2.15) * presAlpha;
+        const syHi = (1 - 0.36 * absHi * absHi) * presScaleY;
+        const sxHi = (1 - 0.10 * absHi * absHi) * presScaleX;
+        const yHi = pHi * travel;
+
+        // 急加速/急减速时的微弱方向运动残影（仅高速滚动时浮现，赋予 120Hz 视觉丝滑感）
+        if (r.motionEcho && Math.abs(slot.vel) > 3.2) {
+          const echoStrength = ZeewhoUtils.smoothstep((Math.abs(slot.vel) - 3.2) / 6.5);
+          const echoShift = ZeewhoUtils.clamp(slot.vel * 0.014, -0.13, 0.13) * travel;
+          if (aLo >= aHi) {
+            drawRollingGlyph(ctx, dLo, slotCx, y, yLo + echoShift, layout.effStretchX * sxLo, syLo, aLo * 0.13 * echoStrength, baseAlpha, charStyle);
+          } else {
+            drawRollingGlyph(ctx, dHi, slotCx, y, yHi + echoShift, layout.effStretchX * sxHi, syHi, aHi * 0.13 * echoStrength, baseAlpha, charStyle);
+          }
+        }
+
+        drawRollingGlyph(ctx, dLo, slotCx, y, yLo, layout.effStretchX * sxLo, syLo, aLo, baseAlpha, charStyle);
+        drawRollingGlyph(ctx, dHi, slotCx, y, yHi, layout.effStretchX * sxHi, syHi, aHi, baseAlpha, charStyle);
+      }
+      curX += sw;
+    }
+
+    if (r.decimals > 0 && p === r.decimals) {
+      drawRollingGlyph(ctx, ".", curX + layout.slotDotW * 0.5, y, 0, layout.effStretchX, 1, 1, baseAlpha, charStyle);
+      curX += layout.slotDotW;
+    }
+  }
+
+  if (shouldClip) {
+    ctx.restore();
+  }
+  return layout.renderedW;
+}
+
+function updateSymbolSlot(state, key, text, dt, omega) {
+  if (!state.symbols) state.symbols = {};
+  let sym = state.symbols[key];
+  const nextText = String(text || "");
+  if (!sym) {
+    sym = { curr: nextText, prev: nextText, prog: 1, vel: 0 };
+    state.symbols[key] = sym;
+    return sym;
+  }
+  if (nextText !== sym.curr) {
+    sym.prev = sym.curr;
+    sym.curr = nextText;
+    sym.prog = 0;
+    sym.vel = 0;
+  }
+  if (sym.prog < 1) {
+    const step = stepCriticallyDampedSpring(sym.prog, sym.vel, 1, omega || 17.0, dt);
+    sym.prog = ZeewhoUtils.clamp(step[0], 0, 1);
+    sym.vel = step[1];
+    if (1 - sym.prog < 0.003 && Math.abs(sym.vel) < 0.02) {
+      sym.prog = 1;
+      sym.vel = 0;
+    }
+  }
+  return sym;
+}
+
+function drawRollingSymbol(ctx, sym, x, y, style, opts) {
+  if (!sym) return;
+  const o = opts || {};
+  const s = style || {};
+  const baseAlpha = o.baseAlpha != null ? o.baseAlpha : 1;
+  if (sym.prog >= 0.997) {
+    ctx.drawText(sym.curr, x, y, s);
+    return;
+  }
+
+  const fontSize = Number(s.size) || 20;
+  const align = s.align || "center";
+  const clipW = o.clipW || Math.max(fontSize * 5, 120);
+  const clipHalfH = fontSize * 0.64;
+  let clipX = x - clipW * 0.5;
+  if (align === "left") clipX = x - 8;
+  else if (align === "right") clipX = x - clipW + 8;
+
+  const p = sym.prog;
+  const travel = fontSize * 0.86;
+  const aPrev = quantizeAlpha(baseAlpha * Math.pow(Math.cos(p * Math.PI * 0.5), 1.5));
+  const aCurr = quantizeAlpha(baseAlpha * Math.pow(Math.sin(p * Math.PI * 0.5), 1.35));
+
+  ctx.save();
+  ctx.clipRect(clipX, y - clipHalfH, clipW, clipHalfH * 2, 0);
+
+  if (aPrev > 0) {
+    ctx.save();
+    ctx.translate(x, y - p * travel);
+    ctx.scale(1, 1 - 0.22 * p * p);
+    if (aPrev < 0.999) ctx.setAlpha(aPrev);
+    ctx.drawText(sym.prev, 0, 0, s);
+    ctx.restore();
+  }
+  if (aCurr > 0) {
+    const q = 1 - p;
+    ctx.save();
+    ctx.translate(x, y + q * travel);
+    ctx.scale(1, 1 - 0.22 * q * q);
+    if (aCurr < 0.999) ctx.setAlpha(aCurr);
+    ctx.drawText(sym.curr, 0, 0, s);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+function updateAllHudRollers(state, d, cfg) {
+  const dt = cfg.dt;
+
+  // 1. 中央/导航/曲线主车速滚轮
+  updateNumericRoller(state, "mainSpeed", state.speedDisplayInt, {
+    dt: dt,
+    decimals: 0,
+    minDigits: 1,
+    omega: 20.5,
+    placeDecay: 2.6,
+    presOmega: 17.5,
+    motionEcho: true,
+    valid: true
+  });
+
+  // 2. 瞬时功率滚轮（支持 W / kW 单位设置与滞回切档，负向回充平滑滑出负号）
+  const liveUseKw = Boolean(state.powerUseKw);
+  state.livePowerUnit = liveUseKw ? "kW" : "W";
+  const liveVal = cfg.hasPower ? (liveUseKw ? (state.smoothPower / 1000) : state.powerDisplayW) : null;
+  updateNumericRoller(state, "livePower", liveVal, {
+    dt: dt,
+    decimals: liveUseKw ? 1 : 0,
+    minDigits: liveUseKw ? 2 : 1,
+    omega: 21.5,
+    placeDecay: 2.2,
+    presOmega: 18.0,
+    motionEcho: true,
+    valid: cfg.hasPower
+  });
+
+  // 性能功率曲线瓦特实时瓦特槽
+  updateNumericRoller(state, "livePowerW", cfg.hasPower ? state.powerDisplayW : null, {
+    dt: dt,
+    decimals: 0,
+    minDigits: 1,
+    omega: 21.0,
+    placeDecay: 2.2,
+    presOmega: 18.0,
+    motionEcho: true,
+    valid: cfg.hasPower
+  });
+
+  // 峰值输出 / 峰值回收
+  const curPower = cfg.hasPower ? state.smoothPower : 0;
+  const rawPeakW = cfg.bleOn && cfg.hasPower && d.battery && d.battery.peakPowerW != null && isFinite(d.battery.peakPowerW)
+    ? Number(d.battery.peakPowerW)
+    : null;
+  const peakW = rawPeakW != null ? Math.max(rawPeakW, curPower > 0 ? curPower : 0) : null;
+  const peakValid = peakW != null && peakW > 100;
+  const peakUseKw = peakValid ? resolvePowerUseKw(peakW, cfg.powerUnit, false) : (cfg.powerUnit.indexOf("始终千瓦") >= 0);
+  state.peakPowerUnit = peakUseKw ? "kW" : "W";
+  updateNumericRoller(state, "peakPower", peakValid ? (peakUseKw ? (peakW / 1000) : Math.round(peakW)) : null, {
+    dt: dt,
+    decimals: peakUseKw ? 1 : 0,
+    minDigits: peakUseKw ? 2 : 1,
+    omega: 16.5,
+    placeDecay: 2.0,
+    presOmega: 16.0,
+    valid: peakValid
+  });
+
+  updateNumericRoller(state, "peakPowerW", peakW != null ? Math.round(peakW) : null, {
+    dt: dt,
+    decimals: 0,
+    minDigits: 1,
+    omega: 16.5,
+    placeDecay: 2.0,
+    presOmega: 16.0,
+    valid: peakW != null
+  });
+
+  const rawPeakReg = cfg.bleOn && cfg.hasPower && d.battery && d.battery.peakRegenW != null && isFinite(d.battery.peakRegenW)
+    ? Number(d.battery.peakRegenW)
+    : null;
+  const peakReg = rawPeakReg != null ? Math.min(rawPeakReg, curPower < 0 ? curPower : 0) : null;
+  updateNumericRoller(state, "peakRegenW", peakReg != null ? Math.round(peakReg) : null, {
+    dt: dt,
+    decimals: 0,
+    minDigits: 1,
+    omega: 16.5,
+    placeDecay: 2.0,
+    presOmega: 16.0,
+    valid: peakReg != null
+  });
+
+  // P 档行程能耗 Wh/km
+  const whValid = d.battery && d.battery.energyWh != null && d.trip && d.trip.distanceKm > 0.2;
+  const whVal = whValid ? Math.round(d.battery.energyWh / d.trip.distanceKm) : 0;
+  updateNumericRoller(state, "parkWh", whVal, {
+    dt: dt,
+    decimals: 0,
+    minDigits: 1,
+    omega: 16.0,
+    placeDecay: 2.0,
+    valid: true
+  });
+
+  // 3. 左翼里程 / 时长 / 电压 / 压差
+  const distValid = d.trip && d.trip.distanceKm != null && isFinite(d.trip.distanceKm);
+  updateNumericRoller(state, "tripDist", distValid ? Number(d.trip.distanceKm) : null, {
+    dt: dt,
+    decimals: 1,
+    minDigits: 2,
+    omega: 16.5,
+    placeDecay: 2.2,
+    valid: distValid
+  });
+
+  const durValid = d.trip && d.trip.durationSec != null && isFinite(d.trip.durationSec);
+  const totalMin = durValid ? Math.max(0, Math.floor(d.trip.durationSec / 60)) : null;
+  updateNumericRoller(state, "tripHrs", totalMin != null ? Math.floor(totalMin / 60) : null, {
+    dt: dt,
+    decimals: 0,
+    minDigits: 1,
+    omega: 15.0,
+    valid: durValid
+  });
+  updateNumericRoller(state, "tripMins", totalMin != null ? (totalMin % 60) : null, {
+    dt: dt,
+    decimals: 0,
+    minDigits: 1,
+    omega: 15.5,
+    wrapMod: 60,
+    valid: durValid
+  });
+
+  const voltValid = d.battery && d.battery.voltage != null && isFinite(d.battery.voltage);
+  updateNumericRoller(state, "voltage", voltValid ? Number(d.battery.voltage) : null, {
+    dt: dt,
+    decimals: 1,
+    minDigits: 2,
+    omega: 16.0,
+    valid: voltValid
+  });
+
+  const vdiffInfo = resolveVdiffInfo(d.battery && d.battery.vdiffV);
+  updateNumericRoller(state, "vdiff", vdiffInfo ? vdiffInfo.mv : null, {
+    dt: dt,
+    decimals: 0,
+    minDigits: 1,
+    omega: 16.0,
+    valid: Boolean(vdiffInfo)
+  });
+
+  // 4. 顶部状态栏 SOC / 续航 / 电池温度 / 手机电量 / 时钟
+  updateNumericRoller(state, "soc", cfg.hasSoc ? Math.round(d.battery.soc) : null, {
+    dt: dt,
+    decimals: 0,
+    minDigits: 1,
+    omega: 15.5,
+    valid: cfg.hasSoc
+  });
+
+  const rangeValid = d.trip && d.trip.rangeKm != null && isFinite(d.trip.rangeKm);
+  updateNumericRoller(state, "range", rangeValid ? Math.round(d.trip.rangeKm) : null, {
+    dt: dt,
+    decimals: 0,
+    minDigits: 1,
+    omega: 15.5,
+    valid: rangeValid
+  });
+
+  const tempValid = d.battery && d.battery.tempC != null && isFinite(d.battery.tempC);
+  updateNumericRoller(state, "batTemp", tempValid ? Math.round(d.battery.tempC) : null, {
+    dt: dt,
+    decimals: 0,
+    minDigits: 1,
+    omega: 14.5,
+    valid: tempValid
+  });
+
+  const phoneBat = d.device && d.device.phoneBatteryPct != null && isFinite(d.device.phoneBatteryPct)
+    ? ZeewhoUtils.clamp(Math.round(d.device.phoneBatteryPct), 0, 100)
+    : null;
+  updateNumericRoller(state, "phoneBat", phoneBat, {
+    dt: dt,
+    decimals: 0,
+    minDigits: 1,
+    omega: 14.5,
+    valid: phoneBat != null
+  });
+
+  const hhmmStr = d.time && typeof d.time.hhmm === "string" ? d.time.hhmm : "";
+  const clockMatch = /^(\d{1,2}):(\d{2})$/.exec(hhmmStr);
+  updateNumericRoller(state, "clockH", clockMatch ? Number(clockMatch[1]) : null, {
+    dt: dt,
+    decimals: 0,
+    minDigits: 2,
+    omega: 14.5,
+    valid: Boolean(clockMatch)
+  });
+  updateNumericRoller(state, "clockM", clockMatch ? Number(clockMatch[2]) : null, {
+    dt: dt,
+    decimals: 0,
+    minDigits: 2,
+    omega: 14.5,
+    wrapMod: 60,
+    valid: Boolean(clockMatch)
+  });
+
+  // 5. 底部车况通栏 ODO / 前后轮胎压与温度
+  const odoValid = d.trip && d.trip.odometerKm != null && isFinite(d.trip.odometerKm);
+  updateNumericRoller(state, "odo", odoValid ? Number(d.trip.odometerKm) : null, {
+    dt: dt,
+    decimals: 1,
+    minDigits: 2,
+    omega: 15.5,
+    valid: odoValid
+  });
+
+  const fBar = d.tire && d.tire.frontBar != null && isFinite(d.tire.frontBar) ? Number(d.tire.frontBar) : null;
+  const fTmp = d.tire && d.tire.frontTempC != null && isFinite(d.tire.frontTempC) ? Math.round(d.tire.frontTempC) : null;
+  const rBar = d.tire && d.tire.rearBar != null && isFinite(d.tire.rearBar) ? Number(d.tire.rearBar) : null;
+  const rTmp = d.tire && d.tire.rearTempC != null && isFinite(d.tire.rearTempC) ? Math.round(d.tire.rearTempC) : null;
+  updateNumericRoller(state, "tireFBar", fBar, { dt: dt, decimals: 1, minDigits: 2, omega: 14.5, valid: fBar != null });
+  updateNumericRoller(state, "tireFTemp", fTmp, { dt: dt, decimals: 0, minDigits: 1, omega: 14.5, valid: fTmp != null });
+  updateNumericRoller(state, "tireRBar", rBar, { dt: dt, decimals: 1, minDigits: 2, omega: 14.5, valid: rBar != null });
+  updateNumericRoller(state, "tireRTemp", rTmp, { dt: dt, decimals: 0, minDigits: 1, omega: 14.5, valid: rTmp != null });
+
+  // 6. GT 音乐计时器 mm:ss
+  const durSec = durValid ? Math.max(0, Math.floor(d.trip.durationSec)) : 122;
+  const curTrackSec = durSec % 165;
+  updateNumericRoller(state, "musicMin", Math.floor(curTrackSec / 60), {
+    dt: dt,
+    decimals: 0,
+    minDigits: 2,
+    omega: 15.0,
+    valid: true
+  });
+  updateNumericRoller(state, "musicSec", curTrackSec % 60, {
+    dt: dt,
+    decimals: 0,
+    minDigits: 2,
+    omega: 16.5,
+    wrapMod: 60,
+    valid: true
+  });
+
+  // 7. 档位字母徽章与功率状态标题垂直滚入槽
+  const gearLetter = cfg.isFault ? "!" : (cfg.isCruise ? "C" : (cfg.rawGear || (cfg.bleOn ? "D" : "G")));
+  updateSymbolSlot(state, "gearSym", gearLetter, dt, 18.0);
+
+  const isHighOut = cfg.hasPower && curPower >= 4000;
+  const powerTitle = cfg.isRegen ? "动能回收" : (isHighOut ? "高能输出" : "瞬时功率");
+  updateSymbolSlot(state, "powerTitleSym", powerTitle, dt, 16.0);
+}
+
+// ============================================================================
+// 9. 状态颜色映射、格式化与 ZeewhoLayout 兼容降级辅助函数
 // ============================================================================
 
 function resolveVdiffInfo(vdiffV) {
