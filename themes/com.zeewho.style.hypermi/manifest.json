@@ -3,7 +3,7 @@
   "id": "com.zeewho.style.hypermi",
   "name": "澎湃座舱 · 无极光翼",
   "shortTag": "澎湃车机",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "minApiVersion": 1,
   "author": "zeewho-labs",
   "authorUrl": "https://github.com/zeewho-labs/themes",
@@ -49,6 +49,15 @@
       "default": "SU7 Ultra 点阵"
     },
     {
+      "key": "boostSpeedKmh",
+      "type": "number",
+      "label": "加速特效速度 (km/h)",
+      "min": 20,
+      "max": 100,
+      "step": 5,
+      "default": 60
+    },
+    {
       "key": "powerUnit",
       "type": "select",
       "label": "功率显示单位",
@@ -71,18 +80,9 @@
       "default": 100
     },
     {
-      "key": "powerFontScale",
+      "key": "wingFontScale",
       "type": "number",
-      "label": "瞬时功率字号 (%)",
-      "min": 75,
-      "max": 140,
-      "step": 5,
-      "default": 100
-    },
-    {
-      "key": "tripFontScale",
-      "type": "number",
-      "label": "公里/里程字号 (%)",
+      "label": "两翼字号 (%)",
       "min": 75,
       "max": 140,
       "step": 5,

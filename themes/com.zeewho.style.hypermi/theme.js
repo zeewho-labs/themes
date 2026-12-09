@@ -35,9 +35,18 @@ ZeewhoTheme.register({
     const mediaTitle = String(settings.mediaTitle != null ? settings.mediaTitle : "Oscillation · SNAP NOW!");
     const showPowerWings = settings.showPowerWings !== false;
     const speedFontScale = resolveFontScale(settings.speedFontScale, 0.75, 1.35);
-    const powerFontScale = resolveFontScale(settings.powerFontScale, 0.75, 1.40);
-    const tripFontScale = resolveFontScale(settings.tripFontScale, 0.75, 1.40);
+    const hasWingScale = settings.wingFontScale != null;
+    const wingFontScale = resolveFontScale(settings.wingFontScale, 0.75, 1.40);
+    const powerFontScale = hasWingScale ? wingFontScale : resolveFontScale(settings.powerFontScale, 0.75, 1.40);
+    const tripFontScale = hasWingScale ? wingFontScale : resolveFontScale(settings.tripFontScale, 0.75, 1.40);
     const barFontScale = resolveFontScale(settings.barFontScale, 0.80, 1.30);
+    const boostSpeedKmh = ZeewhoUtils.clamp(
+      settings.boostSpeedKmh != null && isFinite(Number(settings.boostSpeedKmh))
+        ? Number(settings.boostSpeedKmh)
+        : 60,
+      20,
+      120
+    );
 
     const rawSpeed = d.speed && d.speed.kmh != null && isFinite(d.speed.kmh) ? Number(d.speed.kmh) : 0;
     const hasPower = Boolean(d.battery && d.battery.powerW != null && isFinite(d.battery.powerW));
@@ -61,16 +70,16 @@ ZeewhoTheme.register({
     // 解析当前驾驶模式语义：sport（运动·烈焰红） / comfort（舒适·海湾蓝） / eco（经济·极光绿）
     const modeKey = resolveModeKey(driveStyle, d.drive && d.drive.mode, bleOn);
 
-    // 加速特效连续触发强度（功率 >= 3200W 起渐入，>= 4600W 满额爆发；无功率时按高速比例触发）
-    const boostTarget = (!isRegen && !isPark)
-      ? (hasPower
-          ? ZeewhoUtils.clamp((rawPower - 3200) / 1400, 0, 1)
-          : ZeewhoUtils.clamp((rawSpeed - scaleMax * 0.72) / (scaleMax * 0.16), 0, 1))
+    // 加速特效连续触发强度：车速 >= boostSpeedKmh（起手 0.40 并在 +10 km/h 满额）或 功率 >= 3200W 均可触发；回充/P 档除外
+    const speedBoost = rawSpeed >= boostSpeedKmh
+      ? ZeewhoUtils.clamp(0.40 + ((rawSpeed - boostSpeedKmh) / 10) * 0.60, 0.40, 1)
       : 0;
+    const powerBoost = hasPower ? ZeewhoUtils.clamp((rawPower - 3200) / 1400, 0, 1) : 0;
+    const boostTarget = (!isRegen && !isPark) ? Math.max(speedBoost, powerBoost) : 0;
     const isFullBoost = boostTarget >= 0.70;
     const speedFlowFactor = ZeewhoUtils.clamp(
-      Math.max(rawSpeed / Math.max(60, scaleMax), hasPower ? (rawPower / 5600) : 0),
-      0.40,
+      Math.max(rawSpeed / Math.max(50, boostSpeedKmh + 15), hasPower ? (rawPower / 5600) : 0),
+      0.45,
       1.35
     );
 
