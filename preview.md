@@ -12,7 +12,7 @@
 | 主题 | 标签 | 版本 | 布局模式 | 导航支持 | 作者 | 下载包 |
 | --- | --- | :---: | :---: | :---: | --- | --- |
 | [猪猪侠 · 五灵超星](#theme-com-zeewho-style-ggbond) | `猪猪侠` | `v1.2.0` | `responsive` | 支持 | zeewho-labs | [ZIP (441.6 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip) |
-| [澎湃座舱 · 无极光翼](#theme-com-zeewho-style-hypermi) | `澎湃车机` | `v1.3.0` | `responsive` | 支持 | zeewho-labs | [ZIP (656.9 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip) |
+| [澎湃座舱 · 无极光翼](#theme-com-zeewho-style-hypermi) | `澎湃车机` | `v1.4.0` | `responsive` | 支持 | zeewho-labs | [ZIP (665.8 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip) |
 
 ---
 
@@ -49,11 +49,11 @@
 <a id="theme-com-zeewho-style-hypermi"></a>
 ## 澎湃座舱 · 无极光翼
 
-- **ID**：`com.zeewho.style.hypermi` ｜ **版本**：`v1.3.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
-- **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`15 FPS` ｜ **标签**：`澎湃车机` `科幻` `竞速` `导航`
-- **源码与下载**：[查看源码](themes/com.zeewho.style.hypermi/) ｜ [下载主题包（656.9 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip)
+- **ID**：`com.zeewho.style.hypermi` ｜ **版本**：`v1.4.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`20 FPS` ｜ **标签**：`澎湃车机` `科幻` `竞速` `导航`
+- **源码与下载**：[查看源码](themes/com.zeewho.style.hypermi/) ｜ [下载主题包（665.8 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip)
 
-> 1:1复刻小米SU7翻转仪表与九号五寸屏澎湃车机UI：纯黑无框座舱、对称动态变色氛围光柱、双向零点无极水平功率条、双侧弧形滚动速度标尺、SU7 Ultra黄金点阵氮气动效、GT音乐与实时功率曲线多视图及高德导航无缝嵌入。
+> 1:1复刻小米SU7翻转仪表与九号五寸屏澎湃车机UI：纯黑无框座舱、临界阻尼3D滚动数字滚轮、对称动态变色氛围光柱、双向零点无极水平功率条、双侧弧形滚动速度标尺、SU7 Ultra黄金点阵氮气动效及高德导航无缝嵌入。
 
 ![澎湃座舱 · 无极光翼 - 城市巡航（1024×600）](previews/com.zeewho.style.hypermi/cruise.png)
 
