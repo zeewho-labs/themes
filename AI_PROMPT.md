@@ -55,6 +55,7 @@
   },
   "settings": [
     { "key": "accentColor", "type": "color", "label": "主题主色", "default": "#34C759" },
+    { "key": "speedFontScale", "type": "number", "label": "车速字号 (%)", "min": 75, "max": 135, "step": 5, "default": 100 },
     { "key": "showScreenInfo", "type": "bool", "label": "显示屏幕信息", "default": false }
   ]
 }
