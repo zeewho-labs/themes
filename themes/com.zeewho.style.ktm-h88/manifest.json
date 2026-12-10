@@ -3,11 +3,11 @@
   "id": "com.zeewho.style.ktm-h88",
   "name": "KTM H88 · KISKA 竞速座舱",
   "shortTag": "KTM H88",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minApiVersion": 1,
   "author": "zeewho-labs",
   "authorUrl": "https://github.com/zeewho-labs/themes",
-  "description": "复刻 KISKA x KTM H88 8.8英寸横向 TFT 仪表设计：纯黑防眩光工业座舱、橙红渐变横向线性标尺与白刃游标、定制斜杠零切角竞速字形、990 RC R 赛道对称双翼模式及高德导航无损分屏。",
+  "description": "KISKA × KTM H88 风格仪表，带橙红线性标尺、斜杠零车速字形、RC R 双翼版式及高德导航分屏。模式切换使用写实场景、前景骑手掠过和车体分解回装，支持极核 AE5 与 KTM 街车。",
   "preview": "preview.png",
   "appearance": "dark",
   "tags": ["racing", "mechanical", "navigation"],
@@ -17,7 +17,7 @@
     "supportsNavigation": true,
     "usesMapBackdrop": true,
     "continuousDynamic": true,
-    "preferredFps": 15
+    "preferredFps": 20
   },
   "settings": [
     {
@@ -26,6 +26,13 @@
       "label": "座舱版式",
       "options": ["H88 公路线性主表", "RC R 赛道对称双翼"],
       "default": "H88 公路线性主表"
+    },
+    {
+      "key": "vehicleModel",
+      "type": "select",
+      "label": "切换特效车型",
+      "options": ["极核 AE5", "KTM 竞速街车"],
+      "default": "极核 AE5"
     },
     {
       "key": "rideModeStyle",
@@ -92,18 +99,9 @@
       "default": 100
     },
     {
-      "key": "wingFontScale",
+      "key": "auxFontScale",
       "type": "number",
-      "label": "副区数据字号 (%)",
-      "min": 80,
-      "max": 130,
-      "step": 5,
-      "default": 100
-    },
-    {
-      "key": "barFontScale",
-      "type": "number",
-      "label": "顶底栏字号 (%)",
+      "label": "副区与顶底栏字号 (%)",
       "min": 80,
       "max": 125,
       "step": 5,

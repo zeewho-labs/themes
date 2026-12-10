@@ -26,6 +26,7 @@ ZeewhoTheme.register({
 
     const settings = (d && d.settings) || {};
     const cockpitLayout = String(settings.cockpitLayout || "H88 公路线性主表");
+    const vehicle = settings.vehicleModel === "KTM 竞速街车" ? MODE_VEHICLES.ktm : MODE_VEHICLES.ae5;
     const rideModeStyle = String(settings.rideModeStyle || "跟随车辆");
     const ribbonMetric = String(settings.ribbonMetric || "车速标尺 (×10 km/h)");
     const customHex = sanitizeHexColor(settings.accentColor, "#FF5500");
@@ -37,12 +38,26 @@ ZeewhoTheme.register({
     const powerUnit = String(settings.powerUnit || "自动切换 (W/kW)");
     const showGhostZeros = settings.showGhostZeros !== false;
     const showStatusBars = settings.showStatusBars !== false;
+    const modeFxEnabled = settings.modeSwitchFx !== false;
     const speedFontScale = resolveScale(settings.speedFontScale, 0.75, 1.30);
-    const wingFontScale = resolveScale(settings.wingFontScale, 0.80, 1.30);
-    const barFontScale = resolveScale(settings.barFontScale, 0.80, 1.25);
+    const auxFontScale = resolveScale(settings.auxFontScale, 0.80, 1.25);
+    const wingFontScale = settings.wingFontScale != null ? resolveScale(settings.wingFontScale, 0.80, 1.30) : auxFontScale;
+    const barFontScale = settings.barFontScale != null ? resolveScale(settings.barFontScale, 0.80, 1.25) : auxFontScale;
 
     const dt = ZeewhoUtils.clamp((d.time && d.time.dt) || 0.016, 0.001, 0.25);
     const now = (d.time && d.time.nowSec) || 0;
+
+    if (modeFxEnabled && state.warmedVehicle !== vehicle.hero) {
+      const warm = asset => ctx.drawImage(asset, -2, -2, 1, 1, { alpha: 0 });
+      if (!state.warmedPlates) {
+        for (const key of Object.keys(MODE_SCENES)) warm(MODE_SCENES[key].plate);
+        state.warmedPlates = true;
+      }
+      warm(vehicle.hero);
+      warm(vehicle.rider);
+      for (const [key] of vehicle.parts) warm(MODE_PARTS_COMMON[key][0]);
+      state.warmedVehicle = vehicle.hero;
+    }
 
     const bleOn = Boolean(d.device && d.device.bleConnected);
     const navActive = Boolean(d.nav && d.nav.active);
@@ -69,7 +84,7 @@ ZeewhoTheme.register({
     const modeInfo = resolveModeProfile(rideModeStyle, drv.mode, bleOn, customHex);
     const ribbonSpec = resolveRibbonTarget(ribbonMetric, rawSpeed, scaleMax, hasPower, rawPower, hasRpm, rawRpm);
 
-    if (!state.inited) {
+    if (!state.telemetryInited) {
       state.smoothSpeed = rawSpeed;
       state.smoothPower = rawPower;
       state.smoothSoc = rawSoc;
@@ -79,7 +94,7 @@ ZeewhoTheme.register({
       state.modeR = modeInfo.rgb[0];
       state.modeG = modeInfo.rgb[1];
       state.modeB = modeInfo.rgb[2];
-      state.inited = true;
+      state.telemetryInited = true;
     } else {
       state.smoothSpeed = ZeewhoUtils.damp(state.smoothSpeed, rawSpeed, 14, dt);
       state.smoothPower = ZeewhoUtils.damp(state.smoothPower, rawPower, 11, dt);
@@ -91,6 +106,39 @@ ZeewhoTheme.register({
       state.modeG = ZeewhoUtils.damp(state.modeG, modeInfo.rgb[1], 8, dt);
       state.modeB = ZeewhoUtils.damp(state.modeB, modeInfo.rgb[2], 8, dt);
     }
+
+    // Mode-switch VFX state machine (first frame settles immediately without false trigger)
+    if (!state.modeInited) {
+      state.lastModeKey = modeInfo.key;
+      state.lastModeProfile = cloneModeProfile(modeInfo);
+      state.modeFx = createIdleModeFx(modeInfo);
+      state.modeInited = true;
+    } else {
+      if (modeInfo.key !== state.lastModeKey) {
+        if (modeFxEnabled) {
+          triggerModeSwitchFx(state.modeFx, state.lastModeProfile, modeInfo);
+        } else {
+          state.modeFx = createIdleModeFx(modeInfo);
+        }
+        state.lastModeKey = modeInfo.key;
+        state.lastModeProfile = cloneModeProfile(modeInfo);
+      } else if (modeInfo.key === "custom") {
+        // Keep custom accent live without re-triggering drawer during color picker drag
+        state.lastModeProfile = cloneModeProfile(modeInfo);
+        if (state.modeFx && state.modeFx.nextMode && state.modeFx.nextMode.key === "custom") {
+          state.modeFx.nextMode = cloneModeProfile(modeInfo);
+        }
+      }
+      stepModeSwitchFx(state.modeFx, dt, modeFxEnabled && !isFault);
+    }
+
+    const modeFx = state.modeFx;
+    const fxActive = Boolean(modeFx && modeFx.active);
+    const modeRailSheen = (modeFx && modeFx.resonanceRemaining > 0)
+      ? ZeewhoUtils.clamp(modeFx.resonanceRemaining / MODE_FX.RESONANCE_DUR, 0, 1)
+      : 0;
+    const navModeFx = fxActive && navActive && state.navMix > 0.35 ? modeFx : null;
+    const navRideModeOverride = navModeFx && navModeFx.t < MODE_FX.CONFIRM_T ? navModeFx.hudMode : null;
 
     const isLowSoc = hasSoc && rawSoc <= 20;
     const isRegen = hasPower && state.smoothPower < -15;
@@ -176,12 +224,22 @@ ZeewhoTheme.register({
       showGhostZeros: showGhostZeros,
       speedFontScale: speedFontScale,
       wingFontScale: wingFontScale,
-      barFontScale: barFontScale
+      barFontScale: barFontScale,
+      vehicle: vehicle,
+      modeRailSheen: modeRailSheen,
+      navRideModeOverride: navRideModeOverride
     };
 
-    // 2. Main Non-Navigation Stage (H88 Street vs RC R Symmetric Track)
+    // 2. Main Non-Navigation Stage & KISKA Ride Mode Switcher VFX
     const nonNavAlpha = ZeewhoUtils.clamp(1 - state.navMix * 1.8, 0, 1);
-    if (nonNavAlpha > 0.01) {
+    if (fxActive && state.navMix <= 0.35) {
+      if (nonNavAlpha > 0.01) {
+        ctx.save();
+        ctx.setAlpha(nonNavAlpha);
+        drawKiskaModeSwitchFullStage(ctx, bodyRect, d, viewCtx, cockpitLayout, modeFx);
+        ctx.restore();
+      }
+    } else if (nonNavAlpha > 0.01) {
       ctx.save();
       ctx.setAlpha(nonNavAlpha);
       if (cockpitLayout === "RC R 赛道对称双翼") {
@@ -192,9 +250,9 @@ ZeewhoTheme.register({
       ctx.restore();
     }
 
-    // 3. KISKA Split-Screen Navigation Stage
+    // Navigation keeps its own viewport; the mode bar takes only a reserved strip above it.
     if (state.navMix > 0.02) {
-      drawKiskaNavSplitStage(ctx, bodyRect, d, state.navMix, viewCtx);
+      drawKiskaNavSplitStage(ctx, bodyRect, d, state.navMix, viewCtx, navModeFx);
     }
 
     // 4. T2 Top Eyebrow & T3 Bottom Vehicle Health Bar
@@ -370,7 +428,7 @@ function drawRcrTrackStage(ctx, rect, d, vc) {
 // 2. Navigation Split-Screen Stage (KISKA 38% Left Cockpit + 60% Framed Map)
 // ============================================================================
 
-function drawKiskaNavSplitStage(ctx, rect, d, navMix, vc) {
+function drawKiskaNavSplitStage(ctx, rect, d, navMix, vc, modeFx) {
   const u = vc.u;
   const sy = vc.sy;
   const splitAlpha = ZeewhoUtils.clamp((navMix - 0.12) / 0.88, 0, 1);
@@ -467,17 +525,25 @@ function drawKiskaNavSplitStage(ctx, rect, d, navMix, vc) {
 
   // Right Pane: Framed Navigation Viewport with KISKA Glowing Top Highlight Rail
   const navX = mapX + slideOffset;
-  const navY = rect.y;
+  const modeSlide = modeFx ? computeDrawerOffsetFrac(modeFx) : 1;
+  const modeH = Math.round(Math.min(46 * u, rect.h * 0.16) * (1 - modeSlide));
+  const navY = rect.y + modeH;
+  const navH = rect.h - modeH;
   const navR = Math.round(4 * u);
-  ctx.fillRect(navX, navY, mapW, rect.h, "#080B10", navR);
-  ctx.drawNavViewport(navX, navY, mapW, rect.h, {
-    style: "seamless",
-    accentColor: vc.modeInfo.accent,
-    bgColor: "#080B10",
-    radius: navR,
-    alpha: splitAlpha
-  });
-  ctx.strokeRect(navX, navY, mapW, rect.h, "#2A303B", 1, navR);
+  if (modeFx && modeH > 2) {
+    drawKiskaNavModeBanner(ctx, makeRect(navX, rect.y, mapW, modeH), modeSlide, u, modeFx);
+  }
+  ctx.fillRect(navX, navY, mapW, navH, "#080B10", navR);
+  if (d.nav && d.nav.active) {
+    ctx.drawNavViewport(navX, navY, mapW, navH, {
+      style: "seamless",
+      accentColor: vc.modeInfo.accent,
+      bgColor: "#080B10",
+      radius: navR,
+      alpha: splitAlpha
+    });
+  }
+  ctx.strokeRect(navX, navY, mapW, navH, "#2A303B", 1, navR);
 
   // KISKA 2px horizontal glowing mode highlight bar along top bezel edge
   const railH = Math.max(2, Math.round(2.5 * u));
@@ -1186,6 +1252,7 @@ function drawRideModeBox(ctx, rect, d, vc, isCompact) {
   const r = Math.round(3 * u);
   const padX = Math.round(ZeewhoUtils.clamp(w * 0.095, 10 * u, 16 * u));
   const padY = Math.round(ZeewhoUtils.clamp(h * 0.09, 7 * u, 14 * u));
+  const boxMode = (isCompact && vc.navRideModeOverride) ? vc.navRideModeOverride : vc.modeInfo;
 
   const borderCol = vc.isFault
     ? `rgba(255, 51, 51, ${vc.faultPulse.toFixed(2)})`
@@ -1193,8 +1260,25 @@ function drawRideModeBox(ctx, rect, d, vc, isCompact) {
   ctx.fillRect(x, y, w, h, "#0A0C10", r);
   ctx.strokeRect(x, y, w, h, borderCol, vc.isFault ? 1.5 : 1, r);
 
-  // Signature KISKA 2px mode-colored top rail
-  ctx.fillRect(x + 1, y, w - 2, Math.max(2, Math.round(2.5 * u)), vc.isFault ? "#FF3333" : vc.modeInfo.accent, 0);
+  // Signature KISKA 2px mode-colored top rail (+ subtle post-settle resonance sheen)
+  const railH = Math.max(2, Math.round(2.5 * u));
+  ctx.fillRect(x + 1, y, w - 2, railH, vc.isFault ? "#FF3333" : boxMode.accent, 0);
+  if (!vc.isFault && vc.modeRailSheen > 0.01) {
+    const sheenA = (0.72 * vc.modeRailSheen).toFixed(3);
+    ctx.fillLinearGradient(
+      x + 1,
+      y,
+      Math.max(4, w - 2),
+      railH,
+      x + 1,
+      y,
+      x + w - 1,
+      y,
+      ["rgba(255,255,255,0)", `rgba(255,255,255,${sheenA})`, "rgba(255,255,255,0)"],
+      [0, 0.5, 1],
+      0
+    );
+  }
 
   const eyeFs = Math.max(8.5, Math.round(ZeewhoUtils.clamp(h * (isCompact ? 0.11 : 0.072) * vc.wingFontScale, 8.5 * u, 13 * u)));
   ctx.drawText("RIDE MODE", x + padX, y + padY + Math.round(2 * u), {
@@ -1208,13 +1292,13 @@ function drawRideModeBox(ctx, rect, d, vc, isCompact) {
 
   const titleFs = Math.round(ZeewhoUtils.clamp(h * (isCompact ? 0.24 : 0.195) * vc.wingFontScale, 16 * u, 34 * u));
   const titleY = y + Math.round(h * 0.44);
-  ctx.drawText(vc.modeInfo.label, x + padX, titleY, {
+  ctx.drawText(boxMode.label, x + padX, titleY, {
     size: titleFs,
     font: "din",
     weight: "heavy",
     align: "left",
     baseline: "middle",
-    color: vc.modeInfo.titleColor,
+    color: boxMode.titleColor,
     maxWidth: w - padX * 2
   });
 
@@ -2054,6 +2138,7 @@ function resolveModeProfile(rideModeStyle, vehicleMode, bleOn, customHex) {
   else {
     const m = String(vehicleMode || "").toLowerCase();
     if (!bleOn && !m) key = "gps";
+    else if (m.indexOf("自定义") >= 0 || m.indexOf("custom") >= 0) key = "custom";
     else if (m.indexOf("赛道") >= 0 || m.indexOf("track") >= 0 || m.indexOf("race") >= 0) key = "track";
     else if (m.indexOf("雨") >= 0 || m.indexOf("rain") >= 0 || m.indexOf("经济") >= 0 || m.indexOf("eco") >= 0) key = "rain";
     else if (m.indexOf("舒适") >= 0 || m.indexOf("street") >= 0 || m.indexOf("comfort") >= 0 || m.indexOf("标准") >= 0) key = "street";
@@ -2270,6 +2355,1037 @@ function mixRgb(a, b, t) {
 
 function rgbStr(rgb) {
   return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 1)`;
+}
+
+// ============================================================================
+// 9. KISKA Native Ride Mode Switcher VFX Engine
+// ============================================================================
+
+// Pass tuples: start, duration, projected height, tyre contact row, opacity.
+const MODE_SCENES = {
+  sport: { plate: "assets/scene_sport.jpg", focus: 0.56, ground: 0.829,
+    near: [[0.13, 0.34, 0.85, 1.05, 0.98], [0.60, 0.35, 0.94, 1.08, 0.97]] },
+  track: { plate: "assets/scene_track.jpg", focus: 0.58, ground: 0.829,
+    far: [[0.17, 0.39, 0.32, 0.60, 0.64], [0.68, 0.34, 0.28, 0.57, 0.52]] },
+  street: { plate: "assets/scene_street.jpg", focus: 0.48, ground: 0.829,
+    near: [[0.12, 0.31, 0.71, 1.16, 0.89], [0.59, 0.32, 0.78, 1.12, 0.91]] },
+  custom: { plate: "assets/scene_custom.jpg", focus: 0.49, ground: 0.805 },
+  rain: { plate: "assets/scene_rain.jpg", focus: 0.47, ground: 0.821 },
+  gps: { plate: "assets/scene_gps.jpg", focus: 0.47, ground: 0.825 }
+};
+
+const MODE_VEHICLES = {
+  ae5: {
+    hero: "assets/ae5_hero.png", heroAspect: 568 / 640,
+    rider: "assets/ae5_rider.png", riderAspect: 582 / 402,
+    front: [0.862, 0.991], rear: [0.16, 0.881],
+    parts: [
+      ["shock", 0.159, 0.592, -0.22, 0.16, 0.32, 7, 0.13],
+      ["battery", 0.365, 0.582, -0.54, -0.21, 0.37, -4, 0.22],
+      ["dash", 0.645, 0.200, 0.02, -0.197, 0.135, -8, 0.20],
+      ["fork", 0.787, 0.665, 0.28, -0.084, 0.47, -8, 0.24],
+      ["rotor", 0.839, 0.822, 0.31, 0.065, 0.23, 9, 0.29]
+    ]
+  },
+  ktm: {
+    hero: "assets/moto_hero.png", heroAspect: 640 / 521,
+    rider: "assets/rider_pass.png", riderAspect: 612 / 431,
+    front: [0.844, 0.985], rear: [0.141, 0.909],
+    parts: [
+      ["rotor", 0.124, 0.717, -0.175, 0.048, 0.19, -10, 0.12],
+      ["exhaust", 0.276, 0.678, -0.21, -0.263, 0.245, -11, 0.16],
+      ["dash", 0.628, 0.192, 0.014, -0.194, 0.13, -8, 0.16],
+      ["fork", 0.771, 0.568, 0.22, -0.05, 0.48, -7, 0.23],
+      ["rotor", 0.802, 0.747, 0.30, 0.096, 0.245, 8, 0.28]
+    ]
+  }
+};
+
+const MODE_FX = {
+  SLIDE_IN_DUR: 0.24,
+  FRESH_ROLL_START: 0.13,
+  FRESH_ROLL_SWAP: 0.21,
+  RESWITCH_T: 0.08,
+  RESWITCH_ROLL_SWAP: 0.15,
+  PULSE_START: 1.24,
+  PULSE_DUR: 0.22,
+  CONFIRM_T: 1.46,
+  SLIDE_OUT_START: 1.82,
+  SLIDE_OUT_DUR: 0.30,
+  TOTAL_DUR: 2.12,
+  RESONANCE_DUR: 0.28
+};
+
+function easeOutCubic(t) {
+  const c = ZeewhoUtils.clamp(t, 0, 1);
+  const inv = 1 - c;
+  return 1 - inv * inv * inv;
+}
+
+function rgba(rgb, alpha) {
+  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
+}
+
+function cloneModeProfile(p) {
+  if (!p) return null;
+  return {
+    key: p.key,
+    label: p.label,
+    accent: p.accent,
+    titleColor: p.titleColor,
+    gearColor: p.gearColor,
+    rgb: [p.rgb[0], p.rgb[1], p.rgb[2]],
+    fillColors: p.fillColors.slice(),
+    bevelColors: p.bevelColors.slice(),
+    emberStart: p.emberStart,
+    emberMid: p.emberMid
+  };
+}
+
+function createIdleModeFx(modeProfile) {
+  return {
+    active: false,
+    t: 0,
+    prevMode: cloneModeProfile(modeProfile),
+    nextMode: cloneModeProfile(modeProfile),
+    hudMode: cloneModeProfile(modeProfile),
+    isReSwitch: false,
+    reEntryStartDxFrac: 0,
+    resonanceRemaining: 0
+  };
+}
+
+function triggerModeSwitchFx(fx, prevProfile, nextProfile) {
+  if (!fx) return;
+  if (fx.active) {
+    const swapT = fx.isReSwitch ? MODE_FX.RESWITCH_ROLL_SWAP : MODE_FX.FRESH_ROLL_SWAP;
+    const curCardMode = fx.t >= swapT ? fx.nextMode : fx.prevMode;
+    const curHudMode = fx.t >= MODE_FX.CONFIRM_T ? fx.nextMode : fx.hudMode;
+    let startFrac = 0;
+    if (fx.t >= MODE_FX.SLIDE_OUT_START) {
+      const pOut = ZeewhoUtils.clamp((fx.t - MODE_FX.SLIDE_OUT_START) / MODE_FX.SLIDE_OUT_DUR, 0, 1);
+      startFrac = ZeewhoUtils.smoothstep(pOut);
+    } else if (fx.isReSwitch && fx.reEntryStartDxFrac > 0) {
+      const pPull = ZeewhoUtils.clamp((fx.t - MODE_FX.RESWITCH_T) / 0.14, 0, 1);
+      startFrac = (1 - easeOutCubic(pPull)) * fx.reEntryStartDxFrac;
+    } else if (!fx.isReSwitch && fx.t < MODE_FX.SLIDE_IN_DUR) {
+      const pIn = ZeewhoUtils.clamp(fx.t / MODE_FX.SLIDE_IN_DUR, 0, 1);
+      startFrac = 1 - easeOutCubic(pIn);
+    }
+    fx.prevMode = cloneModeProfile(curCardMode);
+    fx.nextMode = cloneModeProfile(nextProfile);
+    fx.hudMode = cloneModeProfile(curHudMode);
+    fx.isReSwitch = true;
+    fx.reEntryStartDxFrac = startFrac;
+    fx.t = MODE_FX.RESWITCH_T;
+    fx.resonanceRemaining = 0;
+  } else {
+    fx.active = true;
+    fx.prevMode = cloneModeProfile(prevProfile);
+    fx.nextMode = cloneModeProfile(nextProfile);
+    fx.hudMode = cloneModeProfile(prevProfile);
+    fx.isReSwitch = false;
+    fx.reEntryStartDxFrac = 1.0;
+    fx.t = 0;
+    fx.resonanceRemaining = 0;
+  }
+}
+
+function stepModeSwitchFx(fx, dt, enabled) {
+  if (!fx) return;
+  if (!enabled) {
+    fx.active = false;
+    fx.resonanceRemaining = 0;
+    return;
+  }
+  if (fx.active) {
+    fx.t += dt;
+    if (fx.t >= MODE_FX.TOTAL_DUR) {
+      fx.active = false;
+      fx.t = MODE_FX.TOTAL_DUR;
+      fx.hudMode = cloneModeProfile(fx.nextMode);
+      fx.resonanceRemaining = MODE_FX.RESONANCE_DUR;
+    }
+  } else if (fx.resonanceRemaining > 0) {
+    fx.resonanceRemaining = Math.max(0, fx.resonanceRemaining - dt);
+  }
+}
+
+function computeDrawerOffsetFrac(fx) {
+  const t = fx.t;
+  if (t >= MODE_FX.SLIDE_OUT_START) {
+    return ZeewhoUtils.smoothstep(ZeewhoUtils.clamp((t - MODE_FX.SLIDE_OUT_START) / MODE_FX.SLIDE_OUT_DUR, 0, 1));
+  }
+  if (!fx.isReSwitch) {
+    return 1 - easeOutCubic(ZeewhoUtils.clamp(t / MODE_FX.SLIDE_IN_DUR, 0, 1));
+  }
+  if (fx.reEntryStartDxFrac > 0) {
+    const pPull = ZeewhoUtils.clamp((t - MODE_FX.RESWITCH_T) / 0.14, 0, 1);
+    return (1 - easeOutCubic(pPull)) * fx.reEntryStartDxFrac;
+  }
+  return 0;
+}
+
+function resolveModeFxPalette(modeProfile) {
+  const key = modeProfile ? modeProfile.key : "sport";
+  if (key === "track") {
+    return {
+      titleHex: "#F70813",
+      panelBase: "#2C0406",
+      panelBaseRgb: [44, 4, 6],
+      panelEdge: "#140304",
+      glowRgb: [195, 10, 10],
+      railRgb: [255, 56, 20],
+      confirmBoxHex: "#D92B24",
+      pageIndex: 0
+    };
+  }
+  if (key === "sport") {
+    return {
+      titleHex: "#F16821",
+      panelBase: "#210B02",
+      panelBaseRgb: [33, 11, 2],
+      panelEdge: "#120703",
+      glowRgb: [188, 68, 8],
+      railRgb: [238, 72, 24],
+      confirmBoxHex: "#C76735",
+      pageIndex: 1
+    };
+  }
+  if (key === "street") {
+    return {
+      titleHex: "#D8DDE6",
+      panelBase: "#1B1D22",
+      panelBaseRgb: [27, 29, 34],
+      panelEdge: "#111318",
+      glowRgb: [130, 138, 150],
+      railRgb: [204, 212, 224],
+      confirmBoxHex: "#8E95A0",
+      pageIndex: 2
+    };
+  }
+  if (key === "rain") {
+    return {
+      titleHex: "#4D88FF",
+      panelBase: "#071020",
+      panelBaseRgb: [7, 16, 32],
+      panelEdge: "#050A14",
+      glowRgb: [46, 92, 178],
+      railRgb: [77, 136, 255],
+      confirmBoxHex: "#446AB4",
+      pageIndex: 3
+    };
+  }
+  if (key === "gps") {
+    return {
+      titleHex: "#5C98FF",
+      panelBase: "#091322",
+      panelBaseRgb: [9, 19, 34],
+      panelEdge: "#060B15",
+      glowRgb: [38, 84, 156],
+      railRgb: [92, 152, 255],
+      confirmBoxHex: "#4D88FF",
+      pageIndex: 5
+    };
+  }
+  // A neutral workshop exposure; custom color affects the rail, not the entire photograph.
+  const rgb = modeProfile.rgb;
+  const isDefaultOrange = rgb[0] === 255 && rgb[1] === 85 && rgb[2] === 0;
+  const railRgb = isDefaultOrange ? [215, 220, 227] : rgb;
+  const baseRgb = [26, 27, 30];
+  return {
+    titleHex: isDefaultOrange ? "#FFFFFF" : modeProfile.accent,
+    panelBase: rgbStr(baseRgb),
+    panelBaseRgb: baseRgb,
+    panelEdge: "#17181B",
+    glowRgb: [145, 149, 159],
+    railRgb: railRgb,
+    confirmBoxHex: rgba(railRgb, 0.85),
+    pageIndex: 4
+  };
+}
+
+function resolveModeFxTelemetry(d, vc) {
+  const { rangeKm, distanceKm } = d.trip || {};
+  const { frontBar, rearBar } = d.tire || {};
+  const bat = d.battery || {};
+  const present = value => Number.isFinite(value);
+  const peak = vc.isRegen ? bat.peakRegenW : bat.peakPowerW;
+  const tire = (label, pressure) => ({
+    label,
+    value: present(pressure) ? pressure.toFixed(1) + " bar" : "--",
+    color: present(pressure) && (pressure < 1.9 || pressure > 2.9) ? "#FF6258" : null
+  });
+  // The electric adaptation uses the reference's two rows for actual ride data, not simulated KTM settings.
+  return [
+    [
+      { label: vc.isRegen ? "REGEN" : "PWR", value: vc.hasPower ? formatKiskaPower(vc.powerW, vc.powerUnit).full : "--", color: vc.isRegen ? "#42E794" : null },
+      { label: "PEAK", value: vc.hasPower && present(peak) ? formatKiskaPower(peak, vc.powerUnit).full : "--" },
+      { label: "SOC", value: vc.hasSoc ? Math.round(vc.soc) + "%" : "--", color: vc.isLowSoc ? "#FF6258" : null },
+      { label: "RANGE", value: present(rangeKm) ? Math.round(rangeKm) + " km" : "--" },
+      { label: "VOLT", value: vc.hasVolt ? vc.voltage.toFixed(1) + " V" : "--" }
+    ],
+    [
+      { label: "TRIP", value: present(distanceKm) ? distanceKm.toFixed(1) + " km" : "--" },
+      tire("FRONT", frontBar),
+      tire("REAR", rearBar)
+    ]
+  ];
+}
+
+function drawKiskaModeSwitchFullStage(ctx, bodyRect, d, vc, cockpitLayout, fx) {
+  const u = vc.u;
+  const dividerGap = Math.round(ZeewhoUtils.clamp(bodyRect.w * 0.016, 10 * u, 20 * u));
+  const minLeftW = Math.round(ZeewhoUtils.clamp(bodyRect.w * 0.24, 165 * u, 260 * u));
+  const cardW = Math.round(ZeewhoUtils.clamp(bodyRect.w * 0.74, 260 * u, Math.max(260 * u, bodyRect.w - minLeftW - dividerGap)));
+  const leftHudW = Math.max(140 * u, bodyRect.w - cardW - dividerGap);
+  const slideSpan = cardW + dividerGap;
+  // A landscape aperture rather than a stretched portrait shot on taller dashboards.
+  const dockH = Math.min(bodyRect.h, Math.round(cardW / 2.14));
+  const dockY = bodyRect.y + Math.round((bodyRect.h - dockH) * 0.48);
+  const dock = makeRect(bodyRect.x, dockY, bodyRect.w, dockH);
+  const hud = makeRect(dock.x, dock.y, leftHudW, dock.h);
+
+  const offsetFrac = computeDrawerOffsetFrac(fx);
+  const drawerOffsetX = Math.round(offsetFrac * slideSpan);
+  const drawerX = bodyRect.right - cardW + drawerOffsetX;
+
+  ctx.save();
+  ctx.clipRect(bodyRect.x, bodyRect.y, bodyRect.w, bodyRect.h, 0);
+
+  if (fx.t >= MODE_FX.SLIDE_OUT_START) {
+    // Phase 4: Exact 300ms smoothstep rigid push-coupled slide-out
+    const pOut = ZeewhoUtils.clamp((fx.t - MODE_FX.SLIDE_OUT_START) / MODE_FX.SLIDE_OUT_DUR, 0, 1);
+    const eOut = ZeewhoUtils.smoothstep(pOut);
+    const revealRight = Math.max(bodyRect.x, drawerX - dividerGap);
+    const revealW = Math.max(0, revealRight - bodyRect.x);
+
+    const leftHudAlpha = 1 - ZeewhoUtils.smoothstep(ZeewhoUtils.clamp(pOut / 0.22, 0, 1));
+    if (leftHudAlpha > 0.01) {
+      ctx.save();
+      ctx.setAlpha(leftHudAlpha);
+      drawKiskaCompactLeftHud(ctx, hud, d, vc, fx.nextMode);
+      ctx.restore();
+    }
+
+    const clusterOffsetX = -Math.round((1 - eOut) * slideSpan);
+    const clusterAlpha = ZeewhoUtils.smoothstep(ZeewhoUtils.clamp(pOut / 0.16, 0, 1));
+    if (revealW > 2 && clusterAlpha > 0.01) {
+      ctx.save();
+      ctx.clipRect(bodyRect.x, bodyRect.y, revealW, bodyRect.h, 0);
+      ctx.setAlpha(clusterAlpha);
+      ctx.translate(clusterOffsetX, 0);
+      if (cockpitLayout === "RC R 赛道对称双翼") {
+        drawRcrTrackStage(ctx, bodyRect, d, vc);
+      } else {
+        drawH88StreetStage(ctx, bodyRect, d, vc);
+      }
+      ctx.restore();
+    }
+  } else {
+    // Phase 1-3: Rigid push-out of old Main Stage -> clean swap to Left Live Compact HUD (zero double-exposure)
+    if (!fx.isReSwitch && fx.t < MODE_FX.SLIDE_IN_DUR) {
+      const pIn = ZeewhoUtils.clamp(fx.t / MODE_FX.SLIDE_IN_DUR, 0, 1);
+      const eIn = easeOutCubic(pIn);
+      const oldClusterAlpha = 1 - ZeewhoUtils.smoothstep(ZeewhoUtils.clamp(pIn / 0.45, 0, 1));
+      const revealRight = Math.max(bodyRect.x, drawerX - dividerGap);
+      const revealW = Math.max(0, revealRight - bodyRect.x);
+      if (oldClusterAlpha > 0.01 && revealW > 2) {
+        const prevVc = Object.assign({}, vc, { modeInfo: fx.prevMode });
+        ctx.save();
+        ctx.clipRect(bodyRect.x, bodyRect.y, revealW, bodyRect.h, 0);
+        ctx.setAlpha(oldClusterAlpha);
+        ctx.translate(-Math.round(eIn * slideSpan), 0);
+        if (cockpitLayout === "RC R 赛道对称双翼") {
+          drawRcrTrackStage(ctx, bodyRect, d, prevVc);
+        } else {
+          drawH88StreetStage(ctx, bodyRect, d, prevVc);
+        }
+        ctx.restore();
+      }
+    }
+
+    const hudAlpha = fx.isReSwitch
+      ? 1
+      : ZeewhoUtils.smoothstep(ZeewhoUtils.clamp((fx.t - 0.115) / 0.105, 0, 1));
+    const hudMode = fx.t >= MODE_FX.CONFIRM_T ? fx.nextMode : fx.hudMode;
+    if (hudAlpha > 0.01) {
+      ctx.save();
+      ctx.setAlpha(hudAlpha);
+      drawKiskaCompactLeftHud(ctx, hud, d, vc, hudMode);
+      ctx.restore();
+    }
+  }
+
+  if (drawerX < bodyRect.right + 4) {
+    drawKiskaModeDrawer(ctx, dock, drawerX, cardW, d, vc, fx);
+  }
+
+  ctx.restore();
+}
+
+function drawKiskaCompactLeftHud(ctx, rect, d, vc, hudMode) {
+  const u = vc.u;
+  const sy = vc.sy;
+  const x = rect.x;
+  const y = rect.y;
+  const w = rect.w;
+  const h = rect.h;
+
+  // Subtle far-left KISKA vertical scroll-trim hairline
+  const trimW = Math.max(2, Math.round(2.5 * u));
+  ctx.fillRect(x, y + Math.round(h * 0.36), trimW, Math.round(h * 0.32), "#2F3643", 1);
+
+  const inX = x + trimW + Math.round(8 * u);
+  const inW = Math.max(100, w - trimW - Math.round(10 * u));
+
+  // Upper band: Power/Slip Arc (+ optional level digit) on left, Giant KISKA Gear on right
+  const upperH = Math.round(h * 0.44);
+  const upperCy = y + upperH * 0.50;
+
+  let gearH = Math.round(ZeewhoUtils.clamp(upperH * 0.78, 56 * u, 148 * u));
+  let gearW = Math.round(gearH * 0.76);
+  const maxGearW = Math.round(inW * 0.44);
+  if (gearW > maxGearW) {
+    gearW = maxGearW;
+    gearH = Math.round(gearW / 0.76);
+  }
+  const gearCx = inX + inW - gearW * 0.5 - Math.round(2 * u);
+  drawKiskaGear(ctx, gearCx, upperCy, gearW, gearH, vc.rawGear, hudMode, vc.isFault, vc.faultPulse);
+
+  const arcZoneW = Math.max(48, gearCx - gearW * 0.5 - inX - Math.round(10 * u));
+  const arcR = Math.round(ZeewhoUtils.clamp(Math.min(arcZoneW * 0.28, upperH * 0.24), 14 * u, 28 * u));
+  const pwrRatio = vc.hasPower ? ZeewhoUtils.clamp(Math.abs(vc.powerW) / 6000, 0, 1) : 0;
+
+  if (arcZoneW >= Math.round(92 * u)) {
+    const levelDigit = vc.hasPower ? String(ZeewhoUtils.clamp(Math.ceil((Math.abs(vc.powerW) / 6000) * 9), 1, 9)) : "-";
+    const lvlH = Math.round(ZeewhoUtils.clamp(arcR * 2.1, 30 * u, 64 * u));
+    const lvlW = Math.round(lvlH * 0.68);
+    drawKiskaNumberString(ctx, levelDigit, inX + lvlW * 0.5, upperCy, lvlW, lvlH, vc.hasPower ? "#FFFFFF" : "#5B616E", null, 0.1);
+    const arcCx = inX + lvlW + Math.round(10 * u) + arcR;
+    drawKiskaSlipArc(ctx, arcCx, upperCy, arcR, pwrRatio, vc.isRegen, hudMode.accent, u);
+  } else {
+    const arcCx = inX + arcZoneW * 0.5;
+    drawKiskaSlipArc(ctx, arcCx, upperCy, arcR, pwrRatio, vc.isRegen, hudMode.accent, u);
+  }
+
+  // Lower band: RIDE MODE compact box + 3-digit KISKA Speed (side-by-side on wide, stacked on tall)
+  const lowerY = y + upperH + Math.round(ZeewhoUtils.clamp(h * 0.04, 8 * sy, 18 * sy));
+  const lowerH = Math.max(84, rect.bottom - lowerY);
+  const sideBySide = inW >= 300 * u && lowerH < inW * 0.95;
+
+  const drawMiniModeBox = (bx, by, bw, bh) => {
+    const br = Math.round(3 * u);
+    const padX = Math.round(ZeewhoUtils.clamp(bw * 0.08, 8 * u, 14 * u));
+    const padY = Math.round(ZeewhoUtils.clamp(bh * 0.14, 7 * u, 12 * u));
+    ctx.fillRect(bx, by, bw, bh, "#0A0C10", br);
+    ctx.strokeRect(bx, by, bw, bh, vc.isFault ? "#FF3333" : "#2A2F3A", 1, br);
+    ctx.fillRect(bx + 1, by, bw - 2, Math.max(2, Math.round(2 * u)), vc.isFault ? "#FF3333" : hudMode.accent, 0);
+
+    const eyeFs = Math.max(8, Math.round(ZeewhoUtils.clamp(bh * 0.15, 8.5 * u, 12 * u)));
+    ctx.drawText("RIDE MODE", bx + padX, by + padY, {
+      size: eyeFs,
+      font: "din",
+      weight: "bold",
+      align: "left",
+      baseline: "top",
+      color: "#878E9B",
+      maxWidth: (bw - padX * 2) * (vc.isCruise ? 0.56 : 1)
+    });
+    if (vc.isCruise) {
+      ctx.drawText("CRUISE", bx + bw - padX, by + padY, {
+        size: eyeFs, font: "din", weight: "bold", align: "right", baseline: "top",
+        color: "#44D960", maxWidth: (bw - padX * 2) * 0.40
+      });
+    }
+    const lblFs = Math.round(ZeewhoUtils.clamp(bh * 0.34, 15 * u, 28 * u));
+    ctx.drawText(hudMode.label, bx + padX, by + Math.round(bh * 0.66), {
+      size: lblFs,
+      font: "din",
+      weight: "heavy",
+      align: "left",
+      baseline: "middle",
+      color: hudMode.titleColor,
+      maxWidth: bw - padX * 2
+    });
+  };
+
+  if (sideBySide) {
+    const gap = Math.round(10 * u);
+    const modeW = Math.round(inW * 0.45);
+    drawMiniModeBox(inX, lowerY + Math.round(lowerH * 0.08), modeW, Math.max(54, Math.round(lowerH * 0.84)));
+    drawRightSpeedModule(ctx, makeRect(inX + modeW + gap, lowerY, Math.max(80, inW - modeW - gap), lowerH), vc);
+  } else {
+    const stackGap = Math.round(ZeewhoUtils.clamp(lowerH * 0.07, 8 * sy, 16 * sy));
+    const modeH = Math.round(ZeewhoUtils.clamp(lowerH * 0.38, 52 * sy, 86 * sy));
+    drawMiniModeBox(inX, lowerY, inW, modeH);
+    const spdY = lowerY + modeH + stackGap;
+    const spdH = Math.max(46, rect.bottom - spdY);
+    drawRightSpeedModule(ctx, makeRect(inX, spdY, inW, spdH), vc);
+  }
+}
+
+function drawKiskaModeDrawer(ctx, bodyRect, drawerX, cardW, d, vc, fx) {
+  const u = vc.u;
+  const t = fx.t;
+  const rollStart = fx.isReSwitch ? MODE_FX.RESWITCH_T : MODE_FX.FRESH_ROLL_START;
+  const rollSwap = fx.isReSwitch ? MODE_FX.RESWITCH_ROLL_SWAP : MODE_FX.FRESH_ROLL_SWAP;
+  const visualMode = t >= rollSwap ? fx.nextMode : fx.prevMode;
+  const pal = resolveModeFxPalette(visualMode);
+  const prevPal = resolveModeFxPalette(fx.prevMode);
+  const nextPal = resolveModeFxPalette(fx.nextMode);
+  const isConfirmed = t >= MODE_FX.CONFIRM_T;
+  const sceneT = Math.max(0, t - rollSwap);
+
+  // 1. Floating Top Light Rail (3-4px bar separated by 2px black seam above card)
+  const railH = Math.max(3, Math.round(3.5 * u));
+  const railSeam = Math.max(2, Math.round(2.5 * u));
+  const railY = bodyRect.y;
+  const rRgb = pal.railRgb;
+  const railCoreRgb = mixRgb(rRgb, [255, 255, 255], isConfirmed ? 0.22 : 0.08);
+
+  if (isConfirmed) {
+    // Ignited full-width mode light rail
+    ctx.fillLinearGradient(
+      drawerX,
+      railY,
+      cardW,
+      railH,
+      drawerX,
+      railY,
+      drawerX + cardW,
+      railY,
+      [
+        `rgba(${rRgb[0]}, ${rRgb[1]}, ${rRgb[2]}, 0.72)`,
+        `rgba(${railCoreRgb[0]}, ${railCoreRgb[1]}, ${railCoreRgb[2]}, 1)`,
+        `rgba(${rRgb[0]}, ${rRgb[1]}, ${rRgb[2]}, 0.72)`
+      ],
+      [0, 0.5, 1],
+      1.5
+    );
+  } else {
+    // Subtle preview top rail
+    ctx.fillLinearGradient(
+      drawerX,
+      railY,
+      cardW,
+      railH,
+      drawerX,
+      railY,
+      drawerX + cardW,
+      railY,
+      [
+        `rgba(${rRgb[0]}, ${rRgb[1]}, ${rRgb[2]}, 0.06)`,
+        `rgba(${rRgb[0]}, ${rRgb[1]}, ${rRgb[2]}, 0.42)`,
+        `rgba(${rRgb[0]}, ${rRgb[1]}, ${rRgb[2]}, 0.06)`
+      ],
+      [0, 0.5, 1],
+      1.5
+    );
+  }
+
+  // 2. Clipped Card Body
+  const cardY = railY + railH + railSeam;
+  const cardH = Math.max(100, bodyRect.h - railH - railSeam);
+  const cardR = Math.round(5 * u);
+  const cardRight = drawerX + cardW;
+  const cardBottom = cardY + cardH;
+
+  ctx.save();
+  ctx.clipRect(drawerX, cardY, cardW, cardH, cardR);
+
+  // Dark obsidian mode-tinted panel base (horizontal gradient guarantees seamless scrim blend at graphicW)
+  ctx.fillLinearGradient(
+    drawerX,
+    cardY,
+    cardW,
+    cardH,
+    drawerX,
+    cardY,
+    cardRight,
+    cardY,
+    [pal.panelBase, pal.panelBase, pal.panelEdge],
+    [0, 0.64, 1],
+    0
+  );
+
+  drawKiskaModeArtwork(ctx, makeRect(drawerX, cardY, cardW, cardH), visualMode.key, pal, u, sceneT, vc.vehicle);
+
+  // An oblique pool at the far right; don't cover the bike with a full-width orange wash.
+  drawKiskaGroundGlow(ctx, cardRight - cardW * 0.15, cardBottom + cardH * 0.035,
+    cardW * 0.63, cardH * 0.54, 0, rgba(pal.glowRgb, 0.72));
+
+  // Downward inner ambient bloom from ignited top light rail (Phase 3 & 4)
+  if (isConfirmed) {
+    const bloomH = Math.round(ZeewhoUtils.clamp(cardH * 0.09, 14 * u, 28 * u));
+    ctx.fillLinearGradient(
+      drawerX,
+      cardY,
+      cardW,
+      bloomH,
+      drawerX,
+      cardY,
+      drawerX,
+      cardY + bloomH,
+      [`rgba(${rRgb[0]}, ${rRgb[1]}, ${rRgb[2]}, 0.38)`, "rgba(0, 0, 0, 0)"],
+      [0, 1],
+      0
+    );
+  }
+
+  // 3. Far-Left Utility Column: Back Pill + 5/6-Dot Vertical Pagination Rail
+  const utilX = drawerX + Math.round(12 * u);
+  const backSz = Math.round(ZeewhoUtils.clamp(cardH * 0.145, 28 * u, 42 * u));
+  const backY = cardY + Math.round(14 * u);
+  ctx.fillRect(utilX, backY, backSz, backSz, "rgba(255, 255, 255, 0.14)", Math.round(4 * u));
+  ctx.strokeRect(utilX, backY, backSz, backSz, "rgba(255, 255, 255, 0.30)", 1, Math.round(4 * u));
+  drawKiskaBackArrow(ctx, utilX + backSz * 0.5, backY + backSz * 0.5, backSz * 0.44, "#FFFFFF");
+
+  const pageCount = visualMode.key === "gps" ? 6 : 5;
+  const activeIdx = Math.min(pageCount - 1, pal.pageIndex);
+  const dotW = Math.max(2.5, Math.round(3.2 * u));
+  const dotActiveH = Math.round(ZeewhoUtils.clamp(cardH * 0.11, 14 * u, 26 * u));
+  const dotIdleH = Math.round(ZeewhoUtils.clamp(cardH * 0.024, 5 * u, 8 * u));
+  const dotGap = Math.round(4 * u);
+  let dotY = backY + backSz + Math.round(16 * u);
+  const dotX = utilX + Math.round(2 * u);
+  for (let i = 0; i < pageCount; i++) {
+    const isAct = i === activeIdx;
+    const dh = isAct ? dotActiveH : dotIdleH;
+    ctx.fillRect(dotX, dotY, dotW, dh, isAct ? "#FFFFFF" : "rgba(255, 255, 255, 0.34)", 1.5);
+    dotY += dh + dotGap;
+  }
+
+  // 4. Right Content Zone: Masked Vertical Title Roll + Confirm Button + 2x5 Matrix
+  const contentX = drawerX + Math.round(cardW * 0.471);
+  const rightPad = Math.round(ZeewhoUtils.clamp(cardW * 0.026, 14 * u, 26 * u));
+  const contentRight = cardRight - rightPad;
+  const contentW = Math.max(120, contentRight - contentX);
+
+  const titleTop = cardY + Math.round(cardH * 0.09);
+  const titleClipH = Math.round(ZeewhoUtils.clamp(cardH * 0.21, 34 * u, 74 * u));
+  const titleCy = titleTop + titleClipH * 0.5;
+  const titleFs = Math.round(ZeewhoUtils.clamp(titleClipH * 0.72, 20 * u, 46 * u));
+
+  const btnW = Math.round(ZeewhoUtils.clamp(cardW * 0.135, 62 * u, 114 * u));
+  const btnH = Math.round(ZeewhoUtils.clamp(cardH * 0.165, 32 * u, 52 * u));
+  const btnX = contentRight - btnW;
+  const btnY = titleCy - btnH * 0.5;
+  const btnR = Math.round(5 * u);
+  const titleMaxW = Math.max(70, btnX - contentX - Math.round(12 * u));
+
+  // Masked Vertical Title Roll (fresh: 130->310ms, rapid re-switch: 80->260ms, 180ms easeOutCubic)
+  const rollP = ZeewhoUtils.clamp((t - rollStart) / 0.18, 0, 1);
+  const rollE = easeOutCubic(rollP);
+  ctx.save();
+  ctx.clipRect(contentX - 2, titleTop, titleMaxW + 4, titleClipH, 0);
+  if (rollP < 0.999) {
+    ctx.drawText(fx.prevMode.label, contentX, titleCy - rollE * titleClipH, {
+      size: titleFs,
+      font: "din",
+      weight: "heavy",
+      align: "left",
+      baseline: "middle",
+      color: prevPal.titleHex,
+      maxWidth: titleMaxW
+    });
+    ctx.drawText(fx.nextMode.label, contentX, titleCy + (1 - rollE) * titleClipH, {
+      size: titleFs,
+      font: "din",
+      weight: "heavy",
+      align: "left",
+      baseline: "middle",
+      color: nextPal.titleHex,
+      maxWidth: titleMaxW
+    });
+  } else {
+    ctx.drawText(fx.nextMode.label, contentX, titleCy, {
+      size: titleFs,
+      font: "din",
+      weight: "heavy",
+      align: "left",
+      baseline: "middle",
+      color: nextPal.titleHex,
+      maxWidth: titleMaxW
+    });
+  }
+  ctx.restore();
+
+  // Top-Right Confirm Indicator ([ check ] preview -> press pulse -> unboxed pure white check)
+  drawKiskaConfirmControl(ctx, btnX, btnY, btnW, btnH, btnR, t, pal, u);
+
+  // Keep the battery, power and both tyres visible during the shot.
+  const rows = resolveModeFxTelemetry(d, vc);
+  const colGap = Math.round(ZeewhoUtils.clamp(contentW * 0.025, 6 * u, 14 * u));
+  const colW = (contentW - colGap * 4) / 5;
+  const lblFs = Math.min(13 * u, cardH * 0.055);
+  const valFs = Math.min(20 * u, cardH * 0.077);
+
+  const drawParamRow = (items, rowTopY, rowBlockH) => {
+    const valY = rowTopY + Math.round(rowBlockH * 0.56);
+    const lineY = rowTopY + Math.round(rowBlockH * 0.88);
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const cx = contentX + i * (colW + colGap);
+      const isDim = it.value === "--";
+      ctx.drawText(it.label, cx, rowTopY, {
+        size: lblFs,
+        font: "din",
+        weight: "bold",
+        align: "left",
+        baseline: "top",
+        color: "#AFB7C3",
+        maxWidth: colW
+      });
+      ctx.drawText(it.value, cx, valY, {
+        size: valFs,
+        font: "din",
+        weight: "bold",
+        align: "left",
+        baseline: "middle",
+        color: it.color || (isDim ? "#A6ADBA" : "#FFFFFF"),
+        monoDigits: true,
+        maxWidth: colW
+      });
+      ctx.fillRect(cx, lineY, colW, 1, "rgba(255, 255, 255, 0.25)", 0);
+    }
+  };
+
+  const rowH = cardH * 0.224;
+  drawParamRow(rows[0], cardY + cardH * 0.421, rowH);
+  drawParamRow(rows[1], cardY + cardH * 0.660, rowH);
+
+  ctx.restore();
+
+  // Crisp subtle card outer hairline
+  ctx.strokeRect(drawerX, cardY, cardW, cardH, "rgba(255, 255, 255, 0.10)", 1, cardR);
+}
+
+function drawKiskaConfirmControl(ctx, btnX, btnY, btnW, btnH, btnR, t, pal, u) {
+  const cx = btnX + btnW * 0.5;
+  const cy = btnY + btnH * 0.5;
+  const checkW = Math.round(ZeewhoUtils.clamp(btnH * 0.48, 15 * u, 24 * u));
+  const checkH = Math.round(checkW * 0.72);
+  const strokeLw = Math.max(2.2, Math.round(2.8 * u));
+
+  if (t >= MODE_FX.CONFIRM_T) {
+    // Phase 3 & 4: Confirmed Snap -> Unboxed Pure White Checkmark + 90ms pop
+    const popP = ZeewhoUtils.clamp((t - MODE_FX.CONFIRM_T) / 0.09, 0, 1);
+    const popScale = popP < 1 ? (1 + 0.12 * Math.sin(popP * Math.PI)) : 1;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(popScale, popScale);
+    drawKiskaModeCheckmark(ctx, 0, 0, checkW * 1.12, checkH * 1.12, "#FFFFFF", strokeLw + 0.5, "#08090C");
+    ctx.restore();
+    return;
+  }
+
+  // Phase 1 & 2: Outlined [ check ] preview + Tactile Press Pulse (220ms before confirm)
+  let alpha = 1.0;
+  let scale = 1.0;
+  if (t >= MODE_FX.PULSE_START) {
+    const p = ZeewhoUtils.clamp((t - MODE_FX.PULSE_START) / MODE_FX.PULSE_DUR, 0, 1);
+    if (p < 0.5) {
+      const k = p / 0.5;
+      alpha = ZeewhoUtils.lerp(1.0, 0.42, k);
+      scale = ZeewhoUtils.lerp(1.0, 0.96, k);
+    } else {
+      const k = (p - 0.5) / 0.5;
+      alpha = ZeewhoUtils.lerp(0.42, 0.78, k);
+      scale = ZeewhoUtils.lerp(0.96, 1.0, k);
+    }
+  }
+
+  const rRgb = pal.railRgb;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  ctx.setAlpha(alpha);
+  ctx.fillRect(-btnW * 0.5, -btnH * 0.5, btnW, btnH, `rgba(${rRgb[0]}, ${rRgb[1]}, ${rRgb[2]}, 0.08)`, btnR);
+  ctx.strokeRect(-btnW * 0.5, -btnH * 0.5, btnW, btnH, pal.confirmBoxHex, Math.max(1.4, 1.8 * u), btnR);
+  drawKiskaModeCheckmark(ctx, 0, 0, checkW, checkH, pal.confirmBoxHex, strokeLw, null);
+  ctx.restore();
+}
+
+function drawKiskaModeCheckmark(ctx, cx, cy, w, h, color, lw, backingColor) {
+  const x1 = cx - w * 0.48;
+  const y1 = cy + h * 0.02;
+  const x2 = cx - w * 0.10;
+  const y2 = cy + h * 0.44;
+  const x3 = cx + w * 0.50;
+  const y3 = cy - h * 0.44;
+
+  if (backingColor) {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.lineTo(x3, y3);
+    ctx.strokePath(backingColor, lw + 2.4, "round", "round");
+  }
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.lineTo(x3, y3);
+  ctx.strokePath(color, lw, "round", "round");
+}
+
+function drawKiskaBackArrow(ctx, cx, cy, sz, color) {
+  const lw = Math.max(1.6, sz * 0.14);
+  const r = sz * 0.24;
+  const leftX = cx - sz * 0.34;
+  const rightX = cx + sz * 0.22;
+  const topY = cy - sz * 0.16;
+  const botY = cy + sz * 0.32;
+
+  ctx.beginPath();
+  ctx.moveTo(leftX, topY);
+  ctx.lineTo(rightX, topY);
+  ctx.pathArc(rightX, topY + r, r, -90, 90, false);
+  ctx.lineTo(cx - sz * 0.06, botY);
+  ctx.strokePath(color, lw, "round", "round");
+
+  const ah = sz * 0.22;
+  ctx.beginPath();
+  ctx.moveTo(leftX + ah, topY - ah * 0.78);
+  ctx.lineTo(leftX - sz * 0.04, topY);
+  ctx.lineTo(leftX + ah, topY + ah * 0.78);
+  ctx.strokePath(color, lw, "round", "round");
+}
+
+// Camera framing follows the mode film: clear parked subject, distant plates, and a low foreground pass.
+function drawKiskaModeArtwork(ctx, card, modeKey, pal, u, sceneT, vehicle) {
+  const scene = MODE_SCENES[modeKey] || MODE_SCENES.sport;
+  const { x, y, w, h, bottom } = card;
+  const artW = Math.round(w * 0.64);
+  const subjectX = x + w * 0.274;
+  const photoW = Math.max(artW, h * 2);
+  const photoH = photoW / 2;
+  const photoX = ZeewhoUtils.clamp(subjectX - photoW * scene.focus, x + artW - photoW, x);
+  const bh = Math.min(h * (modeKey === "custom" ? 0.65 : 0.70), w * 0.288 / vehicle.heroAspect);
+  const bw = bh * vehicle.heroAspect;
+  const groundY = y + h * scene.ground;
+  const bike = makeRect(subjectX - bw * 0.5, groundY - bh * vehicle.front[1], bw, bh);
+
+  ctx.save();
+  ctx.clipRect(x, y, artW, h, 0);
+  ctx.drawImage(scene.plate, photoX, y - (photoH - h) * 0.35, photoW, photoH, { anchorX: 0, anchorY: 0 });
+  if (modeKey === "rain") drawKiskaRain(ctx, card, artW, sceneT, false, u);
+  if (modeKey === "gps") {
+    drawKiskaGpsRadarVfx(ctx, subjectX, y + h * 0.46, Math.min(artW, h) * 0.42, u, sceneT);
+  }
+
+  // Pit-lane riders recede behind the parked bike. Roadway passes sit in front of it.
+  if (scene.far) drawKiskaPassingRiders(ctx, card, vehicle, scene.far, sceneT, true);
+  drawKiskaBikeOnGround(ctx, bike, vehicle);
+  if (scene.near) drawKiskaPassingRiders(ctx, card, vehicle, scene.near, sceneT, false);
+  if (modeKey === "custom") drawKiskaCustomExplodedVfx(ctx, bike, vehicle, sceneT, u);
+  if (modeKey === "rain") drawKiskaRain(ctx, card, artW, sceneT, true, u);
+
+  const footH = h * 0.20;
+  ctx.fillLinearGradient(x, bottom - footH, artW, footH, x, bottom - footH, x, bottom,
+    ["rgba(5, 7, 10, 0)", "rgba(5, 7, 10, 0.30)"], [0, 1], 0);
+
+  // Dissolve the complete shot to the panel color before the image clip edge.
+  const rgb = pal.panelBaseRgb;
+  const dissolveAt = x + w * 0.365;
+  ctx.fillLinearGradient(dissolveAt, y, x + artW - dissolveAt, h, dissolveAt, y, x + artW - 6 * u, y,
+    [rgba(rgb, 0), rgba(rgb, 0.23), rgba(rgb, 0.85), pal.panelBase], [0, 0.24, 0.64, 1], 0);
+  ctx.restore();
+}
+
+function drawKiskaBikeOnGround(ctx, bike, vehicle) {
+  const { x, y, w, h } = bike;
+  const fx = x + w * vehicle.front[0];
+  const fy = y + h * vehicle.front[1];
+  const rx = x + w * vehicle.rear[0];
+  const ry = y + h * vehicle.rear[1];
+  const pitch = Math.atan2(fy - ry, fx - rx) * 180 / Math.PI;
+  // Wide soft umbra plus the two narrow contact patches: no floating PNG edge.
+  drawKiskaGroundGlow(ctx, (fx + rx) * 0.5 - w * 0.045, (fy + ry) * 0.5 + h * 0.004,
+    w * 0.57, h * 0.056, pitch, "rgba(0, 0, 0, 0.73)");
+  drawKiskaGroundGlow(ctx, rx, ry, w * 0.145, h * 0.024, pitch, "rgba(0, 0, 0, 0.82)");
+  drawKiskaGroundGlow(ctx, fx, fy, w * 0.18, h * 0.031, pitch, "rgba(0, 0, 0, 0.90)");
+  ctx.drawImage(vehicle.hero, x, y, w, h, { anchorX: 0, anchorY: 0 });
+}
+
+function drawKiskaGroundGlow(ctx, x, y, rx, ry, angle, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (angle) ctx.rotate(angle);
+  ctx.scale(1, ry / rx);
+  ctx.drawRadialGlow(0, 0, rx, color, "rgba(0, 0, 0, 0)");
+  ctx.restore();
+}
+
+function drawKiskaPassingRiders(ctx, card, vehicle, passes, sceneT, far) {
+  for (const [start, duration, height, tyreY, opacity] of passes) {
+    const p = (sceneT - start) / duration;
+    if (p <= 0 || p >= 1) continue;
+    const depth = 0.92 + 0.12 * p;
+    const rh = Math.min(card.h * height, card.w * (far ? 0.23 : 0.65) / vehicle.riderAspect) * depth;
+    const rw = rh * vehicle.riderAspect;
+    const cx = ZeewhoUtils.lerp(card.x + card.w * (far ? 0.55 : 0.60) + rw * 0.28, card.x - rw * 0.64, p);
+    const contactY = card.y + card.h * tyreY + rh * (p - 0.4) * (far ? 0.07 : 0.10);
+    const cy = contactY - rh * 0.49;
+    const alpha = opacity * ZeewhoUtils.smoothstep(p / 0.09) * ZeewhoUtils.smoothstep((1 - p) / 0.13);
+    if (cx - rw * 0.5 >= card.x + card.w * 0.64 || cx + rw * 0.72 <= card.x) continue;
+    if (!far) {
+      drawKiskaGroundGlow(ctx, cx + rw * 0.10, contactY - rh * 0.023,
+        rw * 0.51, rh * 0.11, 0, `rgba(255, 45, 24, ${alpha * 0.34})`);
+    }
+    // One premultiplied directional exposure, not three sharp ghost copies or per-frame blur.
+    ctx.drawImage(vehicle.rider, cx, cy, rw, rh, { alpha });
+  }
+}
+
+// Model-space attachment points. The detached parts keep the camera's scale and wheel rake.
+const MODE_PARTS_COMMON = {
+  fork: ["assets/part_forks.png", 155 / 262],
+  rotor: ["assets/part_rotor.png", 222 / 214],
+  dash: ["assets/part_tft.png", 202 / 123],
+  shock: ["assets/part_shock.png", 120 / 242],
+  battery: ["assets/part_battery.png", 129 / 232],
+  exhaust: ["assets/part_exhaust.png", 242 / 170]
+};
+
+function drawKiskaCustomExplodedVfx(ctx, bike, vehicle, t, u) {
+  const { x, y, w, h } = bike;
+  const partTracks = vehicle.parts;
+  const out = easeOutCubic((t - 0.04) / 0.31);
+  const back = ZeewhoUtils.smoothstep((t - 0.98) / 0.27);
+  const open = out * (1 - back);
+  if (open <= 0.01) return;
+  const visibility = ZeewhoUtils.smoothstep(open / 0.46);
+  const hintColor = `rgba(227, 237, 247, ${0.40 * visibility})`;
+  const pinColor = `rgba(236, 245, 250, ${0.64 * visibility})`;
+  const lw = Math.max(0.72, u * 0.85);
+  const dash = [3 * u, 3 * u];
+
+  // Each part drifts away from its own mounting point; depth also changes its apparent size.
+  for (let i = 0; i < partTracks.length; i++) {
+    const [key, ox, oy, dx, dy, height, tilt, depth] = partTracks[i];
+    const [asset, aspect] = MODE_PARTS_COMMON[key];
+    const phase = (i * 1.17 + t * 5.3);
+    const sx = x + w * ox;
+    const sy = y + h * oy;
+    const tx = sx + w * dx * open;
+    const ty = sy + (h * dy + Math.sin(phase) * 1.5 * u) * open;
+    const ph = h * height * (0.78 + depth * open);
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(tx, ty);
+    ctx.strokePath(hintColor, lw, "butt", "round", dash);
+    ctx.fillCircle(sx, sy, 1.4 * u, pinColor);
+    ctx.drawImage(asset, tx, ty, ph * aspect, ph, { rotationDeg: tilt * open, alpha: visibility * 0.94 });
+  }
+
+  // A brief optical scan at displacement/reassembly; no full-frame flash.
+  const scan = t < 0.39 ? (t - 0.04) / 0.35 : 1 - (t - 0.98) / 0.28;
+  if (scan > 0 && scan < 1) {
+    const yy = y + h * (0.13 + scan * 0.78);
+    const band = h * 0.083;
+    const a = Math.sin(scan * Math.PI) * 0.36;
+    ctx.fillLinearGradient(x, yy - band / 2, w, band, x, yy - band / 2, x, yy + band / 2,
+      ["rgba(220, 235, 249, 0)", `rgba(220, 235, 249, ${a})`, "rgba(220, 235, 249, 0)"], [0, 0.5, 1], 0);
+  }
+}
+
+function drawKiskaRain(ctx, card, artW, t, near, u) {
+  const { x, y, h } = card;
+  const count = near ? 13 : 14;
+  const speed = near ? 2.2 : 1.16;
+  const len = h * (near ? 0.115 : 0.063);
+  for (let i = 0; i < count; i++) {
+    const px = ((i * 0.3973 + (near ? 0.23 : 0.08)) % 1) * artW;
+    const py = ((i * 0.7329 + t * speed) % 1) * (h + len);
+    const dx = x + px - py * 0.24;
+    const dy = y + py - len;
+    const a = (near ? 0.31 : 0.16) * (0.48 + 0.52 * (i % 4) / 3);
+    ctx.drawLine(dx, dy, dx - len * 0.24, dy + len, `rgba(206, 228, 247, ${a})`, (near ? 1.2 : 0.75) * u, "round");
+  }
+  if (near) {
+    for (let i = 0; i < 4; i++) {
+      const p = (t * 1.82 + i * 0.31) % 1;
+      const px = x + artW * (0.12 + i * 0.217);
+      const py = y + h * (0.77 + (i % 3) * 0.083);
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(1, 0.27);
+      ctx.strokeCircle(0, 0, h * (0.012 + p * 0.045), `rgba(192, 225, 255, ${(1 - p) * 0.27})`, u);
+      ctx.restore();
+    }
+  }
+}
+
+function drawKiskaGpsRadarVfx(ctx, cx, cy, maxR, u, st) {
+  // Smoothly rotating tactical radar sweep wedge + sonar pulse + satellite blips
+  const sweepDeg = (st * 210 - 90) % 360;
+  for (let s = 0; s < 5; s++) {
+    const a1 = sweepDeg - s * 9;
+    const a2 = a1 - 9;
+    const al = (0.24 - s * 0.044);
+    if (al <= 0) continue;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.pathArc(cx, cy, maxR, a2, a1, false);
+    ctx.closePath();
+    ctx.fillPath(`rgba(92, 152, 255, ${al.toFixed(2)})`, false);
+  }
+  const radRad = sweepDeg * (Math.PI / 180);
+  ctx.drawLine(cx, cy, cx + Math.cos(radRad) * maxR, cy + Math.sin(radRad) * maxR, "rgba(164, 212, 255, 0.75)", Math.max(1.2, 1.6 * u), "round");
+
+  // Expanding sonar lock ring
+  const pulseP = (st * 1.1) % 1;
+  ctx.strokeCircle(cx, cy, maxR * pulseP, `rgba(120, 186, 255, ${((1 - pulseP) * 0.48).toFixed(2)})`, Math.max(1.1, 1.4 * u));
+
+  // 3 locked satellite blips
+  const blips = [
+    { ang: -42, dist: 0.62 },
+    { ang: 28, dist: 0.80 },
+    { ang: 145, dist: 0.54 }
+  ];
+  for (let i = 0; i < blips.length; i++) {
+    const b = blips[i];
+    const br = b.ang * (Math.PI / 180);
+    const bx = cx + Math.cos(br) * maxR * b.dist;
+    const by = cy + Math.sin(br) * maxR * b.dist;
+    const blink = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(st * 7 + i * 2.1));
+    ctx.fillCircle(bx, by, Math.max(2.2, 2.8 * u), `rgba(170, 224, 255, ${blink.toFixed(2)})`);
+  }
+}
+
+function drawKiskaNavModeBanner(ctx, rect, slide, u, fx) {
+  const t = fx.t;
+  const rollStart = fx.isReSwitch ? MODE_FX.RESWITCH_T : MODE_FX.FRESH_ROLL_START;
+  const rollSwap = fx.isReSwitch ? MODE_FX.RESWITCH_ROLL_SWAP : MODE_FX.FRESH_ROLL_SWAP;
+  const before = resolveModeFxPalette(fx.prevMode);
+  const after = resolveModeFxPalette(fx.nextMode);
+  const pal = t < rollSwap ? before : after;
+  const p = easeOutCubic((t - rollStart) / 0.18);
+  const bx = rect.x + rect.w * slide;
+  const h = Math.max(1, rect.h - 4 * u);
+  const labelX = bx + 14 * u;
+  const available = rect.w - 86 * u;
+  const labelY = rect.y + h * 0.53;
+  const r = 3 * u;
+
+  ctx.save();
+  ctx.clipRect(rect.x, rect.y, rect.w, h, r);
+  ctx.fillLinearGradient(bx, rect.y, rect.w, h, bx, rect.y, bx + rect.w, rect.y,
+    [pal.panelBase, pal.panelEdge], [0, 1], r);
+  ctx.fillRect(bx, rect.y, rect.w, 2 * u, rgba(pal.railRgb, t >= MODE_FX.CONFIRM_T ? 1 : 0.40), 0);
+  if (h >= 18 * u && available > 0) {
+    const style = { size: Math.min(18 * u, h * 0.63), font: "din", weight: "heavy", baseline: "middle", maxWidth: available };
+    if (p < 1) {
+      ctx.drawText(fx.prevMode.label, labelX, labelY - p * h, Object.assign({ color: before.titleHex }, style));
+    }
+    ctx.drawText(fx.nextMode.label, labelX, labelY + (1 - p) * h, Object.assign({ color: after.titleHex }, style));
+    if (h >= 29 * u) {
+      const btnH = h - 9 * u;
+      drawKiskaConfirmControl(ctx, bx + rect.w - 51 * u, rect.y + 5 * u, 42 * u, btnH, r, t, pal, u);
+    }
+  }
+  ctx.restore();
 }
 
 function resolveLayoutAPI() {
