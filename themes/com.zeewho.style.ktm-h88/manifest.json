@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.style.ktm-h88",
+  "name": "KTM H88 · KISKA 竞速座舱",
+  "shortTag": "KTM H88",
+  "version": "1.0.0",
+  "minApiVersion": 1,
+  "author": "zeewho-labs",
+  "authorUrl": "https://github.com/zeewho-labs/themes",
+  "description": "复刻 KISKA x KTM H88 8.8英寸横向 TFT 仪表设计：纯黑防眩光工业座舱、橙红渐变横向线性标尺与白刃游标、定制斜杠零切角竞速字形、990 RC R 赛道对称双翼模式及高德导航无损分屏。",
+  "preview": "preview.png",
+  "appearance": "dark",
+  "tags": ["racing", "mechanical", "navigation"],
+  "layoutMode": "responsive",
+  "referenceSize": { "width": 1024, "height": 600 },
+  "capabilities": {
+    "supportsNavigation": true,
+    "usesMapBackdrop": true,
+    "continuousDynamic": true,
+    "preferredFps": 15
+  },
+  "settings": [
+    {
+      "key": "cockpitLayout",
+      "type": "select",
+      "label": "座舱版式",
+      "options": ["H88 公路线性主表", "RC R 赛道对称双翼"],
+      "default": "H88 公路线性主表"
+    },
+    {
+      "key": "rideModeStyle",
+      "type": "select",
+      "label": "骑行模式主题",
+      "options": [
+        "跟随车辆",
+        "SPORT · 竞技橙",
+        "TRACK · 赛道红",
+        "STREET · 钛白",
+        "RAIN · 雨地蓝",
+        "CUSTOM · 自定义色"
+      ],
+      "default": "跟随车辆"
+    },
+    {
+      "key": "ribbonMetric",
+      "type": "select",
+      "label": "主标尺驱动源",
+      "options": ["车速标尺 (×10 km/h)", "电驱功率带 (kW)", "电机转速带 (RPM)"],
+      "default": "车速标尺 (×10 km/h)"
+    },
+    {
+      "key": "accentColor",
+      "type": "color",
+      "label": "自定义主色",
+      "default": "#FF5500"
+    },
+    {
+      "key": "redlinePct",
+      "type": "number",
+      "label": "红区预警阈值 (%)",
+      "min": 65,
+      "max": 95,
+      "step": 5,
+      "default": 85
+    },
+    {
+      "key": "powerUnit",
+      "type": "select",
+      "label": "功率单位",
+      "options": ["自动切换 (W/kW)", "始终千瓦 (kW)", "始终瓦特 (W)"],
+      "default": "自动切换 (W/kW)"
+    },
+    {
+      "key": "showGhostZeros",
+      "type": "bool",
+      "label": "显示前导暗零 (085)",
+      "default": true
+    },
+    {
+      "key": "showStatusBars",
+      "type": "bool",
+      "label": "显示顶底状态栏",
+      "default": true
+    },
+    {
+      "key": "speedFontScale",
+      "type": "number",
+      "label": "车速字号 (%)",
+      "min": 75,
+      "max": 130,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "wingFontScale",
+      "type": "number",
+      "label": "副区数据字号 (%)",
+      "min": 80,
+      "max": 130,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "barFontScale",
+      "type": "number",
+      "label": "顶底栏字号 (%)",
+      "min": 80,
+      "max": 125,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "showScreenInfo",
+      "type": "bool",
+      "label": "显示屏幕信息",
+      "default": false
+    }
+  ]
+}
