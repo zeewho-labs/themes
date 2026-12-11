@@ -5,15 +5,55 @@
 - 在线实时试驾：[ZEEWHO 仪表在线预览站点](https://zeewho-labs.github.io/themes/)
 - 返回首页：[README.md](README.md)
 - 官方订阅源：[`feed.json`](https://raw.githubusercontent.com/zeewho-labs/themes/main/feed.json)
-- 当前收录主题：**3** 款
+- 当前收录主题：**6** 款
 
 ## 主题总览
 
 | 主题 | 标签 | 版本 | 布局模式 | 导航支持 | 作者 | 下载包 |
 | --- | --- | :---: | :---: | :---: | --- | --- |
+| [阿基拉 1988 · 曜红光轨](#theme-com-zeewho-style-akira-88) | `AKIRA 88` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (870.4 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.akira-88.zip) |
 | [猪猪侠 · 五灵超星](#theme-com-zeewho-style-ggbond) | `猪猪侠` | `v1.2.3` | `responsive` | 支持 | zeewho-labs | [ZIP (443.5 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip) |
 | [澎湃座舱 · 无极光翼](#theme-com-zeewho-style-hypermi) | `澎湃车机` | `v1.4.3` | `responsive` | 支持 | zeewho-labs | [ZIP (666.9 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip) |
 | [KTM H88 · KISKA 竞速座舱](#theme-com-zeewho-style-ktm-h88) | `KTM H88` | `v1.0.6` | `responsive` | 支持 | zeewho-labs | [ZIP (1.51 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip) |
+| [雷克萨斯 IS · 机械滑移表盘](#theme-com-zeewho-style-lexus-is) | `IS 机械表` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (700.2 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.lexus-is.zip) |
+| [理想星环 · 曜石鎏金](#theme-com-zeewho-style-li-halo) | `理想星环` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (556.5 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.li-halo.zip) |
+
+---
+
+<a id="theme-com-zeewho-style-akira-88"></a>
+## 阿基拉 1988 · 曜红光轨
+
+- **ID**：`com.zeewho.style.akira-88` ｜ **版本**：`v1.0.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`20 FPS` ｜ **标签**：`AKIRA 88` `科幻` `竞速` `机械` `导航`
+- **源码与下载**：[查看源码](themes/com.zeewho.style.akira-88/) ｜ [下载主题包（870.4 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.akira-88.zip)
+
+> 致敬1988新东京复古未来奢华美学与高级制表工艺：偏心240度敞口计时表冠、Zaratsu暗钛微雕刻度、三层长曝光双向绯红光轨地平线、陶瓷双转子胎压线框、64点磷光功率示波与高德导航无缝分屏。
+
+![阿基拉 1988 · 曜红光轨 - 城市巡航（1024×600）](previews/com.zeewho.style.akira-88/cruise.png)
+
+| 导航分屏（1024×600） | 高功率加速（1024×600） | 多屏自适配 · 动能回充（848×480） |
+| :---: | :---: | :---: |
+| ![阿基拉 1988 · 曜红光轨 - 导航分屏（1024×600）](previews/com.zeewho.style.akira-88/nav.png) | ![阿基拉 1988 · 曜红光轨 - 高功率加速（1024×600）](previews/com.zeewho.style.akira-88/boost.png) | ![阿基拉 1988 · 曜红光轨 - 多屏自适配 · 动能回充（848×480）](previews/com.zeewho.style.akira-88/compact_regen.png) |
+
+<details>
+<summary>可调参数（12 项）</summary>
+
+| 参数名 | Key | 类型 | 默认值 |
+| --- | --- | :---: | --- |
+| 骑行模式 | `rideMode` | `select` | `"车辆同步"` |
+| 光轨配色 | `accentPalette` | `select` | `"模式联动"` |
+| 功率单位 | `powerUnit` | `select` | `"自适应"` |
+| 红区阈值 (%) | `redlinePct` | `number` | `85` |
+| 显示前导零 | `showLeadingZeros` | `bool` | `true` |
+| 显示光轨拖尾 | `showLightTrail` | `bool` | `true` |
+| 显示功率波形 | `showScope` | `bool` | `true` |
+| 显示胎压 | `showTirePressure` | `bool` | `true` |
+| 显示顶底状态栏 | `showStatusBars` | `bool` | `true` |
+| 车速字号 (%) | `speedFontScale` | `number` | `100` |
+| 顶底栏字号 (%) | `barFontScale` | `number` | `100` |
+| 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
+
+</details>
 
 ---
 
@@ -114,6 +154,77 @@
 | 显示顶底状态栏 | `showStatusBars` | `bool` | `true` |
 | 车速字号 (%) | `speedFontScale` | `number` | `100` |
 | 副区与顶底栏字号 (%) | `auxFontScale` | `number` | `100` |
+| 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
+
+</details>
+
+---
+
+<a id="theme-com-zeewho-style-lexus-is"></a>
+## 雷克萨斯 IS · 机械滑移表盘
+
+- **ID**：`com.zeewho.style.lexus-is` ｜ **版本**：`v1.0.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`20 FPS` ｜ **标签**：`IS 机械表` `机械` `竞速` `导航`
+- **源码与下载**：[查看源码](themes/com.zeewho.style.lexus-is/) ｜ [下载主题包（700.2 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.lexus-is.zip)
+
+> 复刻雷克萨斯 IS F SPORT 传承自 LFA 的立体拉丝钛合金机械表环仪表：精密滚花斜面金属表圈、悬浮发光指针、三模式冰蓝/冷白/炽红光晕、双翼弧形电量与功率回充条，以及高德导航触发的机械表环平滑右移分屏。
+
+![雷克萨斯 IS · 机械滑移表盘 - 城市巡航（1024×600）](previews/com.zeewho.style.lexus-is/cruise.png)
+
+| 导航分屏（1024×600） | 高功率加速（1024×600） | 多屏自适配 · 动能回充（848×480） |
+| :---: | :---: | :---: |
+| ![雷克萨斯 IS · 机械滑移表盘 - 导航分屏（1024×600）](previews/com.zeewho.style.lexus-is/nav.png) | ![雷克萨斯 IS · 机械滑移表盘 - 高功率加速（1024×600）](previews/com.zeewho.style.lexus-is/boost.png) | ![雷克萨斯 IS · 机械滑移表盘 - 多屏自适配 · 动能回充（848×480）](previews/com.zeewho.style.lexus-is/compact_regen.png) |
+
+<details>
+<summary>可调参数（10 项）</summary>
+
+| 参数名 | Key | 类型 | 默认值 |
+| --- | --- | :---: | --- |
+| 骑行模式 | `rideMode` | `select` | `"车辆同步"` |
+| 表环指针 | `dialMetric` | `select` | `"车速"` |
+| 表环材质 | `metalFinish` | `select` | `"拉丝钛银"` |
+| 功率单位 | `powerUnit` | `select` | `"自适应"` |
+| 红区阈值 (%) | `redlinePct` | `number` | `80` |
+| 显示胎压 | `showTire` | `bool` | `true` |
+| 显示顶底状态栏 | `showStatusBars` | `bool` | `true` |
+| 车速字号 (%) | `speedFontScale` | `number` | `100` |
+| 顶底栏字号 (%) | `barFontScale` | `number` | `100` |
+| 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
+
+</details>
+
+---
+
+<a id="theme-com-zeewho-style-li-halo"></a>
+## 理想星环 · 曜石鎏金
+
+- **ID**：`com.zeewho.style.li-halo` ｜ **版本**：`v1.0.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`20 FPS` ｜ **标签**：`理想星环` `极简` `科幻` `导航`
+- **源码与下载**：[查看源码](themes/com.zeewho.style.li-halo/) ｜ [下载主题包（556.5 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.li-halo.zip)
+
+> 致敬理想 MEGA Home 与 L9 Livis 旗舰座舱美学：无断点星环穹顶与精密钟表速尺、3500K 曜石鎏金留白主舞台、双向零点液态功率轨、双联曜石磨砂玻璃浮台与俯视双轮胎压雕塑、P 档 Home 驻车仪式及高德导航无损分屏。
+
+![理想星环 · 曜石鎏金 - 城市巡航（1024×600）](previews/com.zeewho.style.li-halo/cruise.png)
+
+| 导航分屏（1024×600） | 高功率加速（1024×600） | 多屏自适配 · 动能回充（848×480） |
+| :---: | :---: | :---: |
+| ![理想星环 · 曜石鎏金 - 导航分屏（1024×600）](previews/com.zeewho.style.li-halo/nav.png) | ![理想星环 · 曜石鎏金 - 高功率加速（1024×600）](previews/com.zeewho.style.li-halo/boost.png) | ![理想星环 · 曜石鎏金 - 多屏自适配 · 动能回充（848×480）](previews/com.zeewho.style.li-halo/compact_regen.png) |
+
+<details>
+<summary>可调参数（11 项）</summary>
+
+| 参数名 | Key | 类型 | 默认值 |
+| --- | --- | :---: | --- |
+| 骑行模式 | `rideMode` | `select` | `"车辆同步"` |
+| 星环灯色 | `haloColor` | `select` | `"模式联动"` |
+| 星环光效 | `haloMotion` | `select` | `"呼吸流光"` |
+| 功率单位 | `powerUnit` | `select` | `"自适应"` |
+| 显示功率曲线 | `showPowerCurve` | `bool` | `true` |
+| 显示前导零 | `showLeadingZero` | `bool` | `false` |
+| 显示胎压 | `showTire` | `bool` | `true` |
+| 显示顶底状态栏 | `showStatusBars` | `bool` | `true` |
+| 车速字号 (%) | `speedFontScale` | `number` | `100` |
+| 顶底栏字号 (%) | `barFontScale` | `number` | `100` |
 | 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
 
 </details>

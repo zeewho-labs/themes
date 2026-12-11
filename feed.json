@@ -4,6 +4,18 @@
   "description": "ZEEWHO Themes 车机投屏仪表官方与社区主题订阅源",
   "themes": [
     {
+      "id": "com.zeewho.style.akira-88",
+      "name": "阿基拉 1988 · 曜红光轨",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "致敬1988新东京复古未来奢华美学与高级制表工艺：偏心240度敞口计时表冠、Zaratsu暗钛微雕刻度、三层长曝光双向绯红光轨地平线、陶瓷双转子胎压线框、64点磷光功率示波与高德导航无缝分屏。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.akira-88.zip",
+      "sha256": "db2388b198df1d276d8589645870a2fb60fc825ddcffda919cf323b79058f0d9",
+      "sizeBytes": 891273,
+      "shortTag": "AKIRA 88",
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.akira-88/preview.png"
+    },
+    {
       "id": "com.zeewho.style.ggbond",
       "name": "猪猪侠 · 五灵超星",
       "version": "1.2.3",
@@ -38,6 +50,30 @@
       "sizeBytes": 1586859,
       "shortTag": "KTM H88",
       "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.ktm-h88/preview.png"
+    },
+    {
+      "id": "com.zeewho.style.lexus-is",
+      "name": "雷克萨斯 IS · 机械滑移表盘",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "复刻雷克萨斯 IS F SPORT 传承自 LFA 的立体拉丝钛合金机械表环仪表：精密滚花斜面金属表圈、悬浮发光指针、三模式冰蓝/冷白/炽红光晕、双翼弧形电量与功率回充条，以及高德导航触发的机械表环平滑右移分屏。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.lexus-is.zip",
+      "sha256": "aff6b82a633c400bd7af0865be902cf7afabb5f457f657e167fe8318266547dd",
+      "sizeBytes": 717046,
+      "shortTag": "IS 机械表",
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.lexus-is/preview.png"
+    },
+    {
+      "id": "com.zeewho.style.li-halo",
+      "name": "理想星环 · 曜石鎏金",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "致敬理想 MEGA Home 与 L9 Livis 旗舰座舱美学：无断点星环穹顶与精密钟表速尺、3500K 曜石鎏金留白主舞台、双向零点液态功率轨、双联曜石磨砂玻璃浮台与俯视双轮胎压雕塑、P 档 Home 驻车仪式及高德导航无损分屏。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.li-halo.zip",
+      "sha256": "31d9fbc1b6e67f9eaeaa4fcc9a43638e2604058b5bfc8f4ba04feff78dd7b4b4",
+      "sizeBytes": 569894,
+      "shortTag": "理想星环",
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.li-halo/preview.png"
     }
   ]
 }
