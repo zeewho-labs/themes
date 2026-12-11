@@ -2173,12 +2173,12 @@ function resolveModeProfile(rideModeStyle, vehicleMode, bleOn, customHex) {
       label: "STREET",
       accent: "#D4DCE8",
       titleColor: "#F1F5F9",
-      gearColor: "#FF4400",
+      gearColor: "#E2E8F0",
       rgb: [212, 220, 232],
-      fillColors: ["#8C1200", "#DC3400", "#FF5500"],
-      bevelColors: ["#B82400", "#FF6E26"],
-      emberStart: "rgba(255, 78, 16, 0.34)",
-      emberMid: "rgba(190, 42, 0, 0.12)"
+      fillColors: ["#465264", "#92A1B8", "#D6E0EE"],
+      bevelColors: ["#68778E", "#F1F5F9"],
+      emberStart: "rgba(214, 224, 238, 0.34)",
+      emberMid: "rgba(146, 161, 184, 0.12)"
     };
   }
   if (key === "eco") {
@@ -2217,10 +2217,10 @@ function resolveModeProfile(rideModeStyle, vehicleMode, bleOn, customHex) {
       titleColor: "#5C98FF",
       gearColor: "#464C58",
       rgb: [77, 136, 255],
-      fillColors: ["#8C1200", "#DC3400", "#FF5500"],
-      bevelColors: ["#B82400", "#FF6E26"],
-      emberStart: "rgba(255, 78, 16, 0.34)",
-      emberMid: "rgba(190, 42, 0, 0.12)"
+      fillColors: ["#082563", "#1A56DB", "#4D88FF"],
+      bevelColors: ["#1743A8", "#75A8FF"],
+      emberStart: "rgba(77, 136, 255, 0.34)",
+      emberMid: "rgba(26, 86, 219, 0.12)"
     };
   }
   if (key === "custom") {
