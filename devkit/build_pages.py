@@ -61,7 +61,10 @@ def build_site(out_dir: pathlib.Path, raw_base: str, repo_url: str) -> int:
         for rel, full in theme_cli.collect_theme_files(theme_dir):
             target = dest_theme_dir / rel
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(full, target)
+            if rel == "theme.js":
+                target.write_bytes(theme_cli.read_theme_file_bytes(theme_dir, rel, full))
+            else:
+                shutil.copy2(full, target)
 
         zip_src = DIST_DIR / f"{theme_id}.zip"
         local_zip_url = ""

@@ -171,7 +171,11 @@ def start_studio_server(state: dict[str, Any]) -> tuple[ReusableTCPServer, int]:
                     mime = "application/javascript; charset=utf-8"
                 elif target.suffix.lower() == ".json":
                     mime = "application/json; charset=utf-8"
-                self.send_bytes(200, mime or "application/octet-stream", target.read_bytes())
+                self.send_bytes(
+                    200,
+                    mime or "application/octet-stream",
+                    theme_cli.read_theme_file_bytes(theme_dir, rel, target),
+                )
                 return
 
             self.send_bytes(404, "text/plain; charset=utf-8", b"Not Found")
