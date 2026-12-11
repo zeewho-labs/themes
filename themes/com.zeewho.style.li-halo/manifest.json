@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.style.li-halo",
+  "name": "理想星环 · 曜石鎏金",
+  "shortTag": "理想星环",
+  "version": "1.0.0",
+  "minApiVersion": 1,
+  "author": "zeewho-labs",
+  "authorUrl": "https://github.com/zeewho-labs/themes",
+  "description": "致敬理想 MEGA Home 与 L9 Livis 旗舰座舱美学：无断点星环穹顶与精密钟表速尺、3500K 曜石鎏金留白主舞台、双向零点液态功率轨、双联曜石磨砂玻璃浮台与俯视双轮胎压雕塑、P 档 Home 驻车仪式及高德导航无损分屏。",
+  "preview": "preview.png",
+  "appearance": "dark",
+  "tags": ["minimal", "scifi", "navigation"],
+  "layoutMode": "responsive",
+  "referenceSize": { "width": 1024, "height": 600 },
+  "capabilities": {
+    "supportsNavigation": true,
+    "usesMapBackdrop": true,
+    "continuousDynamic": true,
+    "preferredFps": 20
+  },
+  "settings": [
+    {
+      "key": "rideMode",
+      "type": "select",
+      "label": "骑行模式",
+      "options": ["车辆同步", "经济", "街道", "运动"],
+      "default": "车辆同步"
+    },
+    {
+      "key": "haloColor",
+      "type": "select",
+      "label": "星环灯色",
+      "options": ["模式联动", "晨曦香槟", "墨玉深绿", "赤曜鎏金", "智驾蓝", "雪地琥珀"],
+      "default": "模式联动"
+    },
+    {
+      "key": "haloMotion",
+      "type": "select",
+      "label": "星环光效",
+      "options": ["呼吸流光", "恒定柔光", "关闭"],
+      "default": "呼吸流光"
+    },
+    {
+      "key": "powerUnit",
+      "type": "select",
+      "label": "功率单位",
+      "options": ["自适应", "W", "kW"],
+      "default": "自适应"
+    },
+    {
+      "key": "showPowerCurve",
+      "type": "bool",
+      "label": "显示功率曲线",
+      "default": true
+    },
+    {
+      "key": "showLeadingZero",
+      "type": "bool",
+      "label": "显示前导零",
+      "default": false
+    },
+    {
+      "key": "showTire",
+      "type": "bool",
+      "label": "显示胎压",
+      "default": true
+    },
+    {
+      "key": "showStatusBars",
+      "type": "bool",
+      "label": "显示顶底状态栏",
+      "default": true
+    },
+    {
+      "key": "speedFontScale",
+      "type": "number",
+      "label": "车速字号 (%)",
+      "min": 75,
+      "max": 135,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "barFontScale",
+      "type": "number",
+      "label": "顶底栏字号 (%)",
+      "min": 80,
+      "max": 130,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "showScreenInfo",
+      "type": "bool",
+      "label": "显示屏幕信息",
+      "default": false
+    }
+  ]
+}

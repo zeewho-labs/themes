@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.style.lexus-is",
+  "name": "雷克萨斯 IS · 机械滑移表盘",
+  "shortTag": "IS 机械表",
+  "version": "1.0.0",
+  "minApiVersion": 1,
+  "author": "zeewho-labs",
+  "authorUrl": "https://github.com/zeewho-labs/themes",
+  "description": "复刻雷克萨斯 IS F SPORT 传承自 LFA 的立体拉丝钛合金机械表环仪表：精密滚花斜面金属表圈、悬浮发光指针、三模式冰蓝/冷白/炽红光晕、双翼弧形电量与功率回充条，以及高德导航触发的机械表环平滑右移分屏。",
+  "preview": "preview.png",
+  "appearance": "dark",
+  "tags": ["mechanical", "racing", "navigation"],
+  "layoutMode": "responsive",
+  "referenceSize": { "width": 1024, "height": 600 },
+  "capabilities": {
+    "supportsNavigation": true,
+    "usesMapBackdrop": true,
+    "continuousDynamic": true,
+    "preferredFps": 20
+  },
+  "settings": [
+    {
+      "key": "rideMode",
+      "type": "select",
+      "label": "骑行模式",
+      "options": ["车辆同步", "运动", "街道", "经济"],
+      "default": "车辆同步"
+    },
+    {
+      "key": "dialMetric",
+      "type": "select",
+      "label": "表环指针",
+      "options": ["车速", "功率", "转速"],
+      "default": "车速"
+    },
+    {
+      "key": "metalFinish",
+      "type": "select",
+      "label": "表环材质",
+      "options": ["拉丝钛银", "曜石枪灰", "香槟铂金"],
+      "default": "拉丝钛银"
+    },
+    {
+      "key": "powerUnit",
+      "type": "select",
+      "label": "功率单位",
+      "options": ["自适应", "W", "kW"],
+      "default": "自适应"
+    },
+    {
+      "key": "redlinePct",
+      "type": "number",
+      "label": "红区阈值 (%)",
+      "min": 65,
+      "max": 95,
+      "step": 5,
+      "default": 80
+    },
+    {
+      "key": "showTire",
+      "type": "bool",
+      "label": "显示胎压",
+      "default": true
+    },
+    {
+      "key": "showStatusBars",
+      "type": "bool",
+      "label": "显示顶底状态栏",
+      "default": true
+    },
+    {
+      "key": "speedFontScale",
+      "type": "number",
+      "label": "车速字号 (%)",
+      "min": 75,
+      "max": 135,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "barFontScale",
+      "type": "number",
+      "label": "顶底栏字号 (%)",
+      "min": 80,
+      "max": 130,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "showScreenInfo",
+      "type": "bool",
+      "label": "显示屏幕信息",
+      "default": false
+    }
+  ]
+}
