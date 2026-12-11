@@ -11,18 +11,18 @@
 
 | 主题 | 标签 | 版本 | 布局模式 | 导航支持 | 作者 | 下载包 |
 | --- | --- | :---: | :---: | :---: | --- | --- |
-| [猪猪侠 · 五灵超星](#theme-com-zeewho-style-ggbond) | `猪猪侠` | `v1.2.1` | `responsive` | 支持 | zeewho-labs | [ZIP (441.7 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip) |
-| [澎湃座舱 · 无极光翼](#theme-com-zeewho-style-hypermi) | `澎湃车机` | `v1.4.1` | `responsive` | 支持 | zeewho-labs | [ZIP (665.9 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip) |
-| [KTM H88 · KISKA 竞速座舱](#theme-com-zeewho-style-ktm-h88) | `KTM H88` | `v1.0.2` | `responsive` | 支持 | zeewho-labs | [ZIP (1.82 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip) |
+| [猪猪侠 · 五灵超星](#theme-com-zeewho-style-ggbond) | `猪猪侠` | `v1.2.2` | `responsive` | 支持 | zeewho-labs | [ZIP (443.3 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip) |
+| [澎湃座舱 · 无极光翼](#theme-com-zeewho-style-hypermi) | `澎湃车机` | `v1.4.2` | `responsive` | 支持 | zeewho-labs | [ZIP (666.7 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip) |
+| [KTM H88 · KISKA 竞速座舱](#theme-com-zeewho-style-ktm-h88) | `KTM H88` | `v1.0.3` | `responsive` | 支持 | zeewho-labs | [ZIP (1.82 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip) |
 
 ---
 
 <a id="theme-com-zeewho-style-ggbond"></a>
 ## 猪猪侠 · 五灵超星
 
-- **ID**：`com.zeewho.style.ggbond` ｜ **版本**：`v1.2.1` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **ID**：`com.zeewho.style.ggbond` ｜ **版本**：`v1.2.2` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
 - **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`15 FPS` ｜ **标签**：`猪猪侠` `竞速` `机械` `导航`
-- **源码与下载**：[查看源码](themes/com.zeewho.style.ggbond/) ｜ [下载主题包（441.7 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip)
+- **源码与下载**：[查看源码](themes/com.zeewho.style.ggbond/) ｜ [下载主题包（443.3 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip)
 
 > 基于传统三区电摩仪表架构演进的全画幅自适应猪猪侠联名主题：中央五灵锁高对比时速环表、左右对称电量续航与双向功率翼舱、独立双轮胎压监测、高德导航分屏及屏幕分辨率比例显示。
 
@@ -37,10 +37,10 @@
 
 | 参数名 | Key | 类型 | 默认值 |
 | --- | --- | :---: | --- |
-| 战衣英雄红 | `heroRed` | `color` | `"#E61E2A"` |
-| 五灵超星金 | `goldColor` | `color` | `"#FFD000"` |
+| 主色 | `heroRed` | `color` | `"#E61E2A"` |
+| 辅色 | `goldColor` | `color` | `"#FFD000"` |
 | 联名铭牌 | `callsign` | `text` | `"GG BOND · FIVE ELEMENTS"` |
-| 显示胎压专卡 | `showTire` | `bool` | `true` |
+| 显示胎压 | `showTire` | `bool` | `true` |
 | 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
 
 </details>
@@ -50,9 +50,9 @@
 <a id="theme-com-zeewho-style-hypermi"></a>
 ## 澎湃座舱 · 无极光翼
 
-- **ID**：`com.zeewho.style.hypermi` ｜ **版本**：`v1.4.1` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **ID**：`com.zeewho.style.hypermi` ｜ **版本**：`v1.4.2` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
 - **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`20 FPS` ｜ **标签**：`澎湃车机` `科幻` `竞速` `导航`
-- **源码与下载**：[查看源码](themes/com.zeewho.style.hypermi/) ｜ [下载主题包（665.9 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip)
+- **源码与下载**：[查看源码](themes/com.zeewho.style.hypermi/) ｜ [下载主题包（666.7 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip)
 
 > 1:1复刻小米SU7翻转仪表与九号五寸屏澎湃车机UI：纯黑无框座舱、临界阻尼3D滚动数字滚轮、对称动态变色氛围光柱、双向零点无极水平功率条、双侧弧形滚动速度标尺、SU7 Ultra黄金点阵氮气动效及高德导航无缝嵌入。
 
@@ -68,16 +68,16 @@
 | 参数名 | Key | 类型 | 默认值 |
 | --- | --- | :---: | --- |
 | 座舱主视图 | `centerView` | `select` | `"智驾主仪表"` |
-| 驾驶模式风格 | `driveStyle` | `select` | `"跟随车辆"` |
-| 底部氛围光晕 | `ambientGlow` | `select` | `"跟随模式"` |
-| 氮气动效样式 | `nitroFx` | `select` | `"SU7 Ultra 点阵"` |
+| 骑行模式 | `driveStyle` | `select` | `"车辆同步"` |
+| 氛围光晕 | `ambientGlow` | `select` | `"模式联动"` |
+| 氮气动效 | `nitroFx` | `select` | `"SU7 Ultra 点阵"` |
 | 加速特效速度 (km/h) | `boostSpeedKmh` | `number` | `60` |
-| 功率显示单位 | `powerUnit` | `select` | `"自动切换 (<10kW)"` |
-| 显示上下状态栏 | `showStatusBars` | `bool` | `true` |
+| 功率单位 | `powerUnit` | `select` | `"自适应"` |
+| 显示顶底状态栏 | `showStatusBars` | `bool` | `true` |
 | 车速字号 (%) | `speedFontScale` | `number` | `100` |
 | 两翼字号 (%) | `wingFontScale` | `number` | `100` |
 | 顶底栏字号 (%) | `barFontScale` | `number` | `100` |
-| 外侧流光氛围灯柱 | `showPowerWings` | `bool` | `true` |
+| 显示氛围灯柱 | `showPowerWings` | `bool` | `true` |
 | 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
 
 </details>
@@ -87,7 +87,7 @@
 <a id="theme-com-zeewho-style-ktm-h88"></a>
 ## KTM H88 · KISKA 竞速座舱
 
-- **ID**：`com.zeewho.style.ktm-h88` ｜ **版本**：`v1.0.2` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **ID**：`com.zeewho.style.ktm-h88` ｜ **版本**：`v1.0.3` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
 - **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`20 FPS` ｜ **标签**：`KTM H88` `竞速` `机械` `导航`
 - **源码与下载**：[查看源码](themes/com.zeewho.style.ktm-h88/) ｜ [下载主题包（1.82 MB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip)
 
@@ -105,13 +105,13 @@
 | 参数名 | Key | 类型 | 默认值 |
 | --- | --- | :---: | --- |
 | 座舱版式 | `cockpitLayout` | `select` | `"H88 公路线性主表"` |
-| 切换特效车型 | `vehicleModel` | `select` | `"极核 AE5"` |
-| 骑行模式主题 | `rideModeStyle` | `select` | `"跟随车辆"` |
-| 主标尺驱动源 | `ribbonMetric` | `select` | `"车速标尺 (×10 km/h)"` |
-| 自定义主色 | `accentColor` | `color` | `"#FF5500"` |
-| 红区预警阈值 (%) | `redlinePct` | `number` | `85` |
-| 功率单位 | `powerUnit` | `select` | `"自动切换 (W/kW)"` |
-| 显示前导暗零 (085) | `showGhostZeros` | `bool` | `true` |
+| 特效车型 | `vehicleModel` | `select` | `"极核 AE5"` |
+| 骑行模式 | `rideModeStyle` | `select` | `"车辆同步"` |
+| 主标尺数据 | `ribbonMetric` | `select` | `"车速"` |
+| 主色 | `accentColor` | `color` | `"#FF5500"` |
+| 红区阈值 (%) | `redlinePct` | `number` | `85` |
+| 功率单位 | `powerUnit` | `select` | `"自适应"` |
+| 显示前导零 | `showGhostZeros` | `bool` | `true` |
 | 显示顶底状态栏 | `showStatusBars` | `bool` | `true` |
 | 车速字号 (%) | `speedFontScale` | `number` | `100` |
 | 副区与顶底栏字号 (%) | `auxFontScale` | `number` | `100` |
