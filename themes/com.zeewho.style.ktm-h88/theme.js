@@ -2138,6 +2138,7 @@ function resolveModeProfile(rideModeStyle, vehicleMode, bleOn, customHex) {
   let key = "sport";
   if (rideModeStyle.indexOf("TRACK") >= 0) key = "track";
   else if (rideModeStyle.indexOf("STREET") >= 0) key = "street";
+  else if (rideModeStyle.indexOf("ECO") >= 0) key = "eco";
   else if (rideModeStyle.indexOf("RAIN") >= 0) key = "rain";
   else if (rideModeStyle.indexOf("CUSTOM") >= 0) key = "custom";
   else if (rideModeStyle.indexOf("SPORT") >= 0) key = "sport";
@@ -2145,9 +2146,10 @@ function resolveModeProfile(rideModeStyle, vehicleMode, bleOn, customHex) {
     // data.drive.mode 标准键：eco / street / sport（0x59 01AA 模式档）
     const m = String(vehicleMode || "").trim().toLowerCase();
     if (!bleOn && !m) key = "gps";
-    else if (m === "eco" || m.indexOf("经济") >= 0) key = "rain";
+    else if (m === "eco" || m.indexOf("经济") >= 0) key = "eco";
     else if (m === "street" || m.indexOf("街道") >= 0 || m.indexOf("标准") >= 0) key = "street";
     else if (m === "sport" || m.indexOf("运动") >= 0) key = "sport";
+    else if (m.indexOf("雨") >= 0 || m.indexOf("rain") >= 0) key = "rain";
     else key = "sport";
   }
 
@@ -2177,6 +2179,20 @@ function resolveModeProfile(rideModeStyle, vehicleMode, bleOn, customHex) {
       bevelColors: ["#B82400", "#FF6E26"],
       emberStart: "rgba(255, 78, 16, 0.34)",
       emberMid: "rgba(190, 42, 0, 0.12)"
+    };
+  }
+  if (key === "eco") {
+    return {
+      key: "eco",
+      label: "ECO",
+      accent: "#28D17C",
+      titleColor: "#38E08B",
+      gearColor: "#28D17C",
+      rgb: [40, 209, 124],
+      fillColors: ["#053B24", "#0E9F57", "#28D17C"],
+      bevelColors: ["#0D663B", "#5CF0A6"],
+      emberStart: "rgba(40, 209, 124, 0.34)",
+      emberMid: "rgba(14, 159, 87, 0.12)"
     };
   }
   if (key === "rain") {
@@ -2312,6 +2328,7 @@ const MODE_SCENES = {
   street: { plate: "assets/scene_street.jpg", focus: 0.48, ground: 0.829,
     near: [[0.12, 0.31, 0.71, 1.16, 0.89], [0.59, 0.32, 0.78, 1.12, 0.91]] },
   custom: { plate: "assets/scene_custom.jpg", focus: 0.49, ground: 0.805 },
+  eco: { plate: "assets/scene_eco.jpg", focus: 0.48, ground: 0.822 },
   rain: { plate: "assets/scene_rain.jpg", focus: 0.47, ground: 0.821 },
   gps: { plate: "assets/scene_gps.jpg", focus: 0.47, ground: 0.825 }
 };
@@ -2502,6 +2519,18 @@ function resolveModeFxPalette(modeProfile) {
       pageIndex: 2
     };
   }
+  if (key === "eco") {
+    return {
+      titleHex: "#38E08B",
+      panelBase: "#071B12",
+      panelBaseRgb: [7, 27, 18],
+      panelEdge: "#04100B",
+      glowRgb: [22, 138, 82],
+      railRgb: [40, 209, 124],
+      confirmBoxHex: "#24A665",
+      pageIndex: 3
+    };
+  }
   if (key === "rain") {
     return {
       titleHex: "#4D88FF",
@@ -2511,7 +2540,7 @@ function resolveModeFxPalette(modeProfile) {
       glowRgb: [46, 92, 178],
       railRgb: [77, 136, 255],
       confirmBoxHex: "#446AB4",
-      pageIndex: 3
+      pageIndex: 4
     };
   }
   if (key === "gps") {
@@ -2523,7 +2552,7 @@ function resolveModeFxPalette(modeProfile) {
       glowRgb: [38, 84, 156],
       railRgb: [92, 152, 255],
       confirmBoxHex: "#4D88FF",
-      pageIndex: 5
+      pageIndex: 6
     };
   }
   // A neutral workshop exposure; custom color affects the rail, not the entire photograph.
@@ -2539,7 +2568,7 @@ function resolveModeFxPalette(modeProfile) {
     glowRgb: [145, 149, 159],
     railRgb: railRgb,
     confirmBoxHex: rgba(railRgb, 0.85),
-    pageIndex: 4
+    pageIndex: 5
   };
 }
 
@@ -2879,7 +2908,7 @@ function drawKiskaModeDrawer(ctx, bodyRect, drawerX, cardW, d, vc, fx) {
   ctx.strokeRect(utilX, backY, backSz, backSz, "rgba(255, 255, 255, 0.30)", 1, Math.round(4 * u));
   drawKiskaBackArrow(ctx, utilX + backSz * 0.5, backY + backSz * 0.5, backSz * 0.44, "#FFFFFF");
 
-  const pageCount = visualMode.key === "gps" ? 6 : 5;
+  const pageCount = visualMode.key === "gps" ? 7 : 6;
   const activeIdx = Math.min(pageCount - 1, pal.pageIndex);
   const dotW = Math.max(2.5, Math.round(3.2 * u));
   const dotActiveH = Math.round(ZeewhoUtils.clamp(cardH * 0.11, 14 * u, 26 * u));
