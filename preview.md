@@ -13,7 +13,7 @@
 | --- | --- | :---: | :---: | :---: | --- | --- |
 | [猪猪侠 · 五灵超星](#theme-com-zeewho-style-ggbond) | `猪猪侠` | `v1.2.2` | `responsive` | 支持 | zeewho-labs | [ZIP (443.3 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip) |
 | [澎湃座舱 · 无极光翼](#theme-com-zeewho-style-hypermi) | `澎湃车机` | `v1.4.2` | `responsive` | 支持 | zeewho-labs | [ZIP (666.7 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip) |
-| [KTM H88 · KISKA 竞速座舱](#theme-com-zeewho-style-ktm-h88) | `KTM H88` | `v1.0.3` | `responsive` | 支持 | zeewho-labs | [ZIP (1.82 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip) |
+| [KTM H88 · KISKA 竞速座舱](#theme-com-zeewho-style-ktm-h88) | `KTM H88` | `v1.0.4` | `responsive` | 支持 | zeewho-labs | [ZIP (1.86 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip) |
 
 ---
 
@@ -87,9 +87,9 @@
 <a id="theme-com-zeewho-style-ktm-h88"></a>
 ## KTM H88 · KISKA 竞速座舱
 
-- **ID**：`com.zeewho.style.ktm-h88` ｜ **版本**：`v1.0.3` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **ID**：`com.zeewho.style.ktm-h88` ｜ **版本**：`v1.0.4` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
 - **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`20 FPS` ｜ **标签**：`KTM H88` `竞速` `机械` `导航`
-- **源码与下载**：[查看源码](themes/com.zeewho.style.ktm-h88/) ｜ [下载主题包（1.82 MB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip)
+- **源码与下载**：[查看源码](themes/com.zeewho.style.ktm-h88/) ｜ [下载主题包（1.86 MB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip)
 
 > KISKA × KTM H88 风格仪表，带橙红线性标尺、斜杠零车速字形、RC R 双翼版式及高德导航分屏。模式切换使用写实场景、前景骑手掠过和车体分解回装，支持极核 AE5 与 KTM 街车。
 
