@@ -3,7 +3,7 @@
   "id": "com.zeewho.style.ktm-h88",
   "name": "KTM H88 · KISKA 竞速座舱",
   "shortTag": "KTM H88",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "minApiVersion": 1,
   "author": "zeewho-labs",
   "authorUrl": "https://github.com/zeewho-labs/themes",
@@ -43,6 +43,7 @@
         "SPORT · 竞技橙",
         "TRACK · 赛道红",
         "STREET · 钛白",
+        "ECO · 经济绿",
         "RAIN · 雨地蓝",
         "CUSTOM · 自定义色"
       ],
