@@ -39,9 +39,10 @@
    - 除数值滑杆保留必要单位（如 `(%)`、`(km/h)`）外，禁止在标签与选项里附加括号举例或解释（例如写 `显示前导零` 而非 `显示前导零 (085)`，写 `车速` / `功率` / `转速` 而非 `车速 (×10 km/h)`）。
 2. **跨主题同类设置项统一命名**：
    - 布尔开关（`type: "bool"`）统一保留 `显示` 前缀：`显示屏幕信息`、`显示顶底状态栏`、`显示胎压`、`显示氛围灯柱`、`显示前导零`。
-   - 通用设置项统一名称与选项格式：`骑行模式`（默认同步项写 `车辆同步`）、`功率单位`（选项顺序统一为 `["自适应", "W", "kW"]`）、`主色` / `辅色`、`车速字号 (%)`、`顶底栏字号 (%)`。
+   - 通用设置项统一名称与选项格式：`骑行模式`（默认同步项写 `车辆同步`，手动挡位选项仅允许三档标准骑行状态：`eco` 经济 / `street` 街道 / `sport` 运动，禁止虚构 `舒适`、`标准`、`雨地`、`赛道`、`自定义` 等不存在的车辆状态）、`功率单位`（选项顺序统一为 `["自适应", "W", "kW"]`）、`主色` / `辅色`、`车速字号 (%)`、`顶底栏字号 (%)`。
 3. **屏内遥测文案一致且克制**：
    - 同一主题及跨主题的核心指标使用统一字段名（如统一使用 `实时功率`，不混用 `当前功率` / `瞬时功率`），避免不必要的次级说明标签，让版式与层级本身传达信息。
+   - 骑行状态与行驶挡位严格区分：行驶挡位 `data.drive.gear` 仅 `P`（驻车）/ `D`（行驶）/ `R`（倒档）；骑行状态 `data.drive.mode` 仅 `"eco"`（经济）/ `"street"`（街道）/ `"sport"`（运动）三档，屏内中文展示统一用 `经济` / `街道` / `运动`（英文展示用 `ECO` / `STREET` / `SPORT`）。
 
 ## 四、响应式适配、公共模块复用与仓库提交规范
 
@@ -51,7 +52,7 @@
   - `devkit/theme_cli.py`（`dev`/`check`/`pack`）、`devkit/build_feed.py`、`devkit/render_previews.py` 与 `devkit/build_pages.py` 已统一接入构建内联，会在校验、本地热重载预览、无头截图、在线站点构建与打 `.zip` 包时自动展开为独立单文件（含去重、路径校验与循环依赖检测），无需改动 App 端。
   - 当前内置模块与函数：
     - `shared/layout-fallback.js`：`resolveLayoutAPI`、`makeRect`、`copyMetricsWithSafe`
-    - `shared/telemetry.js`：`parsePowerUnitMode`、`resolvePowerUseKw`、`formatPowerParts`、`resolveVdiffStatus`、`resolveScalePercent`、`formatCompassDirection`
+    - `shared/telemetry.js`：`RIDE_MODE_LABELS`、`normalizeRideMode`、`formatRideModeLabel`、`parsePowerUnitMode`、`resolvePowerUseKw`、`formatPowerParts`、`resolveVdiffStatus`、`resolveScalePercent`、`formatCompassDirection`
     - `shared/color.js`：`sanitizeHexColor`、`hexToRgb`、`mixRgb`、`rgbStr`、`rgba`
   - **沉淀新公共函数可提 PR**：若开发过程中抽出了具备跨主题复用价值的纯逻辑工具（满足离线 `JavaScriptCore` 沙箱红线、不绑定单个主题的特定视觉风格、保持已有接口向后兼容），欢迎补充到 `devkit/shared/` 并同步更新本节清单，单独或随主题一并提交 PR。
 - **目录与预览图要求**：主题目录名必须与 `manifest.json` 的 `id` 完全一致，放在 `themes/<id>/` 下，并提供通过 `devkit/studio.html` 实渲染导出的 `1024x600` `preview.png`。
@@ -115,7 +116,7 @@ ZeewhoTheme.register({
 - 常用数据 `data`：
   - `data.speed`: `kmh`, `maxScaleKmh`, `maxKmh`, `avgKmh`, `source`, `history`
   - `data.battery`: `soc`, `voltage`, `current`, `powerW`, `peakPowerW`, `peakRegenW`, `tempC`, `vdiffV`, `isCharging`
-  - `data.drive`: `gear`（行驶档 `P`/`D`/`R`）, `mode`（标准骑行模式键 `"eco"|"street"|"sport"|null`，与 0x59 01AA 一致）, `modeLabel`（模式中文名 经济/街道/运动，展示用）, `isCruise`, `isFault`, `longitudinalG`, `leanDeg`, `rpm`, `motorTempC`, `controllerTempC`
+  - `data.drive`: `gear`（行驶挡位 `"P"|"D"|"R"|null`）, `mode`（标准骑行状态键 `"eco"|"street"|"sport"|null`，与 0x59 01AA 一致，仅此三档）, `modeLabel`（标准骑行状态中文名 `"经济"|"街道"|"运动"|null`，展示用）, `isCruise`, `isFault`, `longitudinalG`, `leanDeg`, `rpm`, `motorTempC`, `controllerTempC`
   - `data.trip`: `rangeKm`, `odometerKm`, `distanceKm`, `durationSec`
   - `data.tire`: `frontBar`, `rearBar`, `frontTempC`, `rearTempC`
   - `data.nav`: `active`, `maneuver`, `turnDistanceM`, `remainDistanceM`, `remainTimeSec`, `roadName`, `nextRoadName`, `redLightSec`, `greenLight`

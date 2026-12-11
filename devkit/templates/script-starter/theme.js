@@ -124,7 +124,9 @@ ZeewhoTheme.register({
       kern: 2 * dScale
     });
     if (d.drive && d.drive.gear) {
-      const modeName = d.drive.modeLabel || d.drive.mode;
+      const modeLabels = { eco: "经济", street: "街道", sport: "运动" };
+      const modeKey = d.drive.mode ? String(d.drive.mode).toLowerCase() : "";
+      const modeName = modeLabels[modeKey] || (d.drive.modeLabel === "经济" || d.drive.modeLabel === "街道" || d.drive.modeLabel === "运动" ? d.drive.modeLabel : null);
       const modeText = modeName ? `${d.drive.gear} · ${modeName}` : d.drive.gear;
       const pillW = 112 * dScale;
       const pillH = 28 * dScale;

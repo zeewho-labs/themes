@@ -85,7 +85,7 @@ ZeewhoTheme.register({
     const rawGear = d.drive && d.drive.gear ? String(d.drive.gear).toUpperCase() : null;
     const isPark = Boolean(bleOn && rawGear === "P" && rawSpeed < 0.5);
 
-    // 解析当前驾驶模式语义：sport（运动·烈焰红） / comfort（舒适·海湾蓝） / eco（经济·极光绿）
+    // 解析当前骑行状态语义：sport（运动·烈焰红） / street（街道·海湾蓝） / eco（经济·极光绿）
     const modeKey = resolveModeKey(driveStyle, d.drive && d.drive.mode, bleOn);
 
     // 加速特效连续触发强度：车速 >= boostSpeedKmh（起手 0.40 并在 +10 km/h 满额）或 功率 >= 3200W 均可触发；回充/P 档除外
@@ -989,7 +989,7 @@ function drawSu7DrivingHudStage(ctx, stageX, stageTop, stageW, stageH, d, state,
     }
   }
 
-  // 经济模式（frame_04）自动收起两侧弧形标尺呈现极简视界；运动/舒适模式展开双侧滚动速度带
+  // 经济模式（frame_04）自动收起两侧弧形标尺呈现极简视界；运动/街道模式展开双侧滚动速度带
   if (cfg.modeKey !== "eco") {
     const pointerCol = cfg.isFault
       ? "#FF453A"
@@ -1350,10 +1350,10 @@ function drawFramelessRightPowerWing(ctx, gearCx, gearR, barX, midY, barW, sc, d
       mTxt = "故障"; mCol = "#FF453A"; mBg = "rgba(255, 69, 58, 0.24)"; mBd = "rgba(255, 69, 58, 0.65)";
     } else if (cfg.isCruise) {
       mTxt = "巡航"; mCol = "#38BDF8"; mBg = "rgba(56, 189, 248, 0.18)"; mBd = "rgba(56, 189, 248, 0.48)";
-    } else if (!cfg.bleOn && cfg.modeKey === "comfort") {
+    } else if (!cfg.bleOn && cfg.modeKey === "street") {
       mTxt = "GPS"; mCol = "#47A6FF"; mBg = "rgba(71, 166, 255, 0.18)"; mBd = "rgba(71, 166, 255, 0.48)";
-    } else if (cfg.modeKey === "comfort") {
-      mTxt = "舒适"; mCol = "#47A6FF"; mBg = "rgba(71, 166, 255, 0.18)"; mBd = "rgba(71, 166, 255, 0.48)";
+    } else if (cfg.modeKey === "street") {
+      mTxt = "街道"; mCol = "#47A6FF"; mBg = "rgba(71, 166, 255, 0.18)"; mBd = "rgba(71, 166, 255, 0.48)";
     } else if (cfg.modeKey === "eco") {
       mTxt = "经济"; mCol = "#34EE8E"; mBg = "rgba(52, 238, 142, 0.16)"; mBd = "rgba(52, 238, 142, 0.46)";
     }
@@ -1996,7 +1996,7 @@ function drawNavSplitHudStage(ctx, stageX, stageTop, stageW, stageH, d, state, c
   ctx.strokeRect(navX - 1, navY - 1, navW + 2, navH + 2, "rgba(255, 255, 255, 0.22)", 1.2, navR + 1);
   ctx.restore();
 
-  const navAccent = cfg.modeKey === "eco" ? "#34EE8E" : (cfg.modeKey === "comfort" ? "#47A6FF" : "#2B7BFF");
+  const navAccent = cfg.modeKey === "eco" ? "#34EE8E" : (cfg.modeKey === "street" ? "#47A6FF" : "#2B7BFF");
   ctx.drawNavViewport(navX, navY, navW, navH, {
     style: "seamless",
     accentColor: navAccent,
@@ -2140,7 +2140,7 @@ function drawVideoBottomDockBar(ctx, x, lineY, w, h, d, state, cfg) {
   // 2) 左内侧：前轮胎压与温度（带“前”微标 + 异常气压红警胶囊 + 平滑滚动数值）
   drawBottomTireReadout(ctx, leftCur, midY, bScale, "前", d.tire && d.tire.frontBar, state.rollers.tireFBar, state.rollers.tireFTemp, "left");
 
-  // 5) 最右侧：高对比彩色驾驶模式微胶囊（亮红运动 / 海湾蓝舒适 / 极光绿经济）
+  // 5) 最右侧：高对比彩色骑行状态微胶囊（亮红运动 / 海湾蓝街道 / 极光绿经济）
   let modeTxt = "运动";
   let modeCol = "#FF4D4F";
   let modeBg = "rgba(255, 77, 79, 0.16)";
@@ -2155,13 +2155,13 @@ function drawVideoBottomDockBar(ctx, x, lineY, w, h, d, state, cfg) {
     modeCol = "#38BDF8";
     modeBg = "rgba(56, 189, 248, 0.18)";
     modeBd = "rgba(56, 189, 248, 0.48)";
-  } else if (!cfg.bleOn && cfg.modeKey === "comfort") {
+  } else if (!cfg.bleOn && cfg.modeKey === "street") {
     modeTxt = "GPS";
     modeCol = "#47A6FF";
     modeBg = "rgba(71, 166, 255, 0.18)";
     modeBd = "rgba(71, 166, 255, 0.48)";
-  } else if (cfg.modeKey === "comfort") {
-    modeTxt = "舒适";
+  } else if (cfg.modeKey === "street") {
+    modeTxt = "街道";
     modeCol = "#47A6FF";
     modeBg = "rgba(71, 166, 255, 0.18)";
     modeBd = "rgba(71, 166, 255, 0.48)";
@@ -3381,17 +3381,14 @@ function updateAllHudRollers(state, d, cfg) {
 // ============================================================================
 
 function resolveModeKey(driveStyle, vehicleMode, bleOn) {
-  if (driveStyle.indexOf("舒适") >= 0) return "comfort";
+  if (driveStyle.indexOf("街道") >= 0) return "street";
   if (driveStyle.indexOf("经济") >= 0) return "eco";
   if (driveStyle.indexOf("运动") >= 0) return "sport";
   // data.drive.mode 标准键：eco / street / sport（0x59 01AA 模式档）
-  const m = String(vehicleMode || "").trim();
-  const lower = m.toLowerCase();
-  if (!bleOn && !m) return "comfort";
-  if (lower === "eco" || m.indexOf("经济") >= 0) return "eco";
-  if (lower === "sport" || m.indexOf("运动") >= 0) return "sport";
-  if (lower === "street" || m.indexOf("街道") >= 0 || m.indexOf("标准") >= 0) return "comfort";
-  return "comfort";
+  const normalized = normalizeRideMode(vehicleMode);
+  if (normalized) return normalized;
+  if (!bleOn) return "street";
+  return "street";
 }
 
 function resolveAmbientGlowRgb(ambientGlow, modeKey, isFault, isLowSoc) {
@@ -3399,7 +3396,7 @@ function resolveAmbientGlowRgb(ambientGlow, modeKey, isFault, isLowSoc) {
   if (ambientGlow === "烈焰红") return [218, 24, 34];
   if (ambientGlow === "海湾蓝") return [24, 108, 232];
   if (ambientGlow === "极光绿") return [22, 184, 88];
-  if (modeKey === "comfort") return [24, 108, 232];
+  if (modeKey === "street") return [24, 108, 232];
   if (modeKey === "eco") return [22, 184, 88];
   return [218, 24, 34];
 }

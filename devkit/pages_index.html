@@ -853,11 +853,15 @@
     const videoCache = new Map();
 
     const RIDE_MODE_LABELS = { eco: "经济", street: "街道", sport: "运动" };
+    function normalizeGear(raw) {
+      const s = String(raw || "").trim().toUpperCase();
+      return (s === "P" || s === "D" || s === "R") ? s : "D";
+    }
     function normalizeRideMode(raw) {
       const s = String(raw || "").trim();
       const l = s.toLowerCase();
       if (l === "eco" || s.indexOf("经济") >= 0) return "eco";
-      if (l === "street" || s.indexOf("街道") >= 0 || s.indexOf("标准") >= 0) return "street";
+      if (l === "street" || s.indexOf("街道") >= 0) return "street";
       if (l === "sport" || s.indexOf("运动") >= 0) return "sport";
       return "sport";
     }
@@ -1357,7 +1361,7 @@
           maxKmh: Math.max(64, speed), avgKmh: 36.4, maxScaleKmh: 100, history: sim.speedHistory
         },
         drive: {
-          gear: ble ? (sim.gear || "D") : null,
+          gear: ble ? normalizeGear(sim.gear) : null,
           mode: ble ? normalizeRideMode(sim.mode) : null,
           modeLabel: ble ? RIDE_MODE_LABELS[normalizeRideMode(sim.mode)] : null,
           runState: ble ? (sim.runState || (speed > 0 ? "行驶" : "驻车")) : null,
