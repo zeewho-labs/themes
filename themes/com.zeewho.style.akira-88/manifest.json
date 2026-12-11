@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.style.akira-88",
+  "name": "阿基拉 1988 · 曜红光轨",
+  "shortTag": "AKIRA 88",
+  "version": "1.0.0",
+  "minApiVersion": 1,
+  "author": "zeewho-labs",
+  "authorUrl": "https://github.com/zeewho-labs/themes",
+  "description": "致敬1988新东京复古未来奢华美学与高级制表工艺：偏心240度敞口计时表冠、Zaratsu暗钛微雕刻度、三层长曝光双向绯红光轨地平线、陶瓷双转子胎压线框、64点磷光功率示波与高德导航无缝分屏。",
+  "preview": "preview.png",
+  "appearance": "dark",
+  "tags": ["scifi", "racing", "mechanical", "navigation"],
+  "layoutMode": "responsive",
+  "referenceSize": { "width": 1024, "height": 600 },
+  "capabilities": {
+    "supportsNavigation": true,
+    "usesMapBackdrop": true,
+    "continuousDynamic": true,
+    "preferredFps": 20
+  },
+  "settings": [
+    {
+      "key": "rideMode",
+      "type": "select",
+      "label": "骑行模式",
+      "options": ["车辆同步", "运动", "街道", "经济"],
+      "default": "车辆同步"
+    },
+    {
+      "key": "accentPalette",
+      "type": "select",
+      "label": "光轨配色",
+      "options": ["模式联动", "曜红", "琥珀金", "冷翡翠"],
+      "default": "模式联动"
+    },
+    {
+      "key": "powerUnit",
+      "type": "select",
+      "label": "功率单位",
+      "options": ["自适应", "W", "kW"],
+      "default": "自适应"
+    },
+    {
+      "key": "redlinePct",
+      "type": "number",
+      "label": "红区阈值 (%)",
+      "min": 65,
+      "max": 95,
+      "step": 5,
+      "default": 85
+    },
+    {
+      "key": "showLeadingZeros",
+      "type": "bool",
+      "label": "显示前导零",
+      "default": true
+    },
+    {
+      "key": "showLightTrail",
+      "type": "bool",
+      "label": "显示光轨拖尾",
+      "default": true
+    },
+    {
+      "key": "showScope",
+      "type": "bool",
+      "label": "显示功率波形",
+      "default": true
+    },
+    {
+      "key": "showTirePressure",
+      "type": "bool",
+      "label": "显示胎压",
+      "default": true
+    },
+    {
+      "key": "showStatusBars",
+      "type": "bool",
+      "label": "显示顶底状态栏",
+      "default": true
+    },
+    {
+      "key": "speedFontScale",
+      "type": "number",
+      "label": "车速字号 (%)",
+      "min": 75,
+      "max": 135,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "barFontScale",
+      "type": "number",
+      "label": "顶底栏字号 (%)",
+      "min": 80,
+      "max": 130,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "showScreenInfo",
+      "type": "bool",
+      "label": "显示屏幕信息",
+      "default": false
+    }
+  ]
+}
