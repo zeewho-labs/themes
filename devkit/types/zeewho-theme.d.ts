@@ -89,11 +89,12 @@ declare interface ThemeFrameData {
     readonly history: readonly number[];
   };
   readonly drive: {
-    readonly gear: string | null;
-    /** 标准骑行模式键，与 0x59 01AA 模式档解析一致；未知为 null。 */
+    /** 行驶挡位：P 驻车 / D 行驶 / R 倒档；无蓝牙或未知为 null。 */
+    readonly gear: "P" | "D" | "R" | null;
+    /** 标准骑行状态键（与 0x59 01AA 模式档一致），仅允许 eco / street / sport；未知为 null。 */
     readonly mode: "eco" | "street" | "sport" | null;
-    /** 模式中文名（经济 / 街道 / 运动），用于展示。 */
-    readonly modeLabel: string | null;
+    /** 标准骑行状态中文名，仅允许 经济 / 街道 / 运动；未知为 null。 */
+    readonly modeLabel: "经济" | "街道" | "运动" | null;
     readonly runState: string | null;
     readonly isCruise: boolean;
     readonly isFault: boolean;

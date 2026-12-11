@@ -32,7 +32,6 @@ ZeewhoTheme.register({
     const vehicle = settings.vehicleModel === "KTM 竞速街车" ? MODE_VEHICLES.ktm : MODE_VEHICLES.ae5;
     const rideModeStyle = String(settings.rideModeStyle || "车辆同步");
     const ribbonMetric = String(settings.ribbonMetric || "车速");
-    const customHex = sanitizeHexColor(settings.accentColor, "#FF5500");
     const redlinePct = ZeewhoUtils.clamp(
       settings.redlinePct != null && isFinite(Number(settings.redlinePct)) ? Number(settings.redlinePct) : 85,
       65,
@@ -58,7 +57,6 @@ ZeewhoTheme.register({
       }
       warm(vehicle.hero);
       warm(vehicle.rider);
-      for (const [key] of vehicle.parts) warm(MODE_PARTS_COMMON[key][0]);
       state.warmedVehicle = vehicle.hero;
     }
 
@@ -84,7 +82,7 @@ ZeewhoTheme.register({
     const isCruise = Boolean(drv.isCruise);
     const isFault = Boolean(drv.isFault);
 
-    const modeInfo = resolveModeProfile(rideModeStyle, drv.mode, bleOn, customHex);
+    const modeInfo = resolveModeProfile(rideModeStyle, drv.mode, bleOn);
     const ribbonSpec = resolveRibbonTarget(ribbonMetric, rawSpeed, scaleMax, hasPower, rawPower, hasRpm, rawRpm);
 
     if (!state.telemetryInited) {
@@ -125,12 +123,6 @@ ZeewhoTheme.register({
         }
         state.lastModeKey = modeInfo.key;
         state.lastModeProfile = cloneModeProfile(modeInfo);
-      } else if (modeInfo.key === "custom") {
-        // Keep custom accent live without re-triggering drawer during color picker drag
-        state.lastModeProfile = cloneModeProfile(modeInfo);
-        if (state.modeFx && state.modeFx.nextMode && state.modeFx.nextMode.key === "custom") {
-          state.modeFx.nextMode = cloneModeProfile(modeInfo);
-        }
       }
       stepModeSwitchFx(state.modeFx, dt, modeFxEnabled && !isFault);
     }
@@ -2134,39 +2126,19 @@ function drawPhoneBatIcon(ctx, x, y, w, h, pct, isCharging) {
 // 8. Telemetry & Mode Resolution Helpers
 // ============================================================================
 
-function resolveModeProfile(rideModeStyle, vehicleMode, bleOn, customHex) {
+function resolveModeProfile(rideModeStyle, vehicleMode, bleOn) {
   let key = "sport";
-  if (rideModeStyle.indexOf("TRACK") >= 0) key = "track";
-  else if (rideModeStyle.indexOf("STREET") >= 0) key = "street";
-  else if (rideModeStyle.indexOf("ECO") >= 0) key = "eco";
-  else if (rideModeStyle.indexOf("RAIN") >= 0) key = "rain";
-  else if (rideModeStyle.indexOf("CUSTOM") >= 0) key = "custom";
-  else if (rideModeStyle.indexOf("SPORT") >= 0) key = "sport";
+  if (rideModeStyle.indexOf("STREET") >= 0 || rideModeStyle.indexOf("街道") >= 0) key = "street";
+  else if (rideModeStyle.indexOf("ECO") >= 0 || rideModeStyle.indexOf("经济") >= 0) key = "eco";
+  else if (rideModeStyle.indexOf("SPORT") >= 0 || rideModeStyle.indexOf("运动") >= 0) key = "sport";
   else {
     // data.drive.mode 标准键：eco / street / sport（0x59 01AA 模式档）
-    const m = String(vehicleMode || "").trim().toLowerCase();
-    if (!bleOn && !m) key = "gps";
-    else if (m === "eco" || m.indexOf("经济") >= 0) key = "eco";
-    else if (m === "street" || m.indexOf("街道") >= 0 || m.indexOf("标准") >= 0) key = "street";
-    else if (m === "sport" || m.indexOf("运动") >= 0) key = "sport";
-    else if (m.indexOf("雨") >= 0 || m.indexOf("rain") >= 0) key = "rain";
+    const normalized = normalizeRideMode(vehicleMode);
+    if (normalized) key = normalized;
+    else if (!bleOn) key = "gps";
     else key = "sport";
   }
 
-  if (key === "track") {
-    return {
-      key: "track",
-      label: "TRACK",
-      accent: "#FF2E00",
-      titleColor: "#FF3B1F",
-      gearColor: "#FF3800",
-      rgb: [255, 46, 0],
-      fillColors: ["#6E0400", "#D11800", "#FF3800"],
-      bevelColors: ["#9E0B00", "#FF521B"],
-      emberStart: "rgba(255, 48, 0, 0.36)",
-      emberMid: "rgba(180, 20, 0, 0.14)"
-    };
-  }
   if (key === "street") {
     return {
       key: "street",
@@ -2195,20 +2167,6 @@ function resolveModeProfile(rideModeStyle, vehicleMode, bleOn, customHex) {
       emberMid: "rgba(14, 159, 87, 0.12)"
     };
   }
-  if (key === "rain") {
-    return {
-      key: "rain",
-      label: "RAIN",
-      accent: "#4D88FF",
-      titleColor: "#5C98FF",
-      gearColor: "#5C98FF",
-      rgb: [77, 136, 255],
-      fillColors: ["#082563", "#1A56DB", "#4D88FF"],
-      bevelColors: ["#1743A8", "#75A8FF"],
-      emberStart: "rgba(77, 136, 255, 0.34)",
-      emberMid: "rgba(26, 86, 219, 0.12)"
-    };
-  }
   if (key === "gps") {
     return {
       key: "gps",
@@ -2221,23 +2179,6 @@ function resolveModeProfile(rideModeStyle, vehicleMode, bleOn, customHex) {
       bevelColors: ["#1743A8", "#75A8FF"],
       emberStart: "rgba(77, 136, 255, 0.34)",
       emberMid: "rgba(26, 86, 219, 0.12)"
-    };
-  }
-  if (key === "custom") {
-    const rgb = hexToRgb(customHex);
-    const dark = mixRgb(rgb, [16, 10, 8], 0.65);
-    const mid = mixRgb(rgb, [20, 14, 12], 0.25);
-    return {
-      key: "custom",
-      label: "CUSTOM",
-      accent: customHex,
-      titleColor: customHex,
-      gearColor: customHex,
-      rgb: rgb,
-      fillColors: [rgbStr(dark), rgbStr(mid), customHex],
-      bevelColors: [rgbStr(mid), rgbStr(mixRgb(rgb, [255, 255, 255], 0.28))],
-      emberStart: `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.36)`,
-      emberMid: `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.12)`
     };
   }
   return {
@@ -2323,13 +2264,9 @@ function formatKiskaPower(powerW, unitSetting) {
 const MODE_SCENES = {
   sport: { plate: "assets/scene_sport.jpg", focus: 0.56, ground: 0.829,
     near: [[0.13, 0.34, 0.85, 1.05, 0.98], [0.60, 0.35, 0.94, 1.08, 0.97]] },
-  track: { plate: "assets/scene_track.jpg", focus: 0.58, ground: 0.829,
-    far: [[0.17, 0.39, 0.32, 0.60, 0.64], [0.68, 0.34, 0.28, 0.57, 0.52]] },
   street: { plate: "assets/scene_street.jpg", focus: 0.48, ground: 0.829,
     near: [[0.12, 0.31, 0.71, 1.16, 0.89], [0.59, 0.32, 0.78, 1.12, 0.91]] },
-  custom: { plate: "assets/scene_custom.jpg", focus: 0.49, ground: 0.805 },
   eco: { plate: "assets/scene_eco.jpg", focus: 0.48, ground: 0.822 },
-  rain: { plate: "assets/scene_rain.jpg", focus: 0.47, ground: 0.821 },
   gps: { plate: "assets/scene_gps.jpg", focus: 0.47, ground: 0.825 }
 };
 
@@ -2337,26 +2274,12 @@ const MODE_VEHICLES = {
   ae5: {
     hero: "assets/ae5_hero.png", heroAspect: 568 / 640,
     rider: "assets/ae5_rider.png", riderAspect: 582 / 402,
-    front: [0.862, 0.991], rear: [0.16, 0.881],
-    parts: [
-      ["shock", 0.159, 0.592, -0.22, 0.16, 0.32, 7, 0.13],
-      ["battery", 0.365, 0.582, -0.54, -0.21, 0.37, -4, 0.22],
-      ["dash", 0.645, 0.200, 0.02, -0.197, 0.135, -8, 0.20],
-      ["fork", 0.787, 0.665, 0.28, -0.084, 0.47, -8, 0.24],
-      ["rotor", 0.839, 0.822, 0.31, 0.065, 0.23, 9, 0.29]
-    ]
+    front: [0.862, 0.991], rear: [0.16, 0.881]
   },
   ktm: {
     hero: "assets/moto_hero.png", heroAspect: 640 / 521,
     rider: "assets/rider_pass.png", riderAspect: 612 / 431,
-    front: [0.844, 0.985], rear: [0.141, 0.909],
-    parts: [
-      ["rotor", 0.124, 0.717, -0.175, 0.048, 0.19, -10, 0.12],
-      ["exhaust", 0.276, 0.678, -0.21, -0.263, 0.245, -11, 0.16],
-      ["dash", 0.628, 0.192, 0.014, -0.194, 0.13, -8, 0.16],
-      ["fork", 0.771, 0.568, 0.22, -0.05, 0.48, -7, 0.23],
-      ["rotor", 0.802, 0.747, 0.30, 0.096, 0.245, 8, 0.28]
-    ]
+    front: [0.844, 0.985], rear: [0.141, 0.909]
   }
 };
 
@@ -2483,30 +2406,6 @@ function computeDrawerOffsetFrac(fx) {
 
 function resolveModeFxPalette(modeProfile) {
   const key = modeProfile ? modeProfile.key : "sport";
-  if (key === "track") {
-    return {
-      titleHex: "#F70813",
-      panelBase: "#2C0406",
-      panelBaseRgb: [44, 4, 6],
-      panelEdge: "#140304",
-      glowRgb: [195, 10, 10],
-      railRgb: [255, 56, 20],
-      confirmBoxHex: "#D92B24",
-      pageIndex: 0
-    };
-  }
-  if (key === "sport") {
-    return {
-      titleHex: "#F16821",
-      panelBase: "#210B02",
-      panelBaseRgb: [33, 11, 2],
-      panelEdge: "#120703",
-      glowRgb: [188, 68, 8],
-      railRgb: [238, 72, 24],
-      confirmBoxHex: "#C76735",
-      pageIndex: 1
-    };
-  }
   if (key === "street") {
     return {
       titleHex: "#D8DDE6",
@@ -2516,7 +2415,7 @@ function resolveModeFxPalette(modeProfile) {
       glowRgb: [130, 138, 150],
       railRgb: [204, 212, 224],
       confirmBoxHex: "#8E95A0",
-      pageIndex: 2
+      pageIndex: 1
     };
   }
   if (key === "eco") {
@@ -2528,19 +2427,7 @@ function resolveModeFxPalette(modeProfile) {
       glowRgb: [22, 138, 82],
       railRgb: [40, 209, 124],
       confirmBoxHex: "#24A665",
-      pageIndex: 3
-    };
-  }
-  if (key === "rain") {
-    return {
-      titleHex: "#4D88FF",
-      panelBase: "#071020",
-      panelBaseRgb: [7, 16, 32],
-      panelEdge: "#050A14",
-      glowRgb: [46, 92, 178],
-      railRgb: [77, 136, 255],
-      confirmBoxHex: "#446AB4",
-      pageIndex: 4
+      pageIndex: 2
     };
   }
   if (key === "gps") {
@@ -2552,23 +2439,18 @@ function resolveModeFxPalette(modeProfile) {
       glowRgb: [38, 84, 156],
       railRgb: [92, 152, 255],
       confirmBoxHex: "#4D88FF",
-      pageIndex: 6
+      pageIndex: 3
     };
   }
-  // A neutral workshop exposure; custom color affects the rail, not the entire photograph.
-  const rgb = modeProfile.rgb;
-  const isDefaultOrange = rgb[0] === 255 && rgb[1] === 85 && rgb[2] === 0;
-  const railRgb = isDefaultOrange ? [215, 220, 227] : rgb;
-  const baseRgb = [26, 27, 30];
   return {
-    titleHex: isDefaultOrange ? "#FFFFFF" : modeProfile.accent,
-    panelBase: rgbStr(baseRgb),
-    panelBaseRgb: baseRgb,
-    panelEdge: "#17181B",
-    glowRgb: [145, 149, 159],
-    railRgb: railRgb,
-    confirmBoxHex: rgba(railRgb, 0.85),
-    pageIndex: 5
+    titleHex: "#F16821",
+    panelBase: "#210B02",
+    panelBaseRgb: [33, 11, 2],
+    panelEdge: "#120703",
+    glowRgb: [188, 68, 8],
+    railRgb: [238, 72, 24],
+    confirmBoxHex: "#C76735",
+    pageIndex: 0
   };
 }
 
@@ -2900,7 +2782,7 @@ function drawKiskaModeDrawer(ctx, bodyRect, drawerX, cardW, d, vc, fx) {
     );
   }
 
-  // 3. Far-Left Utility Column: Back Pill + 5/6-Dot Vertical Pagination Rail
+  // 3. Far-Left Utility Column: Back Pill + 3/4-Dot Vertical Pagination Rail
   const utilX = drawerX + Math.round(12 * u);
   const backSz = Math.round(ZeewhoUtils.clamp(cardH * 0.145, 28 * u, 42 * u));
   const backY = cardY + Math.round(14 * u);
@@ -2908,7 +2790,7 @@ function drawKiskaModeDrawer(ctx, bodyRect, drawerX, cardW, d, vc, fx) {
   ctx.strokeRect(utilX, backY, backSz, backSz, "rgba(255, 255, 255, 0.30)", 1, Math.round(4 * u));
   drawKiskaBackArrow(ctx, utilX + backSz * 0.5, backY + backSz * 0.5, backSz * 0.44, "#FFFFFF");
 
-  const pageCount = visualMode.key === "gps" ? 7 : 6;
+  const pageCount = visualMode.key === "gps" ? 4 : 3;
   const activeIdx = Math.min(pageCount - 1, pal.pageIndex);
   const dotW = Math.max(2.5, Math.round(3.2 * u));
   const dotActiveH = Math.round(ZeewhoUtils.clamp(cardH * 0.11, 14 * u, 26 * u));
@@ -3128,7 +3010,7 @@ function drawKiskaModeArtwork(ctx, card, modeKey, pal, u, sceneT, vehicle) {
   const photoW = Math.max(artW, h * 2);
   const photoH = photoW / 2;
   const photoX = ZeewhoUtils.clamp(subjectX - photoW * scene.focus, x + artW - photoW, x);
-  const bh = Math.min(h * (modeKey === "custom" ? 0.65 : 0.70), w * 0.288 / vehicle.heroAspect);
+  const bh = Math.min(h * 0.70, w * 0.288 / vehicle.heroAspect);
   const bw = bh * vehicle.heroAspect;
   const groundY = y + h * scene.ground;
   const bike = makeRect(subjectX - bw * 0.5, groundY - bh * vehicle.front[1], bw, bh);
@@ -3136,17 +3018,12 @@ function drawKiskaModeArtwork(ctx, card, modeKey, pal, u, sceneT, vehicle) {
   ctx.save();
   ctx.clipRect(x, y, artW, h, 0);
   ctx.drawImage(scene.plate, photoX, y - (photoH - h) * 0.35, photoW, photoH, { anchorX: 0, anchorY: 0 });
-  if (modeKey === "rain") drawKiskaRain(ctx, card, artW, sceneT, false, u);
   if (modeKey === "gps") {
     drawKiskaGpsRadarVfx(ctx, subjectX, y + h * 0.46, Math.min(artW, h) * 0.42, u, sceneT);
   }
 
-  // Pit-lane riders recede behind the parked bike. Roadway passes sit in front of it.
-  if (scene.far) drawKiskaPassingRiders(ctx, card, vehicle, scene.far, sceneT, true);
   drawKiskaBikeOnGround(ctx, bike, vehicle);
   if (scene.near) drawKiskaPassingRiders(ctx, card, vehicle, scene.near, sceneT, false);
-  if (modeKey === "custom") drawKiskaCustomExplodedVfx(ctx, bike, vehicle, sceneT, u);
-  if (modeKey === "rain") drawKiskaRain(ctx, card, artW, sceneT, true, u);
 
   const footH = h * 0.20;
   ctx.fillLinearGradient(x, bottom - footH, artW, footH, x, bottom - footH, x, bottom,
@@ -3202,85 +3079,6 @@ function drawKiskaPassingRiders(ctx, card, vehicle, passes, sceneT, far) {
     }
     // One premultiplied directional exposure, not three sharp ghost copies or per-frame blur.
     ctx.drawImage(vehicle.rider, cx, cy, rw, rh, { alpha });
-  }
-}
-
-// Model-space attachment points. The detached parts keep the camera's scale and wheel rake.
-const MODE_PARTS_COMMON = {
-  fork: ["assets/part_forks.png", 155 / 262],
-  rotor: ["assets/part_rotor.png", 222 / 214],
-  dash: ["assets/part_tft.png", 202 / 123],
-  shock: ["assets/part_shock.png", 120 / 242],
-  battery: ["assets/part_battery.png", 129 / 232],
-  exhaust: ["assets/part_exhaust.png", 242 / 170]
-};
-
-function drawKiskaCustomExplodedVfx(ctx, bike, vehicle, t, u) {
-  const { x, y, w, h } = bike;
-  const partTracks = vehicle.parts;
-  const out = easeOutCubic((t - 0.04) / 0.31);
-  const back = ZeewhoUtils.smoothstep((t - 0.98) / 0.27);
-  const open = out * (1 - back);
-  if (open <= 0.01) return;
-  const visibility = ZeewhoUtils.smoothstep(open / 0.46);
-  const hintColor = `rgba(227, 237, 247, ${0.40 * visibility})`;
-  const pinColor = `rgba(236, 245, 250, ${0.64 * visibility})`;
-  const lw = Math.max(0.72, u * 0.85);
-  const dash = [3 * u, 3 * u];
-
-  // Each part drifts away from its own mounting point; depth also changes its apparent size.
-  for (let i = 0; i < partTracks.length; i++) {
-    const [key, ox, oy, dx, dy, height, tilt, depth] = partTracks[i];
-    const [asset, aspect] = MODE_PARTS_COMMON[key];
-    const phase = (i * 1.17 + t * 5.3);
-    const sx = x + w * ox;
-    const sy = y + h * oy;
-    const tx = sx + w * dx * open;
-    const ty = sy + (h * dy + Math.sin(phase) * 1.5 * u) * open;
-    const ph = h * height * (0.78 + depth * open);
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(tx, ty);
-    ctx.strokePath(hintColor, lw, "butt", "round", dash);
-    ctx.fillCircle(sx, sy, 1.4 * u, pinColor);
-    ctx.drawImage(asset, tx, ty, ph * aspect, ph, { rotationDeg: tilt * open, alpha: visibility * 0.94 });
-  }
-
-  // A brief optical scan at displacement/reassembly; no full-frame flash.
-  const scan = t < 0.39 ? (t - 0.04) / 0.35 : 1 - (t - 0.98) / 0.28;
-  if (scan > 0 && scan < 1) {
-    const yy = y + h * (0.13 + scan * 0.78);
-    const band = h * 0.083;
-    const a = Math.sin(scan * Math.PI) * 0.36;
-    ctx.fillLinearGradient(x, yy - band / 2, w, band, x, yy - band / 2, x, yy + band / 2,
-      ["rgba(220, 235, 249, 0)", `rgba(220, 235, 249, ${a})`, "rgba(220, 235, 249, 0)"], [0, 0.5, 1], 0);
-  }
-}
-
-function drawKiskaRain(ctx, card, artW, t, near, u) {
-  const { x, y, h } = card;
-  const count = near ? 13 : 14;
-  const speed = near ? 2.2 : 1.16;
-  const len = h * (near ? 0.115 : 0.063);
-  for (let i = 0; i < count; i++) {
-    const px = ((i * 0.3973 + (near ? 0.23 : 0.08)) % 1) * artW;
-    const py = ((i * 0.7329 + t * speed) % 1) * (h + len);
-    const dx = x + px - py * 0.24;
-    const dy = y + py - len;
-    const a = (near ? 0.31 : 0.16) * (0.48 + 0.52 * (i % 4) / 3);
-    ctx.drawLine(dx, dy, dx - len * 0.24, dy + len, `rgba(206, 228, 247, ${a})`, (near ? 1.2 : 0.75) * u, "round");
-  }
-  if (near) {
-    for (let i = 0; i < 4; i++) {
-      const p = (t * 1.82 + i * 0.31) % 1;
-      const px = x + artW * (0.12 + i * 0.217);
-      const py = y + h * (0.77 + (i % 3) * 0.083);
-      ctx.save();
-      ctx.translate(px, py);
-      ctx.scale(1, 0.27);
-      ctx.strokeCircle(0, 0, h * (0.012 + p * 0.045), `rgba(192, 225, 255, ${(1 - p) * 0.27})`, u);
-      ctx.restore();
-    }
   }
 }
 

@@ -1,5 +1,25 @@
 // ZEEWHO Shared Telemetry Helpers (build-time inlined via `// @include shared/telemetry.js`)
 
+const RIDE_MODE_LABELS = { eco: "经济", street: "街道", sport: "运动" };
+
+function normalizeRideMode(raw) {
+  if (raw === null || raw === undefined) return null;
+  const s = String(raw).trim();
+  if (!s) return null;
+  const l = s.toLowerCase();
+  if (l === "eco" || s.indexOf("经济") >= 0) return "eco";
+  if (l === "street" || s.indexOf("街道") >= 0) return "street";
+  if (l === "sport" || s.indexOf("运动") >= 0) return "sport";
+  return null;
+}
+
+function formatRideModeLabel(mode, modeLabel) {
+  const key = normalizeRideMode(mode);
+  if (key) return RIDE_MODE_LABELS[key];
+  const fallback = normalizeRideMode(modeLabel);
+  return fallback ? RIDE_MODE_LABELS[fallback] : null;
+}
+
 function parsePowerUnitMode(unitSetting) {
   const s = String(unitSetting || "");
   if (s === "kW" || s.indexOf("千瓦") >= 0) return "kw";
