@@ -265,13 +265,23 @@
     const imageCache = new Map();
     const videoCache = new Map();
 
+    const RIDE_MODE_LABELS = { eco: "经济", street: "街道", sport: "运动" };
+    function normalizeRideMode(raw) {
+      const s = String(raw || "").trim();
+      const l = s.toLowerCase();
+      if (l === "eco" || s.indexOf("经济") >= 0) return "eco";
+      if (l === "street" || s.indexOf("街道") >= 0 || s.indexOf("标准") >= 0) return "street";
+      if (l === "sport" || s.indexOf("运动") >= 0) return "sport";
+      return "sport";
+    }
+
     const sim = {
       speed: 48,
       powerW: 1450,
       soc: 84,
       voltage: 79.4,
       gear: "D",
-      mode: "运动",
+      mode: "sport",
       runState: "行驶",
       navActive: false,
       redLightSec: 18,
@@ -871,7 +881,8 @@
         },
         drive: {
           gear: ble ? (sim.gear || "D") : null,
-          mode: ble ? (sim.mode || "运动") : null,
+          mode: ble ? normalizeRideMode(sim.mode) : null,
+          modeLabel: ble ? RIDE_MODE_LABELS[normalizeRideMode(sim.mode)] : null,
           runState: ble ? (sim.runState || "行驶") : null,
           isCruise: false,
           isFault: false,
@@ -1347,7 +1358,7 @@
         sim.soc = o.soc != null ? Number(o.soc) : 78;
         sim.voltage = o.voltage != null ? Number(o.voltage) : 79.4;
         sim.gear = o.gear != null ? String(o.gear) : "D";
-        sim.mode = o.mode != null ? String(o.mode) : "运动";
+        sim.mode = o.mode != null ? normalizeRideMode(o.mode) : "sport";
         sim.runState = o.runState != null ? String(o.runState) : (sim.speed > 0 ? "行驶" : "驻车");
         sim.bleConnected = o.bleConnected !== undefined ? Boolean(o.bleConnected) : true;
         sim.navActive = Boolean(o.navActive);
