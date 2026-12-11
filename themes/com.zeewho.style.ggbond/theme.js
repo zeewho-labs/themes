@@ -313,10 +313,8 @@ ZeewhoTheme.register({
       kern: 1.2 * dScale
     });
 
-    // 档位 / 巡航 / 故障胶囊
-    const gearModeText = d.drive && d.drive.modeLabel
-      ? d.drive.modeLabel
-      : (d.drive && d.drive.mode ? d.drive.mode : "");
+    // 挡位 / 骑行状态 / 巡航 / 故障胶囊
+    const gearModeText = formatRideModeLabel(d.drive && d.drive.mode, d.drive && d.drive.modeLabel) || "";
     const gearBase = d.drive && d.drive.gear
       ? (gearModeText ? `${d.drive.gear} · ${gearModeText}` : d.drive.gear)
       : (bleOn ? "P · 驻车" : "GPS 骑行");

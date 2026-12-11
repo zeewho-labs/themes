@@ -3,7 +3,7 @@
   "id": "com.zeewho.style.hypermi",
   "name": "澎湃座舱 · 无极光翼",
   "shortTag": "澎湃车机",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "minApiVersion": 1,
   "author": "zeewho-labs",
   "authorUrl": "https://github.com/zeewho-labs/themes",
@@ -31,7 +31,7 @@
       "key": "driveStyle",
       "type": "select",
       "label": "骑行模式",
-      "options": ["车辆同步", "运动 · 烈焰红", "舒适 · 海湾蓝", "经济 · 极光绿"],
+      "options": ["车辆同步", "运动 · 烈焰红", "街道 · 海湾蓝", "经济 · 极光绿"],
       "default": "车辆同步"
     },
     {

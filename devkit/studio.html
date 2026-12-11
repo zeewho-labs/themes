@@ -217,6 +217,8 @@
       <div class="row"><label>功率 W</label><input id="slPower" type="range" min="-1500" max="6000" step="50" value="1450" /><span id="valPower">1450</span></div>
       <div class="row"><label>电量 %</label><input id="slSoc" type="range" min="0" max="100" value="84" /><span id="valSoc">84</span></div>
       <div class="row"><label>红灯 s</label><input id="slRed" type="range" min="0" max="60" value="18" /><span id="valRed">18</span></div>
+      <div class="row"><label>行驶挡位</label><select id="selGear"><option value="D" selected>D 行驶</option><option value="P">P 驻车</option><option value="R">R 倒档</option></select></div>
+      <div class="row"><label>骑行状态</label><select id="selMode"><option value="eco">经济</option><option value="street">街道</option><option value="sport" selected>运动</option></select></div>
       <div class="row"><label>开启导航</label><input id="chkNav" type="checkbox" /></div>
       <div class="row"><label>蓝牙在线</label><input id="chkBle" type="checkbox" checked /></div>
     </div>
@@ -266,11 +268,15 @@
     const videoCache = new Map();
 
     const RIDE_MODE_LABELS = { eco: "经济", street: "街道", sport: "运动" };
+    function normalizeGear(raw) {
+      const s = String(raw || "").trim().toUpperCase();
+      return (s === "P" || s === "D" || s === "R") ? s : "D";
+    }
     function normalizeRideMode(raw) {
       const s = String(raw || "").trim();
       const l = s.toLowerCase();
       if (l === "eco" || s.indexOf("经济") >= 0) return "eco";
-      if (l === "street" || s.indexOf("街道") >= 0 || s.indexOf("标准") >= 0) return "street";
+      if (l === "street" || s.indexOf("街道") >= 0) return "street";
       if (l === "sport" || s.indexOf("运动") >= 0) return "sport";
       return "sport";
     }
@@ -880,7 +886,7 @@
           history: sim.speedHistory
         },
         drive: {
-          gear: ble ? (sim.gear || "D") : null,
+          gear: ble ? normalizeGear(sim.gear) : null,
           mode: ble ? normalizeRideMode(sim.mode) : null,
           modeLabel: ble ? RIDE_MODE_LABELS[normalizeRideMode(sim.mode)] : null,
           runState: ble ? (sim.runState || "行驶") : null,
@@ -1269,6 +1275,15 @@
     bindRange("slPower", "valPower", v => { sim.powerW = v; });
     bindRange("slSoc", "valSoc", v => { sim.soc = v; });
     bindRange("slRed", "valRed", v => { sim.redLightSec = v; });
+    document.getElementById("selGear").onchange = e => {
+      autoSim = false;
+      document.getElementById("toggleSimBtn").textContent = "自动骑行模拟: 关";
+      document.getElementById("toggleSimBtn").className = "";
+      sim.gear = normalizeGear(e.target.value);
+    };
+    document.getElementById("selMode").onchange = e => {
+      sim.mode = normalizeRideMode(e.target.value);
+    };
     document.getElementById("chkNav").onchange = e => { sim.navActive = e.target.checked; };
     document.getElementById("chkBle").onchange = e => { sim.bleConnected = e.target.checked; };
 
@@ -1278,11 +1293,12 @@
         document.getElementById("toggleSimBtn").textContent = "自动骑行模拟: 关";
         document.getElementById("toggleSimBtn").className = "";
         const p = btn.getAttribute("data-preset");
-        if (p === "idle") { sim.speed = 0; sim.powerW = 0; sim.soc = 88; sim.bleConnected = true; sim.navActive = false; }
-        if (p === "cruise") { sim.speed = 46; sim.powerW = 1350; sim.soc = 78; sim.bleConnected = true; sim.navActive = false; }
-        if (p === "boost") { sim.speed = 86; sim.powerW = 5400; sim.soc = 64; sim.bleConnected = true; sim.navActive = false; }
+        sim.gear = "D";
+        if (p === "idle") { sim.speed = 0; sim.powerW = 0; sim.soc = 88; sim.gear = "P"; sim.bleConnected = true; sim.navActive = false; }
+        if (p === "cruise") { sim.speed = 46; sim.powerW = 1350; sim.soc = 78; sim.mode = "street"; sim.bleConnected = true; sim.navActive = false; }
+        if (p === "boost") { sim.speed = 86; sim.powerW = 5400; sim.soc = 64; sim.mode = "sport"; sim.bleConnected = true; sim.navActive = false; }
         if (p === "regen") { sim.speed = 34; sim.powerW = -950; sim.soc = 71; sim.bleConnected = true; sim.navActive = false; }
-        if (p === "lowbat") { sim.speed = 24; sim.powerW = 680; sim.soc = 12; sim.bleConnected = true; sim.navActive = false; }
+        if (p === "lowbat") { sim.speed = 24; sim.powerW = 680; sim.soc = 12; sim.mode = "eco"; sim.bleConnected = true; sim.navActive = false; }
         if (p === "gps") { sim.speed = 52; sim.powerW = 0; sim.soc = 80; sim.bleConnected = false; sim.navActive = false; }
         if (p === "nav") { sim.speed = 42; sim.powerW = 1400; sim.soc = 82; sim.bleConnected = true; sim.navActive = true; sim.redLightSec = 18; sim.greenLight = false; }
         if (p === "nav_green") { sim.speed = 48; sim.powerW = 1650; sim.soc = 82; sim.bleConnected = true; sim.navActive = true; sim.redLightSec = 0; sim.greenLight = true; }
@@ -1290,6 +1306,8 @@
         document.getElementById("slPower").value = sim.powerW; document.getElementById("valPower").textContent = sim.powerW;
         document.getElementById("slSoc").value = sim.soc; document.getElementById("valSoc").textContent = sim.soc;
         document.getElementById("slRed").value = sim.redLightSec; document.getElementById("valRed").textContent = sim.redLightSec;
+        document.getElementById("selGear").value = sim.gear;
+        document.getElementById("selMode").value = sim.mode;
         document.getElementById("chkNav").checked = sim.navActive;
         document.getElementById("chkBle").checked = sim.bleConnected;
       };
@@ -1357,7 +1375,7 @@
         sim.powerW = o.powerW != null ? Number(o.powerW) : 1350;
         sim.soc = o.soc != null ? Number(o.soc) : 78;
         sim.voltage = o.voltage != null ? Number(o.voltage) : 79.4;
-        sim.gear = o.gear != null ? String(o.gear) : "D";
+        sim.gear = o.gear != null ? normalizeGear(o.gear) : "D";
         sim.mode = o.mode != null ? normalizeRideMode(o.mode) : "sport";
         sim.runState = o.runState != null ? String(o.runState) : (sim.speed > 0 ? "行驶" : "驻车");
         sim.bleConnected = o.bleConnected !== undefined ? Boolean(o.bleConnected) : true;
