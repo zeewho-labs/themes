@@ -852,13 +852,23 @@
     const imageCache = new Map();
     const videoCache = new Map();
 
+    const RIDE_MODE_LABELS = { eco: "经济", street: "街道", sport: "运动" };
+    function normalizeRideMode(raw) {
+      const s = String(raw || "").trim();
+      const l = s.toLowerCase();
+      if (l === "eco" || s.indexOf("经济") >= 0) return "eco";
+      if (l === "street" || s.indexOf("街道") >= 0 || s.indexOf("标准") >= 0) return "street";
+      if (l === "sport" || s.indexOf("运动") >= 0) return "sport";
+      return "sport";
+    }
+
     const sim = {
       speed: 46,
       powerW: 1350,
       soc: 78,
       voltage: 79.4,
       gear: "D",
-      mode: "运动",
+      mode: "sport",
       runState: "行驶",
       navActive: false,
       redLightSec: 18,
@@ -1348,7 +1358,8 @@
         },
         drive: {
           gear: ble ? (sim.gear || "D") : null,
-          mode: ble ? (sim.mode || "运动") : null,
+          mode: ble ? normalizeRideMode(sim.mode) : null,
+          modeLabel: ble ? RIDE_MODE_LABELS[normalizeRideMode(sim.mode)] : null,
           runState: ble ? (sim.runState || (speed > 0 ? "行驶" : "驻车")) : null,
           isCruise: false, isFault: false,
           longitudinalG: Math.sin(simPhase * 1.4) * 0.28,

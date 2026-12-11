@@ -88,7 +88,7 @@ ZeewhoTheme.register({
 - 常用数据 `data`：
   - `data.speed`: `kmh`, `maxScaleKmh`, `maxKmh`, `avgKmh`, `source`, `history`
   - `data.battery`: `soc`, `voltage`, `current`, `powerW`, `peakPowerW`, `peakRegenW`, `tempC`, `vdiffV`, `isCharging`
-  - `data.drive`: `gear`, `mode`, `isCruise`, `isFault`, `longitudinalG`, `leanDeg`, `rpm`, `motorTempC`, `controllerTempC`
+  - `data.drive`: `gear`（行驶档 `P`/`D`/`R`）, `mode`（标准骑行模式键 `"eco"|"street"|"sport"|null`，与 0x59 01AA 一致）, `modeLabel`（模式中文名 经济/街道/运动，展示用）, `isCruise`, `isFault`, `longitudinalG`, `leanDeg`, `rpm`, `motorTempC`, `controllerTempC`
   - `data.trip`: `rangeKm`, `odometerKm`, `distanceKm`, `durationSec`
   - `data.tire`: `frontBar`, `rearBar`, `frontTempC`, `rearTempC`
   - `data.nav`: `active`, `maneuver`, `turnDistanceM`, `remainDistanceM`, `remainTimeSec`, `roadName`, `nextRoadName`, `redLightSec`, `greenLight`
