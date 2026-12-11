@@ -3,7 +3,7 @@
   "id": "com.zeewho.style.ktm-h88",
   "name": "KTM H88 · KISKA 竞速座舱",
   "shortTag": "KTM H88",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "minApiVersion": 1,
   "author": "zeewho-labs",
   "authorUrl": "https://github.com/zeewho-labs/themes",
@@ -30,41 +30,41 @@
     {
       "key": "vehicleModel",
       "type": "select",
-      "label": "切换特效车型",
+      "label": "特效车型",
       "options": ["极核 AE5", "KTM 竞速街车"],
       "default": "极核 AE5"
     },
     {
       "key": "rideModeStyle",
       "type": "select",
-      "label": "骑行模式主题",
+      "label": "骑行模式",
       "options": [
-        "跟随车辆",
+        "车辆同步",
         "SPORT · 竞技橙",
         "TRACK · 赛道红",
         "STREET · 钛白",
         "RAIN · 雨地蓝",
         "CUSTOM · 自定义色"
       ],
-      "default": "跟随车辆"
+      "default": "车辆同步"
     },
     {
       "key": "ribbonMetric",
       "type": "select",
-      "label": "主标尺驱动源",
-      "options": ["车速标尺 (×10 km/h)", "电驱功率带 (kW)", "电机转速带 (RPM)"],
-      "default": "车速标尺 (×10 km/h)"
+      "label": "主标尺数据",
+      "options": ["车速", "功率", "转速"],
+      "default": "车速"
     },
     {
       "key": "accentColor",
       "type": "color",
-      "label": "自定义主色",
+      "label": "主色",
       "default": "#FF5500"
     },
     {
       "key": "redlinePct",
       "type": "number",
-      "label": "红区预警阈值 (%)",
+      "label": "红区阈值 (%)",
       "min": 65,
       "max": 95,
       "step": 5,
@@ -74,13 +74,13 @@
       "key": "powerUnit",
       "type": "select",
       "label": "功率单位",
-      "options": ["自动切换 (W/kW)", "始终千瓦 (kW)", "始终瓦特 (W)"],
-      "default": "自动切换 (W/kW)"
+      "options": ["自适应", "W", "kW"],
+      "default": "自适应"
     },
     {
       "key": "showGhostZeros",
       "type": "bool",
-      "label": "显示前导暗零 (085)",
+      "label": "显示前导零",
       "default": true
     },
     {

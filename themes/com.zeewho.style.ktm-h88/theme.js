@@ -1,4 +1,7 @@
 /// <reference path="../../devkit/types/zeewho-theme.d.ts" />
+// @include shared/layout-fallback.js
+// @include shared/telemetry.js
+// @include shared/color.js
 
 ZeewhoTheme.register({
   onInit(env, state) {
@@ -27,22 +30,22 @@ ZeewhoTheme.register({
     const settings = (d && d.settings) || {};
     const cockpitLayout = String(settings.cockpitLayout || "H88 公路线性主表");
     const vehicle = settings.vehicleModel === "KTM 竞速街车" ? MODE_VEHICLES.ktm : MODE_VEHICLES.ae5;
-    const rideModeStyle = String(settings.rideModeStyle || "跟随车辆");
-    const ribbonMetric = String(settings.ribbonMetric || "车速标尺 (×10 km/h)");
+    const rideModeStyle = String(settings.rideModeStyle || "车辆同步");
+    const ribbonMetric = String(settings.ribbonMetric || "车速");
     const customHex = sanitizeHexColor(settings.accentColor, "#FF5500");
     const redlinePct = ZeewhoUtils.clamp(
       settings.redlinePct != null && isFinite(Number(settings.redlinePct)) ? Number(settings.redlinePct) : 85,
       65,
       95
     );
-    const powerUnit = String(settings.powerUnit || "自动切换 (W/kW)");
+    const powerUnit = String(settings.powerUnit || "自适应");
     const showGhostZeros = settings.showGhostZeros !== false;
     const showStatusBars = settings.showStatusBars !== false;
     const modeFxEnabled = settings.modeSwitchFx !== false;
-    const speedFontScale = resolveScale(settings.speedFontScale, 0.75, 1.30);
-    const auxFontScale = resolveScale(settings.auxFontScale, 0.80, 1.25);
-    const wingFontScale = settings.wingFontScale != null ? resolveScale(settings.wingFontScale, 0.80, 1.30) : auxFontScale;
-    const barFontScale = settings.barFontScale != null ? resolveScale(settings.barFontScale, 0.80, 1.25) : auxFontScale;
+    const speedFontScale = resolveScalePercent(settings.speedFontScale, 0.75, 1.30);
+    const auxFontScale = resolveScalePercent(settings.auxFontScale, 0.80, 1.25);
+    const wingFontScale = settings.wingFontScale != null ? resolveScalePercent(settings.wingFontScale, 0.80, 1.30) : auxFontScale;
+    const barFontScale = settings.barFontScale != null ? resolveScalePercent(settings.barFontScale, 0.80, 1.25) : auxFontScale;
 
     const dt = ZeewhoUtils.clamp((d.time && d.time.dt) || 0.016, 0.001, 0.25);
     const now = (d.time && d.time.nowSec) || 0;
@@ -1616,9 +1619,12 @@ function drawBottomHealthBar(ctx, bar, d, badgeReserveW, vc) {
     : "--";
   const motT = drv.motorTempC != null && isFinite(Number(drv.motorTempC)) ? Math.round(Number(drv.motorTempC)) + "°" : "--";
   const batT = bat.tempC != null && isFinite(Number(bat.tempC)) ? Math.round(Number(bat.tempC)) + "°" : "--";
-  const vdiff = resolveVdiff(bat.vdiffV);
+  const vdiff = resolveVdiffStatus(bat.vdiffV, {
+    thresholds: [20, 45, 75],
+    colors: ["#44D960", "#5C98FF", "#FFB800", "#FF3B30"]
+  });
   const hdg = gps.headingDeg != null && isFinite(Number(gps.headingDeg))
-    ? Math.round(((Number(gps.headingDeg) % 360) + 360) % 360) + "° " + compassCardinals(Number(gps.headingDeg))
+    ? Math.round(((Number(gps.headingDeg) % 360) + 360) % 360) + "° " + formatCompassDirection(Number(gps.headingDeg), "en")
     : "--";
 
   const items = [
@@ -2285,76 +2291,12 @@ function resolveRibbonDisplay(metricSetting, smoothSpeed, scaleMax, hasPower, sm
 }
 
 function formatKiskaPower(powerW, unitSetting) {
-  if (powerW === null || powerW === undefined || !isFinite(powerW)) {
-    const u = unitSetting && unitSetting.indexOf("始终千瓦") >= 0 ? "kW" : "W";
-    return { num: "--", unit: u, full: "-- " + u };
-  }
-  const alwaysKw = unitSetting && unitSetting.indexOf("始终千瓦") >= 0;
-  const alwaysW = unitSetting && unitSetting.indexOf("始终瓦特") >= 0;
-  if (alwaysKw || (!alwaysW && Math.abs(powerW) >= 1000)) {
-    const num = (powerW / 1000).toFixed(Math.abs(powerW) >= 10000 ? 1 : 2);
-    return { num: num, unit: "kW", full: num + " kW" };
-  }
-  const numW = String(Math.round(powerW));
-  return { num: numW, unit: "W", full: numW + " W" };
-}
-
-function resolveVdiff(vdiffV) {
-  if (vdiffV === null || vdiffV === undefined || !isFinite(Number(vdiffV))) return null;
-  const raw = Number(vdiffV);
-  const mv = Math.max(0, Math.round(raw > 5 ? raw : raw * 1000));
-  const text = "Δ" + mv + "mV";
-  if (mv <= 20) return { text: text, color: "#44D960" };
-  if (mv <= 45) return { text: text, color: "#5C98FF" };
-  if (mv <= 75) return { text: text, color: "#FFB800" };
-  return { text: text, color: "#FF3B30" };
-}
-
-function compassCardinals(deg) {
-  const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-  const idx = Math.round((((deg % 360) + 360) % 360) / 45) % 8;
-  return dirs[idx];
-}
-
-function makeRect(x, y, w, h) {
-  const rw = Math.max(0, Number(w) || 0);
-  const rh = Math.max(0, Number(h) || 0);
-  return { x: x, y: y, w: rw, h: rh, right: x + rw, bottom: y + rh };
-}
-
-function resolveScale(rawVal, minR, maxR) {
-  const n = Number(rawVal);
-  if (!isFinite(n) || n <= 0) return 1.0;
-  const ratio = n > 5 ? (n / 100) : n;
-  return ZeewhoUtils.clamp(ratio, minR, maxR);
-}
-
-function sanitizeHexColor(raw, fallback) {
-  const s = String(raw || "").trim();
-  if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toUpperCase();
-  return fallback;
-}
-
-function hexToRgb(hex) {
-  const h = sanitizeHexColor(hex, "#FF5500").slice(1);
-  return [
-    parseInt(h.slice(0, 2), 16),
-    parseInt(h.slice(2, 4), 16),
-    parseInt(h.slice(4, 6), 16)
-  ];
-}
-
-function mixRgb(a, b, t) {
-  const k = ZeewhoUtils.clamp(t, 0, 1);
-  return [
-    Math.round(a[0] + (b[0] - a[0]) * k),
-    Math.round(a[1] + (b[1] - a[1]) * k),
-    Math.round(a[2] + (b[2] - a[2]) * k)
-  ];
-}
-
-function rgbStr(rgb) {
-  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 1)`;
+  return formatPowerParts(powerW, unitSetting, {
+    autoKwThresholdW: 1000,
+    kwDecimals: 2,
+    highKwDecimals: 1,
+    highKwThresholdW: 10000
+  });
 }
 
 // ============================================================================
@@ -2420,10 +2362,6 @@ function easeOutCubic(t) {
   const c = ZeewhoUtils.clamp(t, 0, 1);
   const inv = 1 - c;
   return 1 - inv * inv * inv;
-}
-
-function rgba(rgb, alpha) {
-  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
 }
 
 function cloneModeProfile(p) {
@@ -3386,72 +3324,4 @@ function drawKiskaNavModeBanner(ctx, rect, slide, u, fx) {
     }
   }
   ctx.restore();
-}
-
-function resolveLayoutAPI() {
-  if (typeof ZeewhoLayout !== "undefined") return ZeewhoLayout;
-  const U = ZeewhoUtils;
-  const rect = (x, y, w, h) => {
-    const rw = Math.max(0, Number(w) || 0);
-    const rh = Math.max(0, Number(h) || 0);
-    return { x: x, y: y, w: rw, h: rh, right: x + rw, bottom: y + rh };
-  };
-  return {
-    metrics(d, state, opts) {
-      const refW = (opts && opts.refW) || 1024;
-      const refH = (opts && opts.refH) || 600;
-      const s = (d && d.screen) || (state && state.env) || {};
-      const w = Math.max(160, Number(s.width) || refW);
-      const h = Math.max(120, Number(s.height) || refH);
-      const pw = Math.max(1, Math.round(Number(s.pixelWidth) || w));
-      const ph = Math.max(1, Math.round(Number(s.pixelHeight) || h));
-      const sx = w / refW;
-      const sy = h / refH;
-      const u = Math.min(sx, sy);
-      const aspectText = s.aspectText || (typeof U.formatAspectRatio === "function"
-        ? U.formatAspectRatio(pw, ph)
-        : (pw / ph).toFixed(2) + ":1");
-      const rawIn = (s && s.insets) || (state && state.env && state.env.insets) || {};
-      const insets = {
-        top: Math.max(0, Number(rawIn.top) || 0),
-        right: Math.max(0, Number(rawIn.right) || 0),
-        bottom: Math.max(0, Number(rawIn.bottom) || 0),
-        left: Math.max(0, Number(rawIn.left) || 0)
-      };
-      const safe = rect(insets.left, insets.top, w - insets.left - insets.right, h - insets.top - insets.bottom);
-      return {
-        w: w, h: h, pw: pw, ph: ph, sx: sx, sy: sy, u: u,
-        aspect: pw / ph, logicalAspect: w / h, aspectText: aspectText,
-        insets: insets, safe: safe,
-        isNarrow: (w / h) < 1.85, isUltraWide: (w / h) >= 2.3,
-        showScreenInfo: Boolean((d && d.settings && d.settings.showScreenInfo) || (s && s.showInfo)),
-        hostHandled: Boolean(s && s.overlayHandledByHost),
-        px: v => v * sx, py: v => v * sy, sp: v => v * u
-      };
-    },
-    inset(r, top, right, bottom, left) {
-      const t = Number(top) || 0;
-      const ri = right === undefined ? t : (Number(right) || 0);
-      const b = bottom === undefined ? t : (Number(bottom) || 0);
-      const l = left === undefined ? ri : (Number(left) || 0);
-      return rect(r.x + l, r.y + t, r.w - l - ri, r.h - t - b);
-    },
-    drawScreenInfo(ctx, m, opts) {
-      if (!m || !m.showScreenInfo || m.hostHandled) return;
-      const o = opts || {};
-      const label = `${m.pw}×${m.ph} · ${m.aspectText}`;
-      const fs = Math.max(10, Math.min(15, 12 * Math.max(0.8, m.u)));
-      const style = { size: fs, font: "din", weight: "bold", align: "center", baseline: "middle", color: o.color || "#F1F5F9", monoDigits: true };
-      const tw = ctx.measureText(label, style).width;
-      const padX = Math.max(8, 10 * m.u);
-      const margin = o.margin != null ? o.margin : Math.max(8, 12 * m.u);
-      const pillW = Math.min(m.safe.w - margin * 2, tw + padX * 2);
-      const pillH = Math.max(20, fs + 10 * Math.max(0.8, m.u));
-      const px = m.safe.right - margin - pillW;
-      const py = m.safe.bottom - margin - pillH;
-      ctx.fillRect(px, py, pillW, pillH, o.bg || "rgba(12, 16, 24, 0.86)", pillH / 2);
-      ctx.strokeRect(px, py, pillW, pillH, o.border || "rgba(255, 255, 255, 0.24)", 1, pillH / 2);
-      ctx.drawText(label, px + pillW / 2, py + pillH / 2, style);
-    }
-  };
 }

@@ -29,7 +29,9 @@ from typing import Any
 
 DEVKIT_DIR = pathlib.Path(__file__).resolve().parent
 TEMPLATES_DIR = DEVKIT_DIR / "templates"
+SHARED_DIR = DEVKIT_DIR / "shared"
 STUDIO_HTML = DEVKIT_DIR / "studio.html"
+INCLUDE_PATTERN = re.compile(r"^[ \t]*//[ \t]*@include[ \t]+([A-Za-z0-9._/-]+)[ \t]*$")
 
 SCHEMA_VERSION = 1
 API_VERSION = 1
@@ -79,6 +81,55 @@ def resolve_safe_rel(base_dir: pathlib.Path, rel_str: str) -> pathlib.Path | Non
     except ValueError:
         return None
     return cand
+
+
+def resolve_shared_include(rel_str: str) -> pathlib.Path | None:
+    s = rel_str.strip()
+    if not s.startswith("shared/") or not s.endswith(".js"):
+        return None
+    return resolve_safe_rel(SHARED_DIR, s[len("shared/"):])
+
+
+def resolve_theme_script(script_path: pathlib.Path) -> tuple[str, list[pathlib.Path]]:
+    """展开 theme.js 中的 `// @include shared/<file>.js` 指令，返回 (展开后源码, 依赖路径列表)。"""
+    emitted: set[pathlib.Path] = set()
+    included_order: list[pathlib.Path] = []
+
+    def expand_file(path: pathlib.Path, stack: list[pathlib.Path]) -> str:
+        text = path.read_text(encoding="utf-8")
+        out_lines: list[str] = []
+        for lineno, raw_line in enumerate(text.splitlines(), start=1):
+            m = INCLUDE_PATTERN.match(raw_line)
+            if not m:
+                out_lines.append(raw_line)
+                continue
+            target_spec = m.group(1)
+            inc_path = resolve_shared_include(target_spec)
+            if inc_path is None or not inc_path.is_file():
+                raise ValueError(f"{path.name}:{lineno} 无效或缺失的 @include: {target_spec}")
+            if inc_path in stack:
+                chain = " -> ".join(p.name for p in [*stack, inc_path])
+                raise ValueError(f"检测到循环 @include: {chain}")
+            if inc_path in emitted:
+                continue
+            emitted.add(inc_path)
+            included_order.append(inc_path)
+            inc_body = expand_file(inc_path, [*stack, inc_path]).rstrip("\n")
+            out_lines.append(f"// >>> @include {target_spec}")
+            if inc_body:
+                out_lines.append(inc_body)
+            out_lines.append(f"// <<< @include {target_spec}")
+        return "\n".join(out_lines) + ("\n" if text.endswith("\n") else "")
+
+    resolved = expand_file(script_path.resolve(), [script_path.resolve()])
+    return resolved, included_order
+
+
+def read_theme_file_bytes(theme_dir: pathlib.Path, rel: str, full: pathlib.Path) -> bytes:
+    if rel == "theme.js":
+        resolved, _ = resolve_theme_script(full)
+        return resolved.encode("utf-8")
+    return full.read_bytes()
 
 
 def collect_theme_files(theme_dir: pathlib.Path) -> list[tuple[str, pathlib.Path]]:
@@ -182,8 +233,14 @@ def check_theme_dir(theme_dir: pathlib.Path) -> tuple[list[str], list[str], dict
     if not has_script and not has_layout:
         errors.append("根目录必须至少包含 theme.js 或 layout.json 之一")
 
+    expanded_script_bytes: bytes | None = None
     if has_script:
-        src = script_path.read_text(encoding="utf-8")
+        try:
+            src, _ = resolve_theme_script(script_path)
+            expanded_script_bytes = src.encode("utf-8")
+        except ValueError as exc:
+            errors.append(f"theme.js 内联展开失败: {exc}")
+            src = script_path.read_text(encoding="utf-8")
         if "ZeewhoTheme.register" not in src:
             errors.append("theme.js 未调用 ZeewhoTheme.register(...)")
         if "onRender" not in src:
@@ -212,7 +269,7 @@ def check_theme_dir(theme_dir: pathlib.Path) -> tuple[list[str], list[str], dict
         errors.append(f"文件总数 ({len(files)}) 超过上限 {MAX_ENTRY_COUNT}")
     total_bytes = 0
     for rel, full in files:
-        size = full.stat().st_size
+        size = len(expanded_script_bytes) if (rel == "theme.js" and expanded_script_bytes is not None) else full.stat().st_size
         if size > MAX_SINGLE_FILE:
             errors.append(f"单文件 {rel} 体积超过 {MAX_SINGLE_FILE // (1024*1024)} MB 上限")
         total_bytes += size
@@ -241,7 +298,7 @@ def build_zip_bytes(theme_dir: pathlib.Path) -> bytes:
             comp = zipfile.ZIP_STORED if ext in ALREADY_COMPRESSED_EXTS else zipfile.ZIP_DEFLATED
             zf.writestr(
                 zipfile.ZipInfo(rel),
-                full.read_bytes(),
+                read_theme_file_bytes(theme_dir, rel, full),
                 compress_type=comp,
             )
     return buf.getvalue()
@@ -353,6 +410,17 @@ def compute_dir_mtime_token(theme_dir: pathlib.Path) -> str:
         st = full.stat()
         if st.st_mtime > latest:
             latest = st.st_mtime
+    script_path = theme_dir / "theme.js"
+    if script_path.is_file():
+        try:
+            _, included = resolve_theme_script(script_path)
+            for inc in included:
+                count += 1
+                st = inc.stat()
+                if st.st_mtime > latest:
+                    latest = st.st_mtime
+        except ValueError:
+            pass
     return f"{count}:{latest:.3f}"
 
 
@@ -431,7 +499,12 @@ def cmd_dev(args: argparse.Namespace) -> int:
                     mime = "application/javascript; charset=utf-8"
                 elif target.suffix.lower() == ".json":
                     mime = "application/json; charset=utf-8"
-                self.send_bytes(200, mime or "application/octet-stream", target.read_bytes())
+                try:
+                    payload = read_theme_file_bytes(theme_dir, rel, target)
+                except ValueError as exc:
+                    self.send_bytes(500, "text/plain; charset=utf-8", str(exc).encode("utf-8"))
+                    return
+                self.send_bytes(200, mime or "application/octet-stream", payload)
                 return
 
             self.send_bytes(404, "text/plain; charset=utf-8", b"Not Found")

@@ -1,4 +1,6 @@
 /// <reference path="../../devkit/types/zeewho-theme.d.ts" />
+// @include shared/layout-fallback.js
+// @include shared/telemetry.js
 
 ZeewhoTheme.register({
   onInit(env, state) {
@@ -43,19 +45,19 @@ ZeewhoTheme.register({
 
     const settings = (d && d.settings) || {};
     const centerView = String(settings.centerView || "智驾主仪表");
-    const driveStyle = String(settings.driveStyle || "跟随车辆");
-    const ambientGlow = String(settings.ambientGlow || "跟随模式");
+    const driveStyle = String(settings.driveStyle || "车辆同步");
+    const ambientGlow = String(settings.ambientGlow || "模式联动");
     const nitroFx = String(settings.nitroFx || "SU7 Ultra 点阵");
-    const powerUnit = String(settings.powerUnit || "自动切换 (<10kW)");
+    const powerUnit = String(settings.powerUnit || "自适应");
     const mediaTitle = String(settings.mediaTitle != null ? settings.mediaTitle : "Oscillation · SNAP NOW!");
     const showStatusBars = settings.showStatusBars !== false;
     const showPowerWings = settings.showPowerWings !== false;
-    const speedFontScale = resolveFontScale(settings.speedFontScale, 0.75, 1.35);
+    const speedFontScale = resolveScalePercent(settings.speedFontScale, 0.75, 1.35);
     const hasWingScale = settings.wingFontScale != null;
-    const wingFontScale = resolveFontScale(settings.wingFontScale, 0.75, 1.40);
-    const powerFontScale = hasWingScale ? wingFontScale : resolveFontScale(settings.powerFontScale, 0.75, 1.40);
-    const tripFontScale = hasWingScale ? wingFontScale : resolveFontScale(settings.tripFontScale, 0.75, 1.40);
-    const barFontScale = resolveFontScale(settings.barFontScale, 0.80, 1.30);
+    const wingFontScale = resolveScalePercent(settings.wingFontScale, 0.75, 1.40);
+    const powerFontScale = hasWingScale ? wingFontScale : resolveScalePercent(settings.powerFontScale, 0.75, 1.40);
+    const tripFontScale = hasWingScale ? wingFontScale : resolveScalePercent(settings.tripFontScale, 0.75, 1.40);
+    const barFontScale = resolveScalePercent(settings.barFontScale, 0.80, 1.30);
     const boostSpeedKmh = ZeewhoUtils.clamp(
       settings.boostSpeedKmh != null && isFinite(Number(settings.boostSpeedKmh))
         ? Number(settings.boostSpeedKmh)
@@ -1235,7 +1237,7 @@ function drawFramelessLeftTripWing(ctx, x, midY, w, sc, d, state, cfg) {
 
   // 次级行：电池实时电压 + 电芯压差（放大高对比度，压差按数值四级语义着色）
   const voltValid = d.battery && d.battery.voltage != null && isFinite(d.battery.voltage);
-  const vdiffInfo = resolveVdiffInfo(d.battery && d.battery.vdiffV);
+  const vdiffInfo = resolveVdiffStatus(d.battery && d.battery.vdiffV);
   if (voltValid || vdiffInfo) {
     const infoSc = 0.72 + 0.28 * tSc;
     const voltY = botY + Math.round(39 * sc * subSc);
@@ -1374,7 +1376,7 @@ function drawFramelessRightPowerWing(ctx, gearCx, gearR, barX, midY, barW, sc, d
     drawCompactPhoneBatteryRight(ctx, mPx - Math.round(12 * sc), badgeY, sc * 1.15, d, state, baseAlpha);
   }
 
-  // 上方语义标题：正向“瞬时功率” / 负向回充高亮翠绿“动能回收” / 高能爆发“高能输出”（切换平滑滚入）
+  // 上方语义标题：正向“实时功率” / 负向回充高亮翠绿“动能回收” / 高能爆发“高能输出”（切换平滑滚入）
   const curPower = cfg.hasPower ? state.smoothPower : 0;
   const isHighOut = cfg.hasPower && curPower >= 4000;
   const titleCol = cfg.isRegen ? "#34EE8E" : (isHighOut ? "#FFB84D" : "rgba(238, 244, 252, 0.94)");
@@ -1701,7 +1703,7 @@ function drawPowerTelemetryCurveStage(ctx, stageX, stageTop, stageW, stageH, d, 
 
   const curP = cfg.hasPower ? Math.round(state.smoothPower) : null;
   const tiles = [
-    { label: "当前功率", roller: state.rollers.livePowerW, col: cfg.smoothPowerColor || (curP != null && curP < -15 ? "#34EE8E" : "#FFFFFF"), perDigit: true },
+    { label: "实时功率", roller: state.rollers.livePowerW, col: cfg.smoothPowerColor || (curP != null && curP < -15 ? "#34EE8E" : "#FFFFFF"), perDigit: true },
     { label: "峰值输出", roller: state.rollers.peakPowerW, col: "#FFB84D", perDigit: false },
     { label: "峰值回收", roller: state.rollers.peakRegenW, col: "#34EE8E", perDigit: false }
   ];
@@ -1916,7 +1918,7 @@ function drawNavSplitHudStage(ctx, stageX, stageTop, stageW, stageH, d, state, c
   });
 
   // 副行：本次骑行时长 + 放大电池电压与彩色电芯压差兜底
-  const navVdiff = resolveVdiffInfo(d.battery && d.battery.vdiffV);
+  const navVdiff = resolveVdiffStatus(d.battery && d.battery.vdiffV);
   const navSubY = navReadoutY + Math.round(35 * sc);
   const durStyle = {
     size: Math.max(13, Math.round(17 * sc)),
@@ -2579,14 +2581,6 @@ function applyPowerDeadband(currW, smoothW, rawW) {
   return currW;
 }
 
-function resolvePowerUseKw(powerW, unitSetting, prevUseKw) {
-  if (unitSetting.indexOf("始终千瓦") >= 0) return true;
-  if (unitSetting.indexOf("始终瓦特") >= 0) return false;
-  const absP = Math.abs(powerW || 0);
-  if (prevUseKw) return absP >= 9800;
-  return absP >= 10000;
-}
-
 function targetPowerTextRgb(hasPower, isRegen, powerW) {
   if (!hasPower) return [255, 255, 255];
   if (isRegen) return [52, 238, 142];
@@ -3184,7 +3178,7 @@ function updateAllHudRollers(state, d, cfg) {
     : null;
   const peakW = rawPeakW != null ? Math.max(rawPeakW, curPower > 0 ? curPower : 0) : null;
   const peakValid = peakW != null && peakW > 100;
-  const peakUseKw = peakValid ? resolvePowerUseKw(peakW, cfg.powerUnit, false) : (cfg.powerUnit.indexOf("始终千瓦") >= 0);
+  const peakUseKw = peakValid ? resolvePowerUseKw(peakW, cfg.powerUnit, false) : (parsePowerUnitMode(cfg.powerUnit) === "kw");
   state.peakPowerUnit = peakUseKw ? "kW" : "W";
   updateNumericRoller(state, "peakPower", peakValid ? (peakUseKw ? (peakW / 1000) : Math.round(peakW)) : null, {
     dt: dt,
@@ -3270,7 +3264,7 @@ function updateAllHudRollers(state, d, cfg) {
     valid: voltValid
   });
 
-  const vdiffInfo = resolveVdiffInfo(d.battery && d.battery.vdiffV);
+  const vdiffInfo = resolveVdiffStatus(d.battery && d.battery.vdiffV);
   updateNumericRoller(state, "vdiff", vdiffInfo ? vdiffInfo.mv : null, {
     dt: dt,
     decimals: 0,
@@ -3378,32 +3372,13 @@ function updateAllHudRollers(state, d, cfg) {
   updateSymbolSlot(state, "gearSym", gearLetter, dt, 18.0);
 
   const isHighOut = cfg.hasPower && curPower >= 4000;
-  const powerTitle = cfg.isRegen ? "动能回收" : (isHighOut ? "高能输出" : "瞬时功率");
+  const powerTitle = cfg.isRegen ? "动能回收" : (isHighOut ? "高能输出" : "实时功率");
   updateSymbolSlot(state, "powerTitleSym", powerTitle, dt, 16.0);
 }
 
 // ============================================================================
-// 9. 状态颜色映射、格式化与 ZeewhoLayout 兼容降级辅助函数
+// 9. 状态颜色映射辅助函数（公共遥测与布局兜底已抽离至 devkit/shared/）
 // ============================================================================
-
-function resolveVdiffInfo(vdiffV) {
-  if (vdiffV === null || vdiffV === undefined || !isFinite(vdiffV)) return null;
-  const raw = Number(vdiffV);
-  const mv = Math.max(0, Math.round(raw > 5 ? raw : raw * 1000));
-  const text = `Δ${mv}mV`;
-  if (mv <= 20) return { mv: mv, text: text, color: "#34EE8E", warn: false };
-  if (mv <= 40) return { mv: mv, text: text, color: "#5CC8FF", warn: false };
-  if (mv <= 70) return { mv: mv, text: text, color: "#FFC43D", warn: false };
-  return { mv: mv, text: text, color: "#FF453A", warn: true };
-}
-
-function resolveFontScale(rawVal, minRatio, maxRatio) {
-  const n = Number(rawVal);
-  if (!isFinite(n) || n <= 0) return 1.0;
-  // 兼容百分比（如 75..140）与小数倍率（如 0.75..1.40）两种写法
-  const ratio = n > 5 ? (n / 100) : n;
-  return ZeewhoUtils.clamp(ratio, minRatio, maxRatio);
-}
 
 function resolveModeKey(driveStyle, vehicleMode, bleOn) {
   if (driveStyle.indexOf("舒适") >= 0) return "comfort";
@@ -3444,100 +3419,4 @@ function targetPillarRgb(centerView, isPark, isRegen, isFullBoost, isLowSoc, has
     ];
   }
   return [64, 188, 255];
-}
-
-function formatVideoPower(powerW, unitSetting) {
-  if (powerW === null || powerW === undefined || !isFinite(powerW)) {
-    return { num: "--", unit: unitSetting.indexOf("千瓦") >= 0 ? "kW" : "W" };
-  }
-  const alwaysKw = unitSetting.indexOf("始终千瓦") >= 0;
-  const alwaysW = unitSetting.indexOf("始终瓦特") >= 0;
-  if (alwaysKw || (!alwaysW && Math.abs(powerW) >= 10000)) {
-    return { num: (powerW / 1000).toFixed(1), unit: "kW" };
-  }
-  return { num: String(Math.round(powerW)), unit: "W" };
-}
-
-function formatMmSs(sec) {
-  const s = Math.max(0, Math.floor(sec));
-  const mm = Math.floor(s / 60);
-  const ss = s % 60;
-  return (mm < 10 ? "0" : "") + mm + ":" + (ss < 10 ? "0" : "") + ss;
-}
-
-function copyMetricsWithSafe(m, safeRect) {
-  return {
-    w: m.w, h: m.h, pw: m.pw, ph: m.ph, sx: m.sx, sy: m.sy, u: m.u,
-    aspect: m.aspect, logicalAspect: m.logicalAspect, aspectText: m.aspectText,
-    insets: m.insets, safe: safeRect,
-    isNarrow: m.isNarrow, isUltraWide: m.isUltraWide,
-    showScreenInfo: m.showScreenInfo, hostHandled: m.hostHandled,
-    px: m.px, py: m.py, sp: m.sp
-  };
-}
-
-function resolveLayoutAPI() {
-  if (typeof ZeewhoLayout !== "undefined") return ZeewhoLayout;
-  const U = ZeewhoUtils;
-  const rect = (x, y, w, h) => {
-    const rw = Math.max(0, Number(w) || 0);
-    const rh = Math.max(0, Number(h) || 0);
-    return { x: x, y: y, w: rw, h: rh, right: x + rw, bottom: y + rh };
-  };
-  return {
-    metrics(d, state, opts) {
-      const refW = (opts && opts.refW) || 1024;
-      const refH = (opts && opts.refH) || 600;
-      const s = (d && d.screen) || (state && state.env) || {};
-      const w = Math.max(160, Number(s.width) || refW);
-      const h = Math.max(120, Number(s.height) || refH);
-      const pw = Math.max(1, Math.round(Number(s.pixelWidth) || w));
-      const ph = Math.max(1, Math.round(Number(s.pixelHeight) || h));
-      const sx = w / refW;
-      const sy = h / refH;
-      const u = Math.min(sx, sy);
-      const aspectText = s.aspectText || (typeof U.formatAspectRatio === "function" ? U.formatAspectRatio(pw, ph) : `${(pw / ph).toFixed(2)}:1`);
-      const rawIn = (s && s.insets) || (state && state.env && state.env.insets) || {};
-      const insets = {
-        top: Math.max(0, Number(rawIn.top) || 0),
-        right: Math.max(0, Number(rawIn.right) || 0),
-        bottom: Math.max(0, Number(rawIn.bottom) || 0),
-        left: Math.max(0, Number(rawIn.left) || 0)
-      };
-      const safe = rect(insets.left, insets.top, w - insets.left - insets.right, h - insets.top - insets.bottom);
-      return {
-        w: w, h: h, pw: pw, ph: ph, sx: sx, sy: sy, u: u,
-        aspect: pw / ph, logicalAspect: w / h, aspectText: aspectText,
-        insets: insets, safe: safe,
-        isNarrow: (w / h) < 1.85, isUltraWide: (w / h) >= 2.3,
-        showScreenInfo: Boolean((d && d.settings && d.settings.showScreenInfo) || (s && s.showInfo)),
-        hostHandled: Boolean(s && s.overlayHandledByHost),
-        px: v => v * sx, py: v => v * sy, sp: v => v * u
-      };
-    },
-    inset(r, top, right, bottom, left) {
-      const t = Number(top) || 0;
-      const ri = right === undefined ? t : (Number(right) || 0);
-      const b = bottom === undefined ? t : (Number(bottom) || 0);
-      const l = left === undefined ? ri : (Number(left) || 0);
-      return rect(r.x + l, r.y + t, r.w - l - ri, r.h - t - b);
-    },
-    drawScreenInfo(ctx, m, opts) {
-      if (!m || !m.showScreenInfo || m.hostHandled) return;
-      const o = opts || {};
-      const label = `${m.pw}×${m.ph} · ${m.aspectText}`;
-      const fs = Math.max(10, Math.min(15, 12 * Math.max(0.8, m.u)));
-      const style = { size: fs, font: "din", weight: "bold", align: "center", baseline: "middle", color: o.color || "#F1F5F9", monoDigits: true };
-      const tw = ctx.measureText(label, style).width;
-      const padX = Math.max(8, 10 * m.u);
-      const margin = o.margin != null ? o.margin : Math.max(8, 12 * m.u);
-      const pillW = Math.min(m.safe.w - margin * 2, tw + padX * 2);
-      const pillH = Math.max(20, fs + 10 * Math.max(0.8, m.u));
-      const px = m.safe.right - margin - pillW;
-      const py = m.safe.bottom - margin - pillH;
-      ctx.fillRect(px, py, pillW, pillH, o.bg || "rgba(12, 16, 24, 0.86)", pillH / 2);
-      ctx.strokeRect(px, py, pillW, pillH, o.border || "rgba(255, 255, 255, 0.24)", 1, pillH / 2);
-      ctx.drawText(label, px + pillW / 2, py + pillH / 2, style);
-    }
-  };
 }

@@ -1,4 +1,6 @@
 /// <reference path="../../devkit/types/zeewho-theme.d.ts" />
+// @include shared/layout-fallback.js
+// @include shared/telemetry.js
 
 ZeewhoTheme.register({
   onInit(env, state) {
@@ -42,7 +44,8 @@ ZeewhoTheme.register({
     state.candyDeg = (state.candyDeg + spinRate * dt) % 360;
 
     const navMix = state.navMix;
-    const m = resolveMetrics(d, state);
+    const L = resolveLayoutAPI();
+    const m = L.metrics(d, state, { refW: 1024, refH: 480 });
     const W = m.w;
     const H = m.h;
     const sy = m.sy;
@@ -52,7 +55,7 @@ ZeewhoTheme.register({
     const topH = Math.round(46 * sy);
     const botH = Math.round(44 * sy);
     const gap = Math.round(14 * u);
-    const z = resolveThreeZone(m, {
+    const z = L.threeZone(m, {
       navMix,
       topH,
       botH,
@@ -614,76 +617,16 @@ ZeewhoTheme.register({
 
     if (!m.showScreenInfo) {
       const hdgDeg = d.gps && d.gps.headingDeg != null ? Math.round(d.gps.headingDeg) : null;
-      const hdgText = hdgDeg != null ? `航向 ${compassDir(hdgDeg)} ${hdgDeg}°` : "航向 --";
+      const hdgText = hdgDeg != null ? `航向 ${formatCompassDirection(hdgDeg, "zh")} ${hdgDeg}°` : "航向 --";
       ctx.drawText(hdgText, edgeR, footMidY, {
         size: 13.5 * u, font: "din", weight: "bold", align: "right", baseline: "middle", color: "rgba(255,255,255,0.75)", monoDigits: true
       });
     }
 
     // 7. 可选屏幕分辨率与比例信息浮层（由 ZeewhoLayout 统一绘制）
-    if (typeof ZeewhoLayout !== "undefined") {
-      ZeewhoLayout.drawScreenInfo(ctx, m);
-    }
+    L.drawScreenInfo(ctx, m);
   }
 });
-
-function resolveMetrics(d, state) {
-  if (typeof ZeewhoLayout !== "undefined") {
-    return ZeewhoLayout.metrics(d, state, { refW: 1024, refH: 480 });
-  }
-  const s = (d && d.screen) || (state && state.env) || {};
-  const w = Math.max(160, Number(s.width) || 1024);
-  const h = Math.max(120, Number(s.height) || 480);
-  const pw = Math.max(1, Math.round(Number(s.pixelWidth) || w));
-  const ph = Math.max(1, Math.round(Number(s.pixelHeight) || h));
-  const sx = w / 1024, sy = h / 480, u = Math.min(sx, sy);
-  return {
-    w, h, pw, ph, sx, sy, u, aspect: pw / ph, logicalAspect: w / h,
-    aspectText: s.aspectText || (typeof ZeewhoUtils.formatAspectRatio === "function"
-      ? ZeewhoUtils.formatAspectRatio(pw, ph) : `${(pw / ph).toFixed(2)}:1`),
-    insets: { top: 0, right: 0, bottom: 0, left: 0 },
-    safe: { x: 0, y: 0, w, h, right: w, bottom: h },
-    isNarrow: w / h < 1.85, isUltraWide: w / h >= 2.3,
-    showScreenInfo: Boolean((d && d.settings && d.settings.showScreenInfo) || (s && s.showInfo)),
-    hostHandled: Boolean(s && s.overlayHandledByHost),
-    px(v) { return v * sx; }, py(v) { return v * sy; }, sp(v) { return v * u; }
-  };
-}
-
-function resolveThreeZone(m, opts) {
-  if (typeof ZeewhoLayout !== "undefined") {
-    return ZeewhoLayout.threeZone(m, opts);
-  }
-  const o = opts || {};
-  const navMix = ZeewhoUtils.clamp(o.navMix || 0, 0, 1);
-  const u = m.u, sf = m.safe;
-  const topH = o.topH != null ? o.topH : Math.round(ZeewhoUtils.clamp(sf.h * 0.108, 36 * u, 64 * u));
-  const botH = o.botH != null ? o.botH : Math.round(ZeewhoUtils.clamp(sf.h * 0.088, 30 * u, 52 * u));
-  const padX = o.padX != null ? o.padX : Math.round(ZeewhoUtils.clamp(sf.w * 0.025, 16 * u, 36 * u));
-  const gap = o.gap != null ? o.gap : Math.round(ZeewhoUtils.clamp(sf.w * 0.018, 12 * u, 26 * u));
-  const bx = sf.x + padX, by = sf.y + topH, bw = Math.max(1, sf.w - padX * 2), bh = Math.max(120, sf.h - topH - botH);
-  const lr = o.leftRatio != null ? o.leftRatio : 0.255;
-  const rr = o.rightRatio != null ? o.rightRatio : 0.255;
-  const nr = o.navRatio != null ? o.navRatio : 0.42;
-  const lw = Math.round(ZeewhoUtils.clamp(bw * ZeewhoUtils.lerp(lr, lr * 0.86, navMix), 150 * u, 340 * u));
-  const rw = Math.round(ZeewhoUtils.clamp(bw * rr, 150 * u, 340 * u));
-  const nw = Math.round(ZeewhoUtils.clamp(bw * nr, 240 * u, bw * 0.48));
-  const rx = bx + bw - rw, nx = bx + bw - nw;
-  const cx1 = bx + lw + gap, cx2 = ZeewhoUtils.lerp(rx - gap, nx - gap, navMix);
-  const cw = Math.max(80, cx2 - cx1);
-  const mk = (x, y, ww, hh) => ({ x, y, w: ww, h: hh, right: x + ww, bottom: y + hh });
-  return {
-    topBar: mk(bx, sf.y, bw, topH),
-    botBar: mk(bx, sf.bottom - botH, bw, botH),
-    body: mk(bx, by, bw, bh),
-    left: mk(bx, by, lw, bh),
-    center: mk(cx1, by, cw, bh),
-    right: mk(rx, by, rw, bh),
-    nav: mk(nx, by, nw, bh),
-    dial: { cx: cx1 + cw * 0.5, cy: by + bh * 0.5, r: Math.max(40, Math.min(cw * 0.47, bh * 0.47)) },
-    wingAlpha: ZeewhoUtils.clamp(1 - navMix * 2.2, 0, 1)
-  };
-}
 
 function drawMechaModule(ctx, x, y, w, h, bg, border, accent, side, u) {
   const c = Math.max(7, 11 * u);
@@ -793,10 +736,4 @@ function drawMiniLollipop(ctx, cx, cy, r, deg, swirlCol, goldCol) {
   ctx.restore();
   ctx.strokeCircle(0, 0, r, "rgba(255,255,255,0.35)", 1);
   ctx.restore();
-}
-
-function compassDir(deg) {
-  const dirs = ["北", "东北", "东", "东南", "南", "西南", "西", "西北"];
-  const idx = Math.round((((deg % 360) + 360) % 360) / 45) % 8;
-  return dirs[idx];
 }

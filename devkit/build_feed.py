@@ -41,7 +41,7 @@ def build_deterministic_zip(theme_dir: pathlib.Path) -> bytes:
             info = zipfile.ZipInfo(filename=rel, date_time=FIXED_ZIP_TIME)
             info.compress_type = comp
             info.external_attr = 0o100644 << 16
-            zf.writestr(info, full.read_bytes(), compress_type=comp)
+            zf.writestr(info, theme_cli.read_theme_file_bytes(theme_dir, rel, full), compress_type=comp)
     return buf.getvalue()
 
 

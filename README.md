@@ -60,7 +60,7 @@ python3 devkit/theme_cli.py pack ./themes/com.yourname.mytheme -o ./dist/com.you
 
 ### 方式 2：让 AI 直接生成
 
-把本仓库根目录的 [AI_PROMPT.md](AI_PROMPT.md) 完整复制给 ChatGPT / Claude / Cursor，附上你想要的仪表风格描述即可产出合规的 `manifest.json` 和 `theme.js`。
+把本仓库根目录的 [AGENTS.md](AGENTS.md) 完整复制给 ChatGPT / Claude / Cursor，附上你想要的仪表风格描述即可产出合规的 `manifest.json` 和 `theme.js`。
 
 ### 方式 3：在 App 内零代码创作并导出
 
@@ -181,7 +181,8 @@ python3 devkit/theme_cli.py pack ./themes/com.yourname.mytheme -o ./dist/com.you
      python3 devkit/build_feed.py --check-only
      ```
 4. **提交 Pull Request 到 `main`**：
-   - 只提交 `themes/<your-theme-id>/` 目录下的源码与资源，**不要修改 `dist/`、`feed.json`、`previews/` 或 `preview.md`**（PR 校验会自动拦截对自动生成产物的手动改动，防止多人 PR 冲突）。
+   - 编写脚本主题时优先通过 `// @include shared/<name>.js` 复用 `devkit/shared/` 中的公共模块（校验、预览与打包会自动展开为单文件）；若抽离出新的跨主题通用函数，欢迎同步沉淀至 `devkit/shared/` 一并提交 PR（详见 [AGENTS.md](AGENTS.md)）。
+   - 只提交 `themes/<your-theme-id>/` 源码与资源（以及可选的 `devkit/shared/` 公共模块），**不要修改 `dist/`、`feed.json`、`previews/` 或 `preview.md`**（PR 校验会自动拦截对自动生成产物的手动改动，防止多人 PR 冲突）。
    - GitHub Actions（`Validate Theme PR`）会自动校验主题清单、目录名匹配、脚本沙箱规则与体积上限。
 5. **合并即自动发布与渲染预览**：
    - 维护者合并 PR 到 `main` 后，GitHub Actions（`Build Theme Packages, Feed & Previews`）会自动打包 `dist/<id>.zip`、计算精确 `sha256` 和 `sizeBytes`、更新 `feed.json`，通过无头 Chromium 自动渲染多工况预览图到 `previews/` 并刷新 [preview.md](preview.md)，同时自动发布到 [GitHub Pages 在线预览站点](https://zeewho-labs.github.io/themes/)。
