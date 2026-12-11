@@ -3409,11 +3409,14 @@ function resolveModeKey(driveStyle, vehicleMode, bleOn) {
   if (driveStyle.indexOf("舒适") >= 0) return "comfort";
   if (driveStyle.indexOf("经济") >= 0) return "eco";
   if (driveStyle.indexOf("运动") >= 0) return "sport";
-  const m = String(vehicleMode || "");
-  if (m.indexOf("经济") >= 0 || m.toLowerCase().indexOf("eco") >= 0) return "eco";
-  if (m.indexOf("舒适") >= 0 || m.toLowerCase().indexOf("comfort") >= 0) return "comfort";
+  // data.drive.mode 标准键：eco / street / sport（0x59 01AA 模式档）
+  const m = String(vehicleMode || "").trim();
+  const lower = m.toLowerCase();
   if (!bleOn && !m) return "comfort";
-  return "sport";
+  if (lower === "eco" || m.indexOf("经济") >= 0) return "eco";
+  if (lower === "sport" || m.indexOf("运动") >= 0) return "sport";
+  if (lower === "street" || m.indexOf("街道") >= 0 || m.indexOf("标准") >= 0) return "comfort";
+  return "comfort";
 }
 
 function resolveAmbientGlowRgb(ambientGlow, modeKey, isFault, isLowSoc) {

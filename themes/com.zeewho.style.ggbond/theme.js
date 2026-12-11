@@ -311,8 +311,11 @@ ZeewhoTheme.register({
     });
 
     // 档位 / 巡航 / 故障胶囊
+    const gearModeText = d.drive && d.drive.modeLabel
+      ? d.drive.modeLabel
+      : (d.drive && d.drive.mode ? d.drive.mode : "");
     const gearBase = d.drive && d.drive.gear
-      ? (d.drive.mode ? `${d.drive.gear} · ${d.drive.mode}` : d.drive.gear)
+      ? (gearModeText ? `${d.drive.gear} · ${gearModeText}` : d.drive.gear)
       : (bleOn ? "P · 驻车" : "GPS 骑行");
     const pillText = isFault ? "车辆故障告警" : (isCruise ? `定速巡航 · ${gearBase}` : gearBase);
     const pillW = 128 * dScale;
