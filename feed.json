@@ -30,12 +30,12 @@
     {
       "id": "com.zeewho.style.ktm-h88",
       "name": "KTM H88 · KISKA 竞速座舱",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "zeewho-labs",
-      "description": "复刻 KISKA x KTM H88 8.8英寸横向 TFT 仪表设计：纯黑防眩光工业座舱、橙红渐变横向线性标尺与白刃游标、定制斜杠零切角竞速字形、990 RC R 赛道对称双翼模式及高德导航无损分屏。",
+      "description": "KISKA × KTM H88 风格仪表，带橙红线性标尺、斜杠零车速字形、RC R 双翼版式及高德导航分屏。模式切换使用写实场景、前景骑手掠过和车体分解回装，支持极核 AE5 与 KTM 街车。",
       "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip",
-      "sha256": "c4692fa65771007da3041955ad225b319aceb917f6c0fb71195ec2f6a88ec525",
-      "sizeBytes": 243697,
+      "sha256": "783a31d7ad553372ec1a3957a98a59f2159adcc234a47479cd88f70e179c7cd4",
+      "sizeBytes": 1904588,
       "shortTag": "KTM H88",
       "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.ktm-h88/preview.png"
     }

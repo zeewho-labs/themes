@@ -13,7 +13,7 @@
 | --- | --- | :---: | :---: | :---: | --- | --- |
 | [猪猪侠 · 五灵超星](#theme-com-zeewho-style-ggbond) | `猪猪侠` | `v1.2.0` | `responsive` | 支持 | zeewho-labs | [ZIP (441.6 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip) |
 | [澎湃座舱 · 无极光翼](#theme-com-zeewho-style-hypermi) | `澎湃车机` | `v1.4.0` | `responsive` | 支持 | zeewho-labs | [ZIP (665.8 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip) |
-| [KTM H88 · KISKA 竞速座舱](#theme-com-zeewho-style-ktm-h88) | `KTM H88` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (238.0 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip) |
+| [KTM H88 · KISKA 竞速座舱](#theme-com-zeewho-style-ktm-h88) | `KTM H88` | `v1.0.1` | `responsive` | 支持 | zeewho-labs | [ZIP (1.82 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip) |
 
 ---
 
@@ -87,11 +87,11 @@
 <a id="theme-com-zeewho-style-ktm-h88"></a>
 ## KTM H88 · KISKA 竞速座舱
 
-- **ID**：`com.zeewho.style.ktm-h88` ｜ **版本**：`v1.0.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
-- **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`15 FPS` ｜ **标签**：`KTM H88` `竞速` `机械` `导航`
-- **源码与下载**：[查看源码](themes/com.zeewho.style.ktm-h88/) ｜ [下载主题包（238.0 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip)
+- **ID**：`com.zeewho.style.ktm-h88` ｜ **版本**：`v1.0.1` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`20 FPS` ｜ **标签**：`KTM H88` `竞速` `机械` `导航`
+- **源码与下载**：[查看源码](themes/com.zeewho.style.ktm-h88/) ｜ [下载主题包（1.82 MB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip)
 
-> 复刻 KISKA x KTM H88 8.8英寸横向 TFT 仪表设计：纯黑防眩光工业座舱、橙红渐变横向线性标尺与白刃游标、定制斜杠零切角竞速字形、990 RC R 赛道对称双翼模式及高德导航无损分屏。
+> KISKA × KTM H88 风格仪表，带橙红线性标尺、斜杠零车速字形、RC R 双翼版式及高德导航分屏。模式切换使用写实场景、前景骑手掠过和车体分解回装，支持极核 AE5 与 KTM 街车。
 
 ![KTM H88 · KISKA 竞速座舱 - 城市巡航（1024×600）](previews/com.zeewho.style.ktm-h88/cruise.png)
 
@@ -105,6 +105,7 @@
 | 参数名 | Key | 类型 | 默认值 |
 | --- | --- | :---: | --- |
 | 座舱版式 | `cockpitLayout` | `select` | `"H88 公路线性主表"` |
+| 切换特效车型 | `vehicleModel` | `select` | `"极核 AE5"` |
 | 骑行模式主题 | `rideModeStyle` | `select` | `"跟随车辆"` |
 | 主标尺驱动源 | `ribbonMetric` | `select` | `"车速标尺 (×10 km/h)"` |
 | 自定义主色 | `accentColor` | `color` | `"#FF5500"` |
@@ -113,8 +114,7 @@
 | 显示前导暗零 (085) | `showGhostZeros` | `bool` | `true` |
 | 显示顶底状态栏 | `showStatusBars` | `bool` | `true` |
 | 车速字号 (%) | `speedFontScale` | `number` | `100` |
-| 副区数据字号 (%) | `wingFontScale` | `number` | `100` |
-| 顶底栏字号 (%) | `barFontScale` | `number` | `100` |
+| 副区与顶底栏字号 (%) | `auxFontScale` | `number` | `100` |
 | 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
 
 </details>
