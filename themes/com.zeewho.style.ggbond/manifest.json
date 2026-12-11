@@ -20,10 +20,10 @@
     "preferredFps": 15
   },
   "settings": [
-    { "key": "heroRed", "type": "color", "label": "战衣英雄红", "default": "#E61E2A" },
-    { "key": "goldColor", "type": "color", "label": "五灵超星金", "default": "#FFD000" },
+    { "key": "heroRed", "type": "color", "label": "主色", "default": "#E61E2A" },
+    { "key": "goldColor", "type": "color", "label": "辅色", "default": "#FFD000" },
     { "key": "callsign", "type": "text", "label": "联名铭牌", "default": "GG BOND · FIVE ELEMENTS" },
-    { "key": "showTire", "type": "bool", "label": "显示胎压专卡", "default": true },
+    { "key": "showTire", "type": "bool", "label": "显示胎压", "default": true },
     { "key": "showScreenInfo", "type": "bool", "label": "显示屏幕信息", "default": false }
   ]
 }

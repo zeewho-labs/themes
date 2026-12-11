@@ -30,21 +30,21 @@
     {
       "key": "driveStyle",
       "type": "select",
-      "label": "驾驶模式风格",
-      "options": ["跟随车辆", "运动 · 烈焰红", "舒适 · 海湾蓝", "经济 · 极光绿"],
-      "default": "跟随车辆"
+      "label": "骑行模式",
+      "options": ["车辆同步", "运动 · 烈焰红", "舒适 · 海湾蓝", "经济 · 极光绿"],
+      "default": "车辆同步"
     },
     {
       "key": "ambientGlow",
       "type": "select",
-      "label": "底部氛围光晕",
-      "options": ["跟随模式", "烈焰红", "海湾蓝", "极光绿", "关闭"],
-      "default": "跟随模式"
+      "label": "氛围光晕",
+      "options": ["模式联动", "烈焰红", "海湾蓝", "极光绿", "关闭"],
+      "default": "模式联动"
     },
     {
       "key": "nitroFx",
       "type": "select",
-      "label": "氮气动效样式",
+      "label": "氮气动效",
       "options": ["SU7 Ultra 点阵", "SU7 星芒流光", "关闭"],
       "default": "SU7 Ultra 点阵"
     },
@@ -60,14 +60,14 @@
     {
       "key": "powerUnit",
       "type": "select",
-      "label": "功率显示单位",
-      "options": ["自动切换 (<10kW)", "始终瓦特 (W)", "始终千瓦 (kW)"],
-      "default": "自动切换 (<10kW)"
+      "label": "功率单位",
+      "options": ["自适应", "W", "kW"],
+      "default": "自适应"
     },
     {
       "key": "showStatusBars",
       "type": "bool",
-      "label": "显示上下状态栏",
+      "label": "显示顶底状态栏",
       "default": true
     },
     {
@@ -100,7 +100,7 @@
     {
       "key": "showPowerWings",
       "type": "bool",
-      "label": "外侧流光氛围灯柱",
+      "label": "显示氛围灯柱",
       "default": true
     },
     {
