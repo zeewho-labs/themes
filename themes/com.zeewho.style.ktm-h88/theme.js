@@ -2136,12 +2136,12 @@ function resolveModeProfile(rideModeStyle, vehicleMode, bleOn, customHex) {
   else if (rideModeStyle.indexOf("CUSTOM") >= 0) key = "custom";
   else if (rideModeStyle.indexOf("SPORT") >= 0) key = "sport";
   else {
-    const m = String(vehicleMode || "").toLowerCase();
+    // data.drive.mode 标准键：eco / street / sport（0x59 01AA 模式档）
+    const m = String(vehicleMode || "").trim().toLowerCase();
     if (!bleOn && !m) key = "gps";
-    else if (m.indexOf("自定义") >= 0 || m.indexOf("custom") >= 0) key = "custom";
-    else if (m.indexOf("赛道") >= 0 || m.indexOf("track") >= 0 || m.indexOf("race") >= 0) key = "track";
-    else if (m.indexOf("雨") >= 0 || m.indexOf("rain") >= 0 || m.indexOf("经济") >= 0 || m.indexOf("eco") >= 0) key = "rain";
-    else if (m.indexOf("舒适") >= 0 || m.indexOf("street") >= 0 || m.indexOf("comfort") >= 0 || m.indexOf("标准") >= 0) key = "street";
+    else if (m === "eco" || m.indexOf("经济") >= 0) key = "rain";
+    else if (m === "street" || m.indexOf("街道") >= 0 || m.indexOf("标准") >= 0) key = "street";
+    else if (m === "sport" || m.indexOf("运动") >= 0) key = "sport";
     else key = "sport";
   }
 

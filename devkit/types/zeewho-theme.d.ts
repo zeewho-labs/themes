@@ -90,7 +90,10 @@ declare interface ThemeFrameData {
   };
   readonly drive: {
     readonly gear: string | null;
-    readonly mode: string | null;
+    /** 标准骑行模式键，与 0x59 01AA 模式档解析一致；未知为 null。 */
+    readonly mode: "eco" | "street" | "sport" | null;
+    /** 模式中文名（经济 / 街道 / 运动），用于展示。 */
+    readonly modeLabel: string | null;
     readonly runState: string | null;
     readonly isCruise: boolean;
     readonly isFault: boolean;

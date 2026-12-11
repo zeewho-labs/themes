@@ -124,7 +124,8 @@ ZeewhoTheme.register({
       kern: 2 * dScale
     });
     if (d.drive && d.drive.gear) {
-      const modeText = d.drive.mode ? `${d.drive.gear} · ${d.drive.mode}` : d.drive.gear;
+      const modeName = d.drive.modeLabel || d.drive.mode;
+      const modeText = modeName ? `${d.drive.gear} · ${modeName}` : d.drive.gear;
       const pillW = 112 * dScale;
       const pillH = 28 * dScale;
       ctx.fillRect(cx - pillW / 2, cy + 84 * dScale, pillW, pillH, "rgba(255,255,255,0.08)", pillH / 2);

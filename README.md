@@ -98,7 +98,7 @@ python3 devkit/theme_cli.py pack ./themes/com.yourname.mytheme -o ./dist/com.you
 | --- | --- |
 | `data.time` | `nowSec`, `dt`, `epochMs`, `hhmm`, `hhmmss`, `dateText`, `weekday` |
 | `data.speed` | `kmh`, `source` (`"vehicle"\|"gps"\|"none"`), `vehicleKmh`, `gpsKmh`, `maxKmh`, `avgKmh`, `maxScaleKmh`, `history` |
-| `data.drive` | `gear`, `mode`, `runState`, `isCruise`, `isFault`, `longitudinalG`, `leanDeg`, `throttlePct`, `rpm`, `motorTempC`, `controllerTempC` |
+| `data.drive` | `gear`, `mode` (`"eco"\|"street"\|"sport"`), `modeLabel` (中文名), `runState`, `isCruise`, `isFault`, `longitudinalG`, `leanDeg`, `throttlePct`, `rpm`, `motorTempC`, `controllerTempC` |
 | `data.battery` | `soc`, `voltage`, `current`, `powerW`, `busPowerW`, `peakPowerW`, `peakRegenW`, `tempC`, `vdiffV`, `nominalV`, `isCharging`, `source` (`"smart_bms"\|"vehicle_ble"\|"none"`), `energyWh` |
 | `data.trip` | `rangeKm`, `odometerKm`, `distanceKm`, `durationSec` |
 | `data.tire` | `frontBar`, `rearBar`, `frontTempC`, `rearTempC` |
@@ -107,6 +107,8 @@ python3 devkit/theme_cli.py pack ./themes/com.yourname.mytheme -o ./dist/com.you
 | `data.device` | `phoneBatteryPct`, `phoneCharging`, `bleConnected`, `vehicleName` |
 | `data.screen` | `width`, `height`, `pixelWidth`, `pixelHeight`, `aspectRatio`, `aspectText`, `screenId`, `isPreview`, `showInfo`, `overlayHandledByHost` |
 | `data.settings` | 用户在 App 中调节的 `manifest.settings` 键值对 |
+
+> `data.drive.mode` 是稳定的机器键，按 0x59 `01AA` 模式档解析，只有三种：`eco`（经济）、`street`（街道）、`sport`（运动）；无法判定时为 `null`。倒档看 `data.drive.gear`（`R`）。需要展示中文请用 `data.drive.modeLabel`，不要直接显示 `mode`。
 
 ### `ctx` 绘图接口、`ZeewhoUtils` 与 `ZeewhoLayout`
 
