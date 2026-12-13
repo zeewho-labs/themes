@@ -13,7 +13,7 @@
 | --- | --- | :---: | :---: | :---: | --- | --- |
 | [阿基拉 1988 · 曜红光轨](#theme-com-zeewho-style-akira-88) | `AKIRA 88` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (870.4 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.akira-88.zip) |
 | [猪猪侠 · 五灵超星](#theme-com-zeewho-style-ggbond) | `猪猪侠` | `v1.2.3` | `responsive` | 支持 | zeewho-labs | [ZIP (443.5 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip) |
-| [澎湃座舱 · 无极光翼](#theme-com-zeewho-style-hypermi) | `澎湃车机` | `v1.4.3` | `responsive` | 支持 | zeewho-labs | [ZIP (666.9 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip) |
+| [澎湃座舱 · 无极光翼](#theme-com-zeewho-style-hypermi) | `澎湃车机` | `v1.5.0` | `responsive` | 支持 | zeewho-labs | [ZIP (671.1 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip) |
 | [KTM H88 · KISKA 竞速座舱](#theme-com-zeewho-style-ktm-h88) | `KTM H88` | `v1.0.6` | `responsive` | 支持 | zeewho-labs | [ZIP (1.51 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip) |
 | [雷克萨斯 IS · 机械滑移表盘](#theme-com-zeewho-style-lexus-is) | `IS 机械表` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (700.2 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.lexus-is.zip) |
 | [理想星环 · 曜石鎏金](#theme-com-zeewho-style-li-halo) | `理想星环` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (556.5 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.li-halo.zip) |
@@ -90,11 +90,11 @@
 <a id="theme-com-zeewho-style-hypermi"></a>
 ## 澎湃座舱 · 无极光翼
 
-- **ID**：`com.zeewho.style.hypermi` ｜ **版本**：`v1.4.3` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **ID**：`com.zeewho.style.hypermi` ｜ **版本**：`v1.5.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
 - **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`20 FPS` ｜ **标签**：`澎湃车机` `科幻` `竞速` `导航`
-- **源码与下载**：[查看源码](themes/com.zeewho.style.hypermi/) ｜ [下载主题包（666.9 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip)
+- **源码与下载**：[查看源码](themes/com.zeewho.style.hypermi/) ｜ [下载主题包（671.1 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip)
 
-> 1:1复刻小米SU7翻转仪表与九号五寸屏澎湃车机UI：纯黑无框座舱、临界阻尼3D滚动数字滚轮、对称动态变色氛围光柱、双向零点无极水平功率条、双侧弧形滚动速度标尺、SU7 Ultra黄金点阵氮气动效及高德导航无缝嵌入。
+> 1:1复刻小米SU7翻转仪表与九号五寸屏澎湃车机UI：珍珠白日间与纯黑夜间座舱、可关闭的数字跳动特效、对称动态变色氛围光柱、双向零点无极水平功率条、双侧弧形滚动速度标尺、SU7 Ultra黄金点阵氮气动效及高德导航无缝嵌入。
 
 ![澎湃座舱 · 无极光翼 - 城市巡航（1024×600）](previews/com.zeewho.style.hypermi/cruise.png)
 
@@ -108,16 +108,16 @@
 | 参数名 | Key | 类型 | 默认值 |
 | --- | --- | :---: | --- |
 | 座舱主视图 | `centerView` | `select` | `"智驾主仪表"` |
+| 显示数字跳动特效 | `showDigitMotion` | `bool` | `true` |
 | 骑行模式 | `driveStyle` | `select` | `"车辆同步"` |
 | 氛围光晕 | `ambientGlow` | `select` | `"模式联动"` |
 | 氮气动效 | `nitroFx` | `select` | `"SU7 Ultra 点阵"` |
 | 加速特效速度 (km/h) | `boostSpeedKmh` | `number` | `60` |
 | 功率单位 | `powerUnit` | `select` | `"自适应"` |
-| 显示顶底状态栏 | `showStatusBars` | `bool` | `true` |
+| 座舱布局 | `cockpitLayout` | `select` | `"状态栏与灯柱"` |
 | 车速字号 (%) | `speedFontScale` | `number` | `100` |
 | 两翼字号 (%) | `wingFontScale` | `number` | `100` |
 | 顶底栏字号 (%) | `barFontScale` | `number` | `100` |
-| 显示氛围灯柱 | `showPowerWings` | `bool` | `true` |
 | 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
 
 </details>
