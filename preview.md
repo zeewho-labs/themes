@@ -12,7 +12,7 @@
 | 主题 | 标签 | 版本 | 布局模式 | 导航支持 | 作者 | 下载包 |
 | --- | --- | :---: | :---: | :---: | --- | --- |
 | [阿基拉 1988 · 曜红光轨](#theme-com-zeewho-style-akira-88) | `AKIRA 88` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (870.4 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.akira-88.zip) |
-| [EVA-01 · 初号机座舱](#theme-com-zeewho-style-eva-01) | `EVA-01` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (3.47 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.eva-01.zip) |
+| [EVA-01 · 初号机座舱](#theme-com-zeewho-style-eva-01) | `EVA-01` | `v1.0.1` | `responsive` | 支持 | zeewho-labs | [ZIP (3.48 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.eva-01.zip) |
 | [猪猪侠 · 五灵超星](#theme-com-zeewho-style-ggbond) | `猪猪侠` | `v1.2.3` | `responsive` | 支持 | zeewho-labs | [ZIP (443.5 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip) |
 | [澎湃座舱 · 无极光翼](#theme-com-zeewho-style-hypermi) | `澎湃车机` | `v1.5.0` | `responsive` | 支持 | zeewho-labs | [ZIP (671.1 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip) |
 | [KTM H88 · KISKA 竞速座舱](#theme-com-zeewho-style-ktm-h88) | `KTM H88` | `v1.0.6` | `responsive` | 支持 | zeewho-labs | [ZIP (1.51 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip) |
@@ -62,11 +62,11 @@
 <a id="theme-com-zeewho-style-eva-01"></a>
 ## EVA-01 · 初号机座舱
 
-- **ID**：`com.zeewho.style.eva-01` ｜ **版本**：`v1.0.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **ID**：`com.zeewho.style.eva-01` ｜ **版本**：`v1.0.1` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
 - **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`20 FPS` ｜ **标签**：`EVA-01` `科幻` `机械` `竞速` `导航`
-- **源码与下载**：[查看源码](themes/com.zeewho.style.eva-01/) ｜ [下载主题包（3.47 MB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.eva-01.zip)
+- **源码与下载**：[查看源码](themes/com.zeewho.style.eva-01/) ｜ [下载主题包（3.48 MB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.eva-01.zip)
 
-> 百倍精工重塑初号机 C 位主角座舱与 NERV MAGI 战术仪表：中央开放式五态全员立绘光舞台（初号机/暴走觉醒/碇真嗣/明日香/绫波丽）配 Live2D 级呼吸、2.5D 加速压弯视差、自然眨眼与专属火星/气泡/电弧动效，左翼18格阶梯同步标尺+17格V型斜栅功率梯+巨幅矢量车速与A10双通道示波器，右翼45度切角MAGI能源/14晶格3D菱形电池/里程/双轮胎压雷达与高德导航全员八角分屏。
+> 初号机 C 位主角座舱与 NERV MAGI 战术仪表：中央开放式五态全员立绘光舞台（初号机随车速平滑觉醒切换暴走形态，支持暴走初号机/碇真嗣/明日香/绫波丽）配 Live2D 级呼吸、2.5D 视差、自然眨眼、金橙 A.T. 力场与等离子电弧动效，左翼18格阶梯同步标尺+17格V型斜栅功率梯+无边框3D矢量车速与A10双通道示波器，右翼光学毛玻璃MAGI能源/14晶格菱形电池/里程/双轮胎压雷达与高德导航全员八角分屏。
 
 ![EVA-01 · 初号机座舱 - 城市巡航（1024×600）](previews/com.zeewho.style.eva-01/cruise.png)
 
