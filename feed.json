@@ -16,6 +16,18 @@
       "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.akira-88/preview.png"
     },
     {
+      "id": "com.zeewho.style.eva-01",
+      "name": "EVA-01 · 初号机座舱",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "百倍精工重塑初号机 C 位主角座舱与 NERV MAGI 战术仪表：中央开放式五态全员立绘光舞台（初号机/暴走觉醒/碇真嗣/明日香/绫波丽）配 Live2D 级呼吸、2.5D 加速压弯视差、自然眨眼与专属火星/气泡/电弧动效，左翼18格阶梯同步标尺+17格V型斜栅功率梯+巨幅矢量车速与A10双通道示波器，右翼45度切角MAGI能源/14晶格3D菱形电池/里程/双轮胎压雷达与高德导航全员八角分屏。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.eva-01.zip",
+      "sha256": "a01804c34c6f7478cb2b400c3ebb51a7c7f74f02eac070b1f8a2c9d101de42bd",
+      "sizeBytes": 3639202,
+      "shortTag": "EVA-01",
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.eva-01/preview.png"
+    },
+    {
       "id": "com.zeewho.style.ggbond",
       "name": "猪猪侠 · 五灵超星",
       "version": "1.2.3",

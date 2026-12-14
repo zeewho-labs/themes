@@ -5,13 +5,14 @@
 - 在线实时试驾：[ZEEWHO 仪表在线预览站点](https://zeewho-labs.github.io/themes/)
 - 返回首页：[README.md](README.md)
 - 官方订阅源：[`feed.json`](https://raw.githubusercontent.com/zeewho-labs/themes/main/feed.json)
-- 当前收录主题：**6** 款
+- 当前收录主题：**7** 款
 
 ## 主题总览
 
 | 主题 | 标签 | 版本 | 布局模式 | 导航支持 | 作者 | 下载包 |
 | --- | --- | :---: | :---: | :---: | --- | --- |
 | [阿基拉 1988 · 曜红光轨](#theme-com-zeewho-style-akira-88) | `AKIRA 88` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (870.4 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.akira-88.zip) |
+| [EVA-01 · 初号机座舱](#theme-com-zeewho-style-eva-01) | `EVA-01` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (3.47 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.eva-01.zip) |
 | [猪猪侠 · 五灵超星](#theme-com-zeewho-style-ggbond) | `猪猪侠` | `v1.2.3` | `responsive` | 支持 | zeewho-labs | [ZIP (443.5 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip) |
 | [澎湃座舱 · 无极光翼](#theme-com-zeewho-style-hypermi) | `澎湃车机` | `v1.5.0` | `responsive` | 支持 | zeewho-labs | [ZIP (671.1 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip) |
 | [KTM H88 · KISKA 竞速座舱](#theme-com-zeewho-style-ktm-h88) | `KTM H88` | `v1.0.6` | `responsive` | 支持 | zeewho-labs | [ZIP (1.51 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip) |
@@ -47,6 +48,43 @@
 | 显示前导零 | `showLeadingZeros` | `bool` | `true` |
 | 显示光轨拖尾 | `showLightTrail` | `bool` | `true` |
 | 显示功率波形 | `showScope` | `bool` | `true` |
+| 显示胎压 | `showTirePressure` | `bool` | `true` |
+| 显示顶底状态栏 | `showStatusBars` | `bool` | `true` |
+| 车速字号 (%) | `speedFontScale` | `number` | `100` |
+| 顶底栏字号 (%) | `barFontScale` | `number` | `100` |
+| 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
+
+</details>
+
+---
+
+<a id="theme-com-zeewho-style-eva-01"></a>
+## EVA-01 · 初号机座舱
+
+- **ID**：`com.zeewho.style.eva-01` ｜ **版本**：`v1.0.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`20 FPS` ｜ **标签**：`EVA-01` `科幻` `机械` `竞速` `导航`
+- **源码与下载**：[查看源码](themes/com.zeewho.style.eva-01/) ｜ [下载主题包（3.47 MB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.eva-01.zip)
+
+> 百倍精工重塑初号机 C 位主角座舱与 NERV MAGI 战术仪表：中央开放式五态全员立绘光舞台（初号机/暴走觉醒/碇真嗣/明日香/绫波丽）配 Live2D 级呼吸、2.5D 加速压弯视差、自然眨眼与专属火星/气泡/电弧动效，左翼18格阶梯同步标尺+17格V型斜栅功率梯+巨幅矢量车速与A10双通道示波器，右翼45度切角MAGI能源/14晶格3D菱形电池/里程/双轮胎压雷达与高德导航全员八角分屏。
+
+![EVA-01 · 初号机座舱 - 城市巡航（1024×600）](previews/com.zeewho.style.eva-01/cruise.png)
+
+| 导航分屏（1024×600） | 高功率加速（1024×600） | 多屏自适配 · 动能回充（848×480） |
+| :---: | :---: | :---: |
+| ![EVA-01 · 初号机座舱 - 导航分屏（1024×600）](previews/com.zeewho.style.eva-01/nav.png) | ![EVA-01 · 初号机座舱 - 高功率加速（1024×600）](previews/com.zeewho.style.eva-01/boost.png) | ![EVA-01 · 初号机座舱 - 多屏自适配 · 动能回充（848×480）](previews/com.zeewho.style.eva-01/compact_regen.png) |
+
+<details>
+<summary>可调参数（12 项）</summary>
+
+| 参数名 | Key | 类型 | 默认值 |
+| --- | --- | :---: | --- |
+| 骑行模式 | `rideMode` | `select` | `"车辆同步"` |
+| 中央形象 | `stageSubject` | `select` | `"模式联动"` |
+| 光效配色 | `accentScheme` | `select` | `"模式联动"` |
+| 功率单位 | `powerUnit` | `select` | `"自适应"` |
+| 红区阈值 (%) | `redlinePct` | `number` | `85` |
+| 显示前导零 | `showLeadingZeros` | `bool` | `true` |
+| 显示同步波形 | `showSyncScope` | `bool` | `true` |
 | 显示胎压 | `showTirePressure` | `bool` | `true` |
 | 显示顶底状态栏 | `showStatusBars` | `bool` | `true` |
 | 车速字号 (%) | `speedFontScale` | `number` | `100` |
