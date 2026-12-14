@@ -285,6 +285,24 @@ const EVA_PALETTES = {
     redlineRgb: [255, 56, 36],
     bgTopRgb: [22, 9, 28],
     lipStops: ["#1E0A28", "#5E1F82", "#A345C8", "#FF9E27", "#200C2E"]
+  },
+  berserkAwaken: {
+    key: "sport",
+    zh: "运动",
+    en: "SPORT",
+    code: "BERSERK",
+    purple: "#AC42FF",
+    purpleRgb: [172, 66, 255],
+    brightPurple: "#E0ACFF",
+    brightPurpleRgb: [224, 172, 255],
+    neon: "#FFA824",
+    neonRgb: [255, 168, 36],
+    neonHot: "#FFF2CE",
+    eyeRgb: [255, 212, 68],
+    redline: "#FF3420",
+    redlineRgb: [255, 52, 32],
+    bgTopRgb: [24, 8, 30],
+    lipStops: ["#1E0A28", "#5E1F88", "#A844DC", "#FFA228", "#220B32"]
   }
 };
 
@@ -310,6 +328,8 @@ ZeewhoTheme.register({
       state.smoothG = 0;
       state.navMix = 0;
       state.berserkMix = 0;
+      state.autoBerserkMix = 0;
+      state.autoBerserkLabelOn = false;
       state.mixHero = 1;
       state.mixBerserk = 0;
       state.mixShinji = 0;
@@ -404,28 +424,87 @@ ZeewhoTheme.register({
     const rawGear = drv.gear != null ? String(drv.gear).trim().toUpperCase() : null;
     const validGear = (rawGear === "P" || rawGear === "D" || rawGear === "R") ? rawGear : null;
     const isPark = Boolean(bleOn && validGear === "P" && rawSpeed < 0.5);
+    const isParkHold = Boolean(isPark || validGear === "P");
     const isCruise = Boolean(drv.isCruise);
     const isFault = Boolean(drv.isFault);
     const rawLean = drv.leanDeg != null && isFinite(Number(drv.leanDeg)) ? Number(drv.leanDeg) : 0;
     const rawG = drv.longitudinalG != null && isFinite(Number(drv.longitudinalG)) ? Number(drv.longitudinalG) : 0;
 
+    // Pre-step smoothSpeed & smoothPower so speed-driven berserk awakening responds smoothly in lockstep
+    if (!state.inited) {
+      state.smoothSpeed = rawSpeed;
+      state.smoothSpeedVel = 0;
+      state.smoothPower = rawPower;
+      state.smoothPowerVel = 0;
+    } else {
+      const spStep = stepEvaSpring(state.smoothSpeed, state.smoothSpeedVel || 0, rawSpeed, 15.0, dt);
+      state.smoothSpeed = Math.max(0, spStep[0]);
+      state.smoothSpeedVel = spStep[1];
+
+      const pwStep = stepEvaSpring(state.smoothPower, state.smoothPowerVel || 0, rawPower, 13.0, dt);
+      state.smoothPower = pwStep[0];
+      state.smoothPowerVel = pwStep[1];
+    }
+
     const modeKey = resolveEvaModeKey(rideModeSet, drv.mode, bleOn);
     const modeSpec = EVA_PALETTES[modeKey] || EVA_PALETTES.street;
-    const subjectKey = resolveEvaSubjectKey(stageSubjectSet, modeKey);
+    const baseSubjectKey = resolveEvaSubjectKey(stageSubjectSet, modeKey);
+    const canSpeedAwaken = baseSubjectKey === "hero";
+
+    // Continuous speed-driven Berserk awakening curve when Unit-01 ("hero") is active (default: 60..82 km/h)
+    const awakenStart = scaleMax * ZeewhoUtils.clamp(redlinePct / 100 - 0.25, 0.40, 0.72);
+    const awakenFull = Math.max(
+      awakenStart + scaleMax * 0.12,
+      scaleMax * ZeewhoUtils.clamp(redlinePct / 100 - 0.03, 0.58, 0.92)
+    );
+    const speedForAwaken = state.inited ? state.smoothSpeed : rawSpeed;
+    const awakenNorm = ZeewhoUtils.clamp(
+      (speedForAwaken - awakenStart) / Math.max(1, awakenFull - awakenStart),
+      0,
+      1
+    );
+    const speedAwakenCurve = 0.35 * awakenNorm + 0.65 * ZeewhoUtils.smoothstep(awakenNorm);
+    const speedAwakenTarget = (canSpeedAwaken && hasSpeed && !isParkHold && !isFault)
+      ? speedAwakenCurve
+      : 0;
+    const autoBerserk = !state.inited
+      ? speedAwakenTarget
+      : ZeewhoUtils.clamp(ZeewhoUtils.damp(state.autoBerserkMix || 0, speedAwakenTarget, 6.5, dt), 0, 1);
+    state.autoBerserkMix = autoBerserk;
+
+    // Schmitt-trigger hysteresis (> 0.56 awaken callsign, < 0.44 normal callsign) preventing threshold flicker
+    if (!canSpeedAwaken) {
+      state.autoBerserkLabelOn = false;
+    } else if (!state.inited) {
+      state.autoBerserkLabelOn = autoBerserk > 0.56;
+    } else if (autoBerserk > 0.56) {
+      state.autoBerserkLabelOn = true;
+    } else if (autoBerserk < 0.44) {
+      state.autoBerserkLabelOn = false;
+    }
+
+    const subjectKey = (canSpeedAwaken && state.autoBerserkLabelOn) ? "berserk" : baseSubjectKey;
     const activeAsset = EVA_STAGE_ASSETS[subjectKey] || EVA_STAGE_ASSETS.hero;
-    const visualPal = resolveEvaVisualPalette(accentSchemeSet, modeSpec, subjectKey);
+    const baseVisualPal = resolveEvaVisualPalette(accentSchemeSet, modeSpec, baseSubjectKey);
+    const visualPal = (accentSchemeSet === "模式联动" && canSpeedAwaken && autoBerserk > 0.001)
+      ? blendEvaPalettes(EVA_PALETTES.street, EVA_PALETTES.berserkAwaken, autoBerserk)
+      : baseVisualPal;
 
     const isLowSoc = hasSoc && rawSoc <= 20;
     const isRegen = hasPower && rawPower < -15;
-    const isSportOrBerserk = modeKey === "sport" || subjectKey === "berserk" || accentSchemeSet === "暴走琥珀";
-    const berserkBase = subjectKey === "berserk" ? 0.38 : 0;
-    const berserkDyn = (!isRegen && !isPark && !isFault && isSportOrBerserk)
+    const isSportOrBerserk = modeKey === "sport" || baseSubjectKey === "berserk" || accentSchemeSet === "暴走琥珀";
+    const berserkBase = baseSubjectKey === "berserk" ? 0.38 : 0;
+    const berserkDyn = (!isRegen && !isParkHold && !isFault && isSportOrBerserk)
       ? ZeewhoUtils.clamp(Math.max((rawSpeed - 62) / 24, hasPower ? (rawPower - 3200) / 1800 : 0), 0, 1)
       : 0;
-    const berserkTarget = (!isRegen && !isPark && !isFault) ? Math.max(berserkBase, berserkDyn) : 0;
+    const autoBerserkAtmosphere = (canSpeedAwaken && !isParkHold && !isFault && autoBerserk > 0.001)
+      ? ZeewhoUtils.clamp(autoBerserk * (isRegen ? 0.68 : 1.04) + (isRegen ? 0 : 0.04 * ZeewhoUtils.smoothstep(awakenNorm)), 0, 1)
+      : 0;
+    const manualBerserkTarget = (!isRegen && !isParkHold && !isFault) ? Math.max(berserkBase, berserkDyn) : 0;
+    const berserkTarget = Math.max(manualBerserkTarget, autoBerserkAtmosphere);
 
-    const syncTarget = (!bleOn || isPark)
-      ? (isPark ? 41.2 : 0)
+    const syncTarget = (!bleOn || isParkHold)
+      ? (isParkHold ? 41.2 : 0)
       : ZeewhoUtils.clamp(
           64.8 + ZeewhoUtils.clamp(rawSpeed / scaleMax, 0, 1) * 24.4 +
           (hasPower ? ZeewhoUtils.clamp(Math.abs(rawPower) / 5600, 0, 1) * 10.6 : 0),
@@ -436,19 +515,15 @@ ZeewhoTheme.register({
     const rawPeakPos = resolveClampedPeakPower(bat, bleOn, hasPower, rawPower, false);
     const targetPeakHold = rawPeakPos != null && rawPeakPos > 0 ? rawPeakPos : Math.max(0, rawPower);
 
-    const tgtHero = subjectKey === "hero" ? 1 : 0;
-    const tgtBerserk = subjectKey === "berserk" ? 1 : 0;
-    const tgtShinji = subjectKey === "shinji" ? 1 : 0;
-    const tgtAsuka = subjectKey === "asuka" ? 1 : 0;
-    const tgtRei = subjectKey === "rei" ? 1 : 0;
+    const tgtHero = canSpeedAwaken ? (1 - autoBerserk) : (baseSubjectKey === "hero" ? 1 : 0);
+    const tgtBerserk = canSpeedAwaken ? autoBerserk : (baseSubjectKey === "berserk" ? 1 : 0);
+    const tgtShinji = baseSubjectKey === "shinji" ? 1 : 0;
+    const tgtAsuka = baseSubjectKey === "asuka" ? 1 : 0;
+    const tgtRei = baseSubjectKey === "rei" ? 1 : 0;
     const bgTopTarget = visualPal.bgTopRgb || [12, 7, 27];
 
     // First-frame instant settle vs smooth critically-damped runtime tracking
     if (!state.inited) {
-      state.smoothSpeed = rawSpeed;
-      state.smoothSpeedVel = 0;
-      state.smoothPower = rawPower;
-      state.smoothPowerVel = 0;
       state.smoothSoc = rawSoc;
       state.smoothSync = syncTarget;
       state.smoothLean = rawLean;
@@ -462,7 +537,7 @@ ZeewhoTheme.register({
       state.mixRei = tgtRei;
       state.breathPhase = now * 1.95;
       state.switchScan = 0;
-      state.lastSubjectKey = subjectKey;
+      state.lastSubjectKey = baseSubjectKey;
       state.purR = visualPal.purpleRgb[0];
       state.purG = visualPal.purpleRgb[1];
       state.purB = visualPal.purpleRgb[2];
@@ -482,31 +557,23 @@ ZeewhoTheme.register({
       state.peakHoldW = targetPeakHold;
       state.inited = true;
     } else {
-      const spStep = stepEvaSpring(state.smoothSpeed, state.smoothSpeedVel || 0, rawSpeed, 15.0, dt);
-      state.smoothSpeed = Math.max(0, spStep[0]);
-      state.smoothSpeedVel = spStep[1];
-
-      const pwStep = stepEvaSpring(state.smoothPower, state.smoothPowerVel || 0, rawPower, 13.0, dt);
-      state.smoothPower = pwStep[0];
-      state.smoothPowerVel = pwStep[1];
-
       state.smoothSoc = ZeewhoUtils.damp(state.smoothSoc, rawSoc, 8.5, dt);
       state.smoothSync = ZeewhoUtils.damp(state.smoothSync, syncTarget, 5.5, dt);
       state.smoothLean = ZeewhoUtils.damp(state.smoothLean, rawLean, 10, dt);
       state.smoothG = ZeewhoUtils.damp(state.smoothG, rawG, 10, dt);
       state.navMix = ZeewhoUtils.damp(state.navMix, navActive ? 1 : 0, 10, dt);
-      state.berserkMix = ZeewhoUtils.damp(state.berserkMix, berserkTarget, 5.5, dt);
+      state.berserkMix = ZeewhoUtils.damp(state.berserkMix, berserkTarget, 6.5, dt);
 
-      state.mixHero = ZeewhoUtils.damp(state.mixHero || 0, tgtHero, 7.5, dt);
-      state.mixBerserk = ZeewhoUtils.damp(state.mixBerserk || 0, tgtBerserk, 7.5, dt);
+      state.mixHero = ZeewhoUtils.damp(state.mixHero || 0, tgtHero, 9.5, dt);
+      state.mixBerserk = ZeewhoUtils.damp(state.mixBerserk || 0, tgtBerserk, 9.5, dt);
       state.mixShinji = ZeewhoUtils.damp(state.mixShinji || 0, tgtShinji, 7.5, dt);
       state.mixAsuka = ZeewhoUtils.damp(state.mixAsuka || 0, tgtAsuka, 7.5, dt);
       state.mixRei = ZeewhoUtils.damp(state.mixRei || 0, tgtRei, 7.5, dt);
 
-      // Character switch holographic NERV scan curtain trigger
-      if (state.lastSubjectKey && state.lastSubjectKey !== subjectKey) {
+      // Character switch holographic NERV scan curtain trigger (only on explicit character change, never on speed-awaken)
+      if (state.lastSubjectKey && state.lastSubjectKey !== baseSubjectKey) {
         state.switchScan = 0.001;
-        state.lastSubjectKey = subjectKey;
+        state.lastSubjectKey = baseSubjectKey;
       } else if (state.switchScan > 0 && state.switchScan < 1) {
         state.switchScan = Math.min(1, state.switchScan + dt * 1.95);
         if (state.switchScan >= 1) state.switchScan = 0;
@@ -1122,7 +1189,307 @@ function buildMainHeroRenderList(body, openRect, vc, motion, depth) {
       auraRgb: auraRgb
     });
   }
+  return applyHeroBerserkAlignmentToList(list);
+}
+
+// 3-Zone Anatomical Rig & Energy-Conserving Blending for Unit-01 (hero <-> berserk)
+const EVA01_MORPH_RIG = {
+  heroBodyU: 326.0 / 680,
+  heroBodyV: 120.0 / 860,
+  bersBodyU: 296.0 / 680,
+  bersBodyV: 124.0 / 860,
+  heroEyeU: 312.9 / 680,
+  heroEyeV: 195.5 / 860,
+  bersEyeU: 313.4 / 680,
+  bersEyeV: 201.1 / 860,
+  heroSockU: 277.0 / 680,
+  heroSockV: 174.5 / 860,
+  bersSockU: 292.5 / 680,
+  bersSockV: 180.0 / 860,
+  bodyWidthRatio: 1.045,
+  hornRotDeg: 13.58,
+  hornLenRatio: 0.825,
+  heroHornPoly: [
+    [175 / 680, -0.04],
+    [420 / 680, -0.04],
+    [350 / 680, 145.7 / 860],
+    [289 / 680, 168.8 / 860],
+    [265 / 680, 181.8 / 860],
+    [208 / 680, 130.7 / 860]
+  ],
+  heroHeadPoly: [
+    [208 / 680, 130 / 860],
+    [265 / 680, 181 / 860],
+    [289 / 680, 168 / 860],
+    [350 / 680, 145 / 860],
+    [428 / 680, 175 / 860],
+    [432 / 680, 265.8 / 860],
+    [345 / 680, 322.8 / 860],
+    [262 / 680, 315.8 / 860],
+    [218 / 680, 230.6 / 860]
+  ],
+  heroUnionHole: [
+    [175 / 680, -0.04],
+    [420 / 680, -0.04],
+    [350 / 680, 145 / 860],
+    [428 / 680, 175 / 860],
+    [432 / 680, 265 / 860],
+    [345 / 680, 322 / 860],
+    [262 / 680, 315 / 860],
+    [218 / 680, 230 / 860],
+    [208 / 680, 130 / 860]
+  ],
+  bersHornPoly: [
+    [175 / 680, -0.04],
+    [420 / 680, -0.04],
+    [355 / 680, 150.7 / 860],
+    [305 / 680, 176.8 / 860],
+    [280 / 680, 184.8 / 860],
+    [200 / 680, 125.7 / 860]
+  ],
+  bersHeadPoly: [
+    [200 / 680, 125 / 860],
+    [280 / 680, 184 / 860],
+    [305 / 680, 176 / 860],
+    [355 / 680, 150 / 860],
+    [428 / 680, 185 / 860],
+    [432 / 680, 275.8 / 860],
+    [345 / 680, 332.8 / 860],
+    [252 / 680, 322.8 / 860],
+    [208 / 680, 235.6 / 860]
+  ],
+  bersUnionHole: [
+    [175 / 680, -0.04],
+    [420 / 680, -0.04],
+    [355 / 680, 150 / 860],
+    [428 / 680, 185 / 860],
+    [432 / 680, 275 / 860],
+    [345 / 680, 332 / 860],
+    [252 / 680, 322 / 860],
+    [208 / 680, 235 / 860],
+    [200 / 680, 125 / 860]
+  ]
+};
+
+function applyHeroBerserkAlignmentToList(list) {
+  let heroEntry = null;
+  let bersEntry = null;
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].asset.key === "hero") heroEntry = list[i];
+    else if (list[i].asset.key === "berserk") bersEntry = list[i];
+  }
+  if (!heroEntry || !bersEntry || heroEntry.alphaW <= 0.01 || bersEntry.alphaW <= 0.01) {
+    return list;
+  }
+
+  const rig = EVA01_MORPH_RIG;
+  const pairSum = ZeewhoUtils.clamp(heroEntry.alphaW + bersEntry.alphaW, 0.001, 1);
+  const t = ZeewhoUtils.clamp(bersEntry.alphaW / pairSum, 0, 1);
+
+  // Energy-conserving opacity: keeps overlapping head/torso/shoulders >=95% solid opaque (zero wash-out!)
+  const aHero = pairSum * (1.0 - Math.pow(Math.max(0, (t - 0.30) / 0.70), 1.65));
+  const aBers = pairSum * Math.min(1.0, Math.pow(t / 0.88, 0.92));
+
+  const hRawPivX = heroEntry.pivotX;
+  const hRawPivY = heroEntry.pivotY;
+  const hRawFw = heroEntry.fw;
+  const hRawFh = heroEntry.fh;
+  const bRawPivX = bersEntry.pivotX;
+  const bRawPivY = bersEntry.pivotY;
+  const bRawFw = bersEntry.fw;
+  const bRawFh = bersEntry.fh;
+
+  const hAsset = heroEntry.asset;
+  const bAsset = bersEntry.asset;
+  const baseMotionSx = heroEntry.sx || 1;
+  const baseMotionSy = heroEntry.sy || 1;
+
+  const sharedFw = ZeewhoUtils.lerp(hRawFw, bRawFw, t);
+  const sharedFh = ZeewhoUtils.lerp(hRawFh, bRawFh, t);
+
+  const hBodyX = hRawPivX + hRawFw * (rig.heroBodyU - hAsset.anchorX);
+  const hBodyY = hRawPivY + hRawFh * (rig.heroBodyV - hAsset.anchorY);
+  const bBodyX = bRawPivX + bRawFw * (rig.bersBodyU - bAsset.anchorX);
+  const bBodyY = bRawPivY + bRawFh * (rig.bersBodyV - bAsset.anchorY);
+
+  const hEyeX = hRawPivX + hRawFw * (rig.heroEyeU - hAsset.anchorX);
+  const hEyeY = hRawPivY + hRawFh * (rig.heroEyeV - hAsset.anchorY);
+  const bEyeX = bRawPivX + bRawFw * (rig.bersEyeU - bAsset.anchorX);
+  const bEyeY = bRawPivY + bRawFh * (rig.bersEyeV - bAsset.anchorY);
+
+  const dstBodyX = ZeewhoUtils.lerp(hBodyX, bBodyX, t);
+  const dstBodyY = ZeewhoUtils.lerp(hBodyY, bBodyY, t);
+  const dstEyeX = ZeewhoUtils.lerp(hEyeX, bEyeX, t);
+  const dstEyeY = ZeewhoUtils.lerp(hEyeY, bEyeY, t);
+  const dstHornX = dstEyeX + sharedFw * ZeewhoUtils.lerp(rig.heroSockU - rig.heroEyeU, rig.bersSockU - rig.bersEyeU, t);
+  const dstHornY = dstEyeY + sharedFh * ZeewhoUtils.lerp(rig.heroSockV - rig.heroEyeV, rig.bersSockV - rig.bersEyeV, t);
+
+  const bodySxH = ZeewhoUtils.lerp(1.0, rig.bodyWidthRatio, t);
+  const bodySxB = ZeewhoUtils.lerp(1.0 / rig.bodyWidthRatio, 1.0, t);
+
+  // Align list pivots & energy-conserving alphas so all VisionOS Frosted-Glass *_dof.png refractions lock 1:1!
+  heroEntry.alphaW = aHero;
+  heroEntry.fw = sharedFw;
+  heroEntry.fh = sharedFh;
+  heroEntry.sx = baseMotionSx * bodySxH;
+  heroEntry.pivotX = dstBodyX + sharedFw * bodySxH * (hAsset.anchorX - rig.heroBodyU);
+  heroEntry.pivotY = dstBodyY + sharedFh * (hAsset.anchorY - rig.heroBodyV);
+
+  bersEntry.alphaW = aBers;
+  bersEntry.fw = sharedFw;
+  bersEntry.fh = sharedFh;
+  bersEntry.sx = baseMotionSx * bodySxB;
+  bersEntry.pivotX = dstBodyX + sharedFw * bodySxB * (bAsset.anchorX - rig.bersBodyU);
+  bersEntry.pivotY = dstBodyY + sharedFh * (bAsset.anchorY - rig.bersBodyV);
+
+  heroEntry.morphRig = {
+    t: t,
+    pairSum: pairSum,
+    aHero: aHero,
+    aBers: aBers,
+    sharedFw: sharedFw,
+    sharedFh: sharedFh,
+    midPivotX: ZeewhoUtils.lerp(hRawPivX, bRawPivX, t),
+    midPivotY: ZeewhoUtils.lerp(hRawPivY, bRawPivY, t),
+    motionSx: baseMotionSx,
+    motionSy: baseMotionSy,
+    tiltDeg: heroEntry.tiltDeg || 0,
+    dstBodyX: dstBodyX,
+    dstBodyY: dstBodyY,
+    dstEyeX: dstEyeX,
+    dstEyeY: dstEyeY,
+    dstHornX: dstHornX,
+    dstHornY: dstHornY,
+    bodySxH: bodySxH,
+    bodySxB: bodySxB,
+    heroAsset: hAsset,
+    bersAsset: bAsset,
+    bersAuraRgb: bersEntry.auraRgb
+  };
+  bersEntry.skipSharpPass = true;
   return list;
+}
+
+function drawAlignedHeroBerserkPair(ctx, heroEntry, vc, motion, isNavStage) {
+  const mr = heroEntry.morphRig;
+  if (!mr || mr.pairSum <= 0.01) return;
+  const rig = EVA01_MORPH_RIG;
+  const u = vc.u;
+  const t = mr.t;
+  const fw = mr.sharedFw;
+  const fh = mr.sharedFh;
+
+  if (!isNavStage && mr.pairSum > 0.20) {
+    const rimBoost = Math.max(0, (motion && motion.accelDrive) || 0) * 0.15;
+    const auraCol = mixRgb(heroEntry.auraRgb, mr.bersAuraRgb || EVA_AMBER_RGB, t);
+    ctx.save();
+    ctx.translate(mr.midPivotX, mr.midPivotY - fh * 0.52);
+    ctx.scale(1.05, 1.05);
+    ctx.drawRadialGlow(0, 0, fh * 0.44, rgba(auraCol, (0.26 + 0.16 * vc.berserkMix + rimBoost) * mr.pairSum), "rgba(0, 0, 0, 0)");
+    ctx.restore();
+  }
+
+  const drawClippedSpriteZone = (imgPath, zoneAlpha, srcU, srcV, dstX, dstY, rotDeg, zSx, zSy, poly, isComplementHole) => {
+    const a = ZeewhoUtils.clamp(zoneAlpha, 0, 1);
+    if (a <= 0.006) return;
+    ctx.save();
+    ctx.translate(dstX, dstY);
+    if (rotDeg) ctx.rotate(rotDeg);
+    if (zSx !== 1 || zSy !== 1) ctx.scale(zSx, zSy);
+    const imgLeft = -fw * srcU;
+    const imgTop = -fh * srcV;
+    ctx.beginPath();
+    if (isComplementHole) {
+      ctx.moveTo(imgLeft - fw * 0.12, imgTop - fh * 0.10);
+      ctx.lineTo(imgLeft + fw * 1.12, imgTop - fh * 0.10);
+      ctx.lineTo(imgLeft + fw * 1.12, imgTop + fh * 1.08);
+      ctx.lineTo(imgLeft - fw * 0.12, imgTop + fh * 1.08);
+      ctx.closePath();
+    }
+    for (let i = 0; i < poly.length; i++) {
+      const px = imgLeft + poly[i][0] * fw;
+      const py = imgTop + poly[i][1] * fh;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.clipPath(Boolean(isComplementHole));
+    ctx.drawImage(imgPath, imgLeft, imgTop, fw, fh, {
+      anchorX: 0,
+      anchorY: 0,
+      alpha: a
+    });
+    ctx.restore();
+  };
+
+  ctx.save();
+  ctx.translate(mr.midPivotX, mr.midPivotY);
+  ctx.rotate(mr.tiltDeg);
+  ctx.scale(mr.motionSx, mr.motionSy);
+  ctx.translate(-mr.midPivotX, -mr.midPivotY);
+
+  const hornScH = ZeewhoUtils.lerp(1.0, rig.hornLenRatio, t);
+  const hornScB = ZeewhoUtils.lerp(1.0 / rig.hornLenRatio, 1.0, t);
+
+  // Pass 1: Energy-conserving aligned Unit-01 (Body -> Head -> Horn)
+  drawClippedSpriteZone(mr.heroAsset.path, mr.aHero, rig.heroBodyU, rig.heroBodyV, mr.dstBodyX, mr.dstBodyY, 0, mr.bodySxH, 1.0, rig.heroUnionHole, true);
+  drawClippedSpriteZone(mr.heroAsset.path, mr.aHero, rig.heroEyeU, rig.heroEyeV, mr.dstEyeX, mr.dstEyeY, 0, 1.0, 1.0, rig.heroHeadPoly, false);
+  drawClippedSpriteZone(mr.heroAsset.path, mr.aHero, rig.heroSockU, rig.heroSockV, mr.dstHornX, mr.dstHornY, t * rig.hornRotDeg, hornScH, hornScH, rig.heroHornPoly, false);
+
+  // Pass 2: Energy-conserving aligned Berserk Unit-01 (Body -> Head -> Horn)
+  drawClippedSpriteZone(mr.bersAsset.path, mr.aBers, rig.bersBodyU, rig.bersBodyV, mr.dstBodyX, mr.dstBodyY, 0, mr.bodySxB, 1.0, rig.bersUnionHole, true);
+  drawClippedSpriteZone(mr.bersAsset.path, mr.aBers, rig.bersEyeU, rig.bersEyeV, mr.dstEyeX, mr.dstEyeY, 0, 1.0, 1.0, rig.bersHeadPoly, false);
+  drawClippedSpriteZone(mr.bersAsset.path, mr.aBers, rig.bersSockU, rig.bersSockV, mr.dstHornX, mr.dstHornY, -(1.0 - t) * rig.hornRotDeg, hornScB, hornScB, rig.bersHornPoly, false);
+
+  // Pass 3: Continuous Awakening Eye Flare, Molten Jaw Maw, Chest Core, Armor Sheen & Plasma Arcs!
+  if (!vc.isPark) {
+    const pwrRatio = vc.hasPower ? ZeewhoUtils.clamp(Math.abs(vc.powerW) / 5600, 0, 1) : 0;
+    const breathPulse = 0.72 + 0.28 * Math.sin(vc.now * 3.4);
+
+    // Aligned main eye glow + horizontal anamorphic eye flare
+    const eyeCol = vc.isFault ? EVA_ALERT_RGB : mixRgb(vc.eyeRgb, EVA_AMBER_RGB, t);
+    const eyeInt = ZeewhoUtils.clamp(ZeewhoUtils.lerp(0.26, 0.44, t) * breathPulse + 0.38 * vc.berserkMix + (vc.isFault ? 0.28 * vc.faultPulse : 0), 0, 0.80) * mr.pairSum;
+    const flareW = fw * ZeewhoUtils.lerp(0.052, 0.088, t);
+    ctx.drawRadialGlow(mr.dstEyeX, mr.dstEyeY, Math.max(3.5, fw * ZeewhoUtils.lerp(0.026, 0.040, t)), rgba(eyeCol, eyeInt * 0.65), "rgba(0, 0, 0, 0)");
+    if (t > 0.15 || vc.berserkMix > 0.20 || vc.isFault || Math.sin(vc.now * 1.9) > 0.55) {
+      ctx.fillLinearGradient(
+        mr.dstEyeX - flareW, mr.dstEyeY - 0.75 * u, flareW * 2, 1.5 * u,
+        mr.dstEyeX - flareW, mr.dstEyeY, mr.dstEyeX + flareW, mr.dstEyeY,
+        ["rgba(255,255,255,0)", rgba(eyeCol, eyeInt * 0.74), `rgba(255,255,245,${(eyeInt * 0.82).toFixed(3)})`, rgba(eyeCol, eyeInt * 0.74), "rgba(255,255,255,0)"],
+        [0, 0.30, 0.50, 0.70, 1],
+        0
+      );
+    }
+
+    // Roaring Berserk mouth plasma core smoothly igniting as jaw parts open
+    const mouthMix = ZeewhoUtils.smoothstep(ZeewhoUtils.clamp((t - 0.06) / 0.82, 0, 1)) * mr.pairSum;
+    if (mouthMix > 0.02 && mr.bersAsset.mouthGlow) {
+      const mx = mr.dstEyeX + fw * (mr.bersAsset.mouthGlow[0] - rig.bersEyeU);
+      const my = mr.dstEyeY + fh * (mr.bersAsset.mouthGlow[1] - rig.bersEyeV);
+      const mInt = ZeewhoUtils.clamp((0.36 + 0.44 * Math.max(pwrRatio, vc.berserkMix)) * breathPulse, 0, 0.85) * mouthMix;
+      ctx.drawRadialGlow(mx, my, Math.max(6, fw * 0.068), rgba(EVA_AMBER_RGB, mInt * 0.46), "rgba(0, 0, 0, 0)");
+      ctx.drawRadialGlow(mx, my, Math.max(4, fw * 0.042), rgba([186, 255, 26], mInt * 0.70), "rgba(0, 0, 0, 0)");
+    }
+
+    // Chest V-core glow interpolating color & position
+    const ccx = mr.dstBodyX + fw * ZeewhoUtils.lerp((0.450 - rig.heroBodyU) * mr.bodySxH, (0.398 - rig.bersBodyU) * mr.bodySxB, t);
+    const ccy = mr.dstBodyY + fh * ZeewhoUtils.lerp(0.527 - rig.heroBodyV, 0.537 - rig.bersBodyV, t);
+    const ccRgb = mixRgb(mr.heroAsset.chestCoreRgb || [171, 255, 54], mr.bersAsset.chestCoreRgb || [255, 118, 36], t);
+    const cInt = (0.15 + 0.28 * Math.max(pwrRatio, vc.berserkMix * 0.8)) * breathPulse * mr.pairSum;
+    ctx.drawRadialGlow(ccx, ccy, Math.max(6, fw * 0.088), rgba(ccRgb, cInt), "rgba(0, 0, 0, 0)");
+
+    const alignedLeft = mr.dstBodyX - fw * mr.bodySxB * rig.bersBodyU;
+    const alignedTop = mr.dstBodyY - fh * rig.bersBodyV;
+    drawArmorMetallicSheen(ctx, alignedLeft, alignedTop, fw * mr.bodySxB, fh, vc, mr.pairSum);
+
+    // High-frequency Berserk shoulder-jaw-chest plasma arcs smoothly ramping up with awakening!
+    const arcMix = ZeewhoUtils.smoothstep(ZeewhoUtils.clamp((t - 0.14) / 0.72, 0, 1)) * mr.pairSum;
+    if (arcMix > 0.04 && !vc.isFault) {
+      drawBerserkPlasmaArcs(ctx, alignedLeft, alignedTop, fw * mr.bodySxB, fh, mr.bersAsset, vc, arcMix);
+    }
+  }
+
+  ctx.restore();
 }
 
 // ============================================================================
@@ -1487,13 +1854,18 @@ function drawDepthHeroBackdropStage(ctx, body, openRect, leftRect, rightRect, d,
   };
 
   for (let i = 0; i < heroList.length; i++) {
-    renderEntry(heroList[i], false, 1);
+    if (heroList[i].skipSharpPass) continue;
+    if (heroList[i].morphRig) {
+      drawAlignedHeroBerserkPair(ctx, heroList[i], vc, motion, false);
+    } else {
+      renderEntry(heroList[i], false, 1);
+    }
   }
 
-  if (isBerserk && vc.mixBerserk > 0.35 && vc.berserkMix > 0.42) {
+  if (isBerserk && vc.mixBerserk > 0.72 && vc.berserkMix > 0.48) {
     for (let i = 0; i < heroList.length; i++) {
-      if (heroList[i].asset.key === "berserk") {
-        renderEntry(heroList[i], true, (vc.berserkMix - 0.42) * 0.26);
+      if (heroList[i].asset.key === "berserk" && !heroList[i].skipSharpPass) {
+        renderEntry(heroList[i], true, (vc.berserkMix - 0.48) * 0.26);
       }
     }
   }
@@ -3770,30 +4142,48 @@ function drawNavDepthHeroBackdrop(ctx, leftPane, topHeroH, vc) {
       tiltDeg: motion.totalTiltDeg * 0.45,
       sx: 1,
       sy: 1,
-      auraRgb: purRgb
+      auraRgb: asset.key === "berserk" ? EVA_AMBER_RGB : purRgb
     });
   }
+  applyHeroBerserkAlignmentToList(navHeroList);
   vc.heroRenderList = navHeroList;
 
   ctx.save();
   ctx.clipRect(leftPane.x, leftPane.y, leftPane.w, leftPane.h, Math.round(8 * u));
 
-  // Z0: Cinema aperture bokeh + rotating octagonal A.T. Field reticle behind bust
-  ctx.drawRadialGlow(heroCx, heroCy, octR * 1.75, rgba(purRgb, 0.28 + 0.12 * vc.berserkMix), "rgba(0, 0, 0, 0)");
+  // Z0: Cinema aperture bokeh + rotating octagonal A.T. Field reticle (+ golden 4-layer Berserk waves!) behind bust
+  const navOctCx = heroCx + depth.z0X * 0.4;
+  const navOctCy = heroCy + depth.z0Y * 0.4;
+  ctx.drawRadialGlow(heroCx, heroCy, octR * 1.75, rgba(vc.berserkMix > 0.35 && !vc.isFault ? mixRgb(purRgb, EVA_AMBER_RGB, vc.berserkMix * 0.55) : purRgb, 0.28 + 0.16 * vc.berserkMix), "rgba(0, 0, 0, 0)");
   ctx.drawRadialGlow(leftPane.x + leftPane.w * 0.26, leftPane.y + leftPane.h * 0.68, octR * 1.25, rgba(neoRgb, 0.14), "rgba(0, 0, 0, 0)");
-  traceOctagonPath(ctx, heroCx + depth.z0X * 0.4, heroCy + depth.z0Y * 0.4, octR * 1.05, 22.5);
+  if (vc.berserkMix > 0.08 && !vc.isFault) {
+    const rotBase = (vc.now * 16) % 45;
+    for (let k = 0; k < 4; k++) {
+      const expand = 1.00 + k * 0.085 + 0.018 * Math.sin(vc.now * 5.6 - k * 1.1);
+      const ringA = vc.berserkMix * (0.42 - k * 0.082);
+      const colRgb = k === 0 ? [255, 214, 96] : EVA_AMBER_RGB;
+      traceOctagonPath(ctx, navOctCx, navOctCy, octR * expand, 22.5 + (k % 2 === 0 ? rotBase * 0.28 : -rotBase * 0.24));
+      ctx.strokePath(rgba(colRgb, ringA), Math.max(1.0, (2.0 - k * 0.32) * u), "butt", "miter");
+    }
+  }
+  traceOctagonPath(ctx, navOctCx, navOctCy, octR * 1.05, 22.5);
   ctx.strokePath(rgba(purRgb, 0.36), Math.max(1.1, 1.35 * u), "butt", "miter");
-  traceOctagonPath(ctx, heroCx + depth.z0X * 0.4, heroCy + depth.z0Y * 0.4, octR * 0.94, 22.5);
+  traceOctagonPath(ctx, navOctCx, navOctCy, octR * 0.94, 22.5);
   ctx.strokePath("rgba(220, 212, 250, 0.16)", 0.85, "butt", "miter");
   const bRot = (vc.now * 10) % 360;
   for (let q = 0; q < 4; q++) {
     const a0 = bRot + q * 90 + 18;
-    ctx.drawArc(heroCx + depth.z0X * 0.4, heroCy + depth.z0Y * 0.4, octR * 0.84, a0, a0 + 24, rgba(neoRgb, 0.36), Math.max(1.1, 1.4 * u), "butt");
+    ctx.drawArc(navOctCx, navOctCy, octR * 0.84, a0, a0 + 24, rgba(neoRgb, 0.36 + 0.16 * vc.berserkMix), Math.max(1.1, 1.4 * u), "butt");
   }
 
   // Z1: Monumental Live 5-Character Hero emerging behind Frameless 3D Speed & lower VisionOS Frosted-Glass Docks!
   for (let i = 0; i < navHeroList.length; i++) {
     const e = navHeroList[i];
+    if (e.skipSharpPass) continue;
+    if (e.morphRig) {
+      drawAlignedHeroBerserkPair(ctx, e, vc, motion, true);
+      continue;
+    }
     const asset = e.asset;
     ctx.save();
     ctx.translate(e.pivotX, e.pivotY);
@@ -3804,15 +4194,26 @@ function drawNavDepthHeroBackdrop(ctx, leftPane, topHeroH, vc) {
       anchorY: asset.anchorY,
       alpha: ZeewhoUtils.clamp(e.alphaW, 0, 1)
     });
+    const imgLeft = -e.fw * asset.anchorX;
+    const imgTop = -e.fh * asset.anchorY;
     if (asset.isPilot && asset.blinkPath && asset.blinkRect && (vc.blinkAlpha || 0) > 0.02) {
       const br = asset.blinkRect;
-      const imgLeft = -e.fw * asset.anchorX;
-      const imgTop = -e.fh * asset.anchorY;
       ctx.drawImage(asset.blinkPath, imgLeft + e.fw * br[0], imgTop + e.fh * br[1], e.fw * br[2], e.fh * br[3], {
         anchorX: 0,
         anchorY: 0,
         alpha: ZeewhoUtils.clamp(vc.blinkAlpha * e.alphaW, 0, 1)
       });
+    } else if (asset.key === "berserk" && e.alphaW > 0.35 && !vc.isPark && !vc.isFault) {
+      const pwrRatio = vc.hasPower ? ZeewhoUtils.clamp(Math.abs(vc.powerW) / 5600, 0, 1) : 0;
+      const breathPulse = 0.72 + 0.28 * Math.sin(vc.now * 3.4);
+      if (asset.mouthGlow) {
+        const mx = imgLeft + e.fw * asset.mouthGlow[0];
+        const my = imgTop + e.fh * asset.mouthGlow[1];
+        const mInt = ZeewhoUtils.clamp((0.36 + 0.44 * Math.max(pwrRatio, vc.berserkMix)) * breathPulse, 0, 0.85) * e.alphaW;
+        ctx.drawRadialGlow(mx, my, Math.max(5, e.fw * 0.065), rgba(EVA_AMBER_RGB, mInt * 0.45), "rgba(0, 0, 0, 0)");
+        ctx.drawRadialGlow(mx, my, Math.max(3.5, e.fw * 0.040), rgba([186, 255, 26], mInt * 0.68), "rgba(0, 0, 0, 0)");
+      }
+      drawBerserkPlasmaArcs(ctx, imgLeft, imgTop, e.fw, e.fh, asset, vc, e.alphaW);
     }
     ctx.restore();
   }
@@ -3827,6 +4228,7 @@ function drawNavDepthHeroBackdrop(ctx, leftPane, topHeroH, vc) {
     ctx.save();
     ctx.translate(e.pivotX, e.pivotY);
     ctx.rotate(e.tiltDeg);
+    ctx.scale(e.sx, e.sy);
     ctx.drawImage(e.asset.dofPath, 0, 0, e.fw, e.fh, {
       anchorX: e.asset.anchorX,
       anchorY: e.asset.anchorY,
@@ -4600,6 +5002,47 @@ function resolveEvaSubjectKey(stageSubjectSet, modeKey) {
   if (modeKey === "sport") return "berserk";
   if (modeKey === "eco") return "rei";
   return "hero";
+}
+
+function blendEvaPalettes(palA, palB, rawMix) {
+  const f = ZeewhoUtils.clamp(rawMix || 0, 0, 1);
+  if (f <= 0.001) return palA;
+  if (f >= 0.999) return palB;
+  const pur = mixRgb(palA.purpleRgb, palB.purpleRgb, f);
+  const bPur = mixRgb(palA.brightPurpleRgb, palB.brightPurpleRgb, f);
+  const neo = mixRgb(palA.neonRgb, palB.neonRgb, f);
+  const eye = mixRgb(palA.eyeRgb, palB.eyeRgb, f);
+  const red = mixRgb(palA.redlineRgb, palB.redlineRgb, f);
+  const bgTop = mixRgb(palA.bgTopRgb || [12, 7, 27], palB.bgTopRgb || [24, 8, 30], f);
+  const hotA = hexToRgb(palA.neonHot || "#EEFFD6") || [238, 255, 214];
+  const hotB = hexToRgb(palB.neonHot || "#FFF2CE") || [255, 242, 206];
+  const lips = [];
+  const stopsA = palA.lipStops || [];
+  const stopsB = palB.lipStops || [];
+  const stopLen = Math.min(stopsA.length, stopsB.length);
+  for (let i = 0; i < stopLen; i++) {
+    const cA = hexToRgb(stopsA[i]) || [18, 8, 38];
+    const cB = hexToRgb(stopsB[i]) || [30, 10, 40];
+    lips.push(rgbStr(mixRgb(cA, cB, f)));
+  }
+  return {
+    key: f > 0.56 ? palB.key : palA.key,
+    zh: palA.zh,
+    en: palA.en,
+    code: f > 0.56 ? palB.code : palA.code,
+    purple: rgbStr(pur),
+    purpleRgb: pur,
+    brightPurple: rgbStr(bPur),
+    brightPurpleRgb: bPur,
+    neon: rgbStr(neo),
+    neonRgb: neo,
+    neonHot: rgbStr(mixRgb(hotA, hotB, f)),
+    eyeRgb: eye,
+    redline: rgbStr(red),
+    redlineRgb: red,
+    bgTopRgb: bgTop,
+    lipStops: lips.length === 5 ? lips : palA.lipStops
+  };
 }
 
 function resolveEvaVisualPalette(accentSchemeSet, modeSpec, subjectKey) {
