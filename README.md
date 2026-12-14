@@ -52,6 +52,8 @@ python3 devkit/theme_cli.py init ./themes/com.yourname.mylayout --template decla
 
 # 2. 启动浏览器实时预览工作台（含多车机分辨率、8 组场景模拟、热重载与局域网真机导入链接）
 python3 devkit/theme_cli.py dev ./themes/com.yourname.mytheme
+# 可选：允许电脑和手机在页面顶部切换主题。此模式会将同级主题及安装包开放给局域网。
+python3 devkit/theme_cli.py dev ./themes/com.yourname.mytheme --all-themes
 
 # 3. 离线校验与打包发布
 python3 devkit/theme_cli.py check ./themes/com.yourname.mytheme
