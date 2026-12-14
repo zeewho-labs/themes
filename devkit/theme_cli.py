@@ -425,10 +425,27 @@ def compute_dir_mtime_token(theme_dir: pathlib.Path) -> str:
 
 
 def cmd_dev(args: argparse.Namespace) -> int:
-    theme_dir = pathlib.Path(args.dir).resolve()
-    if not theme_dir.is_dir():
-        print(f"[ERROR] 目录不存在: {theme_dir}", file=sys.stderr)
+    default_dir = pathlib.Path(args.dir).resolve()
+    if not default_dir.is_dir():
+        print(f"[ERROR] 目录不存在: {default_dir}", file=sys.stderr)
         return 1
+
+    # 仅显式开启时共享同级主题，不把任意目录作为路由参数。
+    themes: dict[str, str] = {}
+    if args.all_themes:
+        for folder in sorted(default_dir.parent.iterdir()):
+            if folder.is_symlink() or not ID_PATTERN.fullmatch(folder.name):
+                continue
+            manifest_path = folder / "manifest.json"
+            if not manifest_path.is_file() or manifest_path.is_symlink():
+                continue
+            try:
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if isinstance(manifest, dict) and manifest.get("id") == folder.name:
+                themes[folder.name] = manifest.get("name") or folder.name
+
     lan_ip = detect_lan_ip()
     port = args.port
 
@@ -451,6 +468,17 @@ def cmd_dev(args: argparse.Namespace) -> int:
         def do_GET(self) -> None:
             parsed = urllib.parse.urlsplit(self.path)
             path = parsed.path
+            theme_dir = default_dir
+            prefix = ""
+            # 每个预览页有独立的资源路径，手机与电脑切换互不影响。
+            if path.startswith("/themes/"):
+                theme_id, sep, rest = path[len("/themes/"):].partition("/")
+                if not sep or theme_id not in themes:
+                    self.send_error(404)
+                    return
+                theme_dir = default_dir.parent / theme_id
+                prefix = f"/themes/{theme_id}"
+                path = "/" + rest
 
             if path in ("/", "/index.html"):
                 self.send_bytes(200, "text/html; charset=utf-8", STUDIO_HTML.read_bytes())
@@ -458,7 +486,7 @@ def cmd_dev(args: argparse.Namespace) -> int:
 
             if path == "/api/meta":
                 errors, warnings, summary = check_theme_dir(theme_dir)
-                zip_url = f"http://{lan_ip}:{port}/theme.zip"
+                zip_url = f"http://{lan_ip}:{port}{prefix}/theme.zip"
                 deep_link = "zeewho://theme/import?url=" + urllib.parse.quote(zip_url, safe="")
                 manifest = {}
                 mpath = theme_dir / "manifest.json"
@@ -469,6 +497,7 @@ def cmd_dev(args: argparse.Namespace) -> int:
                         manifest = {}
                 resp = {
                     "token": compute_dir_mtime_token(theme_dir),
+                    "themes": themes,
                     "errors": errors,
                     "warnings": warnings,
                     "summary": summary,
@@ -512,7 +541,7 @@ def cmd_dev(args: argparse.Namespace) -> int:
     zip_url = f"http://{lan_ip}:{port}/theme.zip"
     deep_link = "zeewho://theme/import?url=" + urllib.parse.quote(zip_url, safe="")
     print("== ZEEWHO Theme Studio Dev Server ==")
-    print(f"主题目录:   {theme_dir}")
+    print(f"主题目录:   {default_dir}")
     print(f"浏览器预览: http://127.0.0.1:{port}/")
     print(f"局域网 ZIP: {zip_url}")
     print(f"真机导入链: {deep_link}")
@@ -551,6 +580,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_dev = sub.add_parser("dev", help="启动浏览器实时预览工作台与局域网真机导入服务")
     p_dev.add_argument("dir", help="主题目录")
     p_dev.add_argument("--port", type=int, default=8765)
+    p_dev.add_argument("--all-themes", action="store_true", help="允许局域网预览和切换同级目录中的全部主题")
     p_dev.set_defaults(func=cmd_dev)
 
     return p

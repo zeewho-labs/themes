@@ -157,6 +157,31 @@
       border-radius: 8px;
       border: 1px solid var(--border);
     }
+
+    .theme-picker:not([hidden]) {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    #themeSelect {
+      flex: 1;
+      min-width: 0;
+      min-height: 40px;
+      font-size: 16px;
+    }
+
+    @media (max-width: 900px) {
+      body:where(:has(.theme-picker:not([hidden]))) {
+        grid-template-columns: minmax(0, 1fr);
+        height: auto;
+        overflow: auto;
+      }
+      .title-group:has(.theme-picker:not([hidden])) { width: 100%; }
+      header:has(.theme-picker:not([hidden])) .toolbar select { max-width: 100%; }
+    }
   </style>
 </head>
 <body>
@@ -164,6 +189,7 @@
     <header>
       <div class="title-group">
         <h1 id="themeTitle">ZEEWHO Theme Studio</h1>
+        <label class="theme-picker" hidden>切换主题<select id="themeSelect"></select></label>
         <p id="themeMeta">等待连接本地开发服务器…</p>
       </div>
       <div class="toolbar">
@@ -603,7 +629,7 @@
       const key = path + "@" + currentToken;
       if (imageCache.has(key)) return imageCache.get(key);
       const img = new Image();
-      img.src = "/theme/" + encodeURI(path) + "?t=" + encodeURIComponent(currentToken);
+      img.src = "./theme/" + encodeURI(path) + "?t=" + encodeURIComponent(currentToken);
       imageCache.set(key, img);
       return img;
     }
@@ -612,7 +638,7 @@
       const key = path + "@" + currentToken;
       if (videoCache.has(key)) return videoCache.get(key);
       const v = document.createElement("video");
-      v.src = "/theme/" + encodeURI(path) + "?t=" + encodeURIComponent(currentToken);
+      v.src = "./theme/" + encodeURI(path) + "?t=" + encodeURIComponent(currentToken);
       v.loop = true;
       v.muted = true;
       v.playsInline = true;
@@ -1013,7 +1039,7 @@
     async function loadFonts(manifest) {
       for (const f of (manifest.fonts || [])) {
         try {
-          const ff = new FontFace(f.family, `url(/theme/${encodeURI(f.file)}?t=${encodeURIComponent(currentToken)})`);
+          const ff = new FontFace(f.family, `url(./theme/${encodeURI(f.file)}?t=${encodeURIComponent(currentToken)})`);
           await ff.load();
           document.fonts.add(ff);
         } catch (err) {
@@ -1096,10 +1122,25 @@
     async function reloadThemeBundle(meta) {
       currentMeta = meta;
       const m = meta.manifest || {};
-      document.getElementById("themeTitle").textContent = m.name || "未命名主题";
+      const title = document.getElementById("themeTitle");
+      const picker = document.getElementById("themeSelect");
+      const themes = Object.entries(meta.themes || {});
+      const canSwitch = !headlessMode && themes.length > 1;
+      title.textContent = m.name || "未命名主题";
+      title.hidden = canSwitch;
+      picker.parentElement.hidden = !canSwitch;
+      if (canSwitch) {
+        picker.replaceChildren(...themes.map(([id, name]) => new Option(name, id, false, id === m.id)));
+        picker.onchange = () => location.assign(`/themes/${encodeURIComponent(picker.value)}/`);
+      }
       document.getElementById("themeMeta").textContent = `${m.id || "-"} · v${m.version || "-"} · ${m.author || "-"}`;
       document.getElementById("statKind").textContent = `kind: ${meta.summary.renderKind || "-"}`;
       document.getElementById("statToken").textContent = `watch: ${meta.token}`;
+      // 手机以实际访问的局域网地址为准，避免使用电脑的虚拟网卡地址。
+      if (meta.zipUrl && !["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+        meta.zipUrl = new URL("./theme.zip", location.href).href;
+        meta.deepLink = "zeewho://theme/import?url=" + encodeURIComponent(meta.zipUrl);
+      }
       document.getElementById("zipUrlBox").textContent = meta.zipUrl;
 
       if (meta.errors && meta.errors.length) {
@@ -1116,7 +1157,7 @@
       lastLogicalKey = "";
 
       if (meta.summary.hasScript) {
-        const res = await fetch("/theme/theme.js?t=" + encodeURIComponent(meta.token));
+        const res = await fetch("./theme/theme.js?t=" + encodeURIComponent(meta.token));
         const code = await res.text();
         try {
           const fn = new Function(code);
@@ -1125,14 +1166,14 @@
           showError("theme.js 加载异常:\n" + err.stack);
         }
       } else if (meta.summary.hasLayout) {
-        const res = await fetch("/theme/layout.json?t=" + encodeURIComponent(meta.token));
+        const res = await fetch("./theme/layout.json?t=" + encodeURIComponent(meta.token));
         declarativeLayout = await res.json();
       }
     }
 
     async function pollMeta() {
       try {
-        const res = await fetch("/api/meta");
+        const res = await fetch("./api/meta");
         const meta = await res.json();
         if (meta.token !== currentToken) {
           currentToken = meta.token;
@@ -1340,7 +1381,7 @@
         themeState = {};
         lastLogicalKey = "";
         showError("");
-        const res = await fetch("/api/meta?t=" + Date.now());
+        const res = await fetch("./api/meta?t=" + Date.now());
         const meta = await res.json();
         currentToken = meta.token;
         await reloadThemeBundle(meta);
