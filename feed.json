@@ -86,6 +86,18 @@
       "sizeBytes": 569894,
       "shortTag": "理想星环",
       "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.li-halo/preview.png"
+    },
+    {
+      "id": "com.zeewho.style.light-rush",
+      "name": "极速光轨",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "竞速仪表采用宽体斜杠数字、四排矩阵速度带与全画幅透视光轨。车速越过变色点，紫色光轨切换炽红能量涌浪；回充时显示反向青绿光带。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.light-rush.zip",
+      "sha256": "c24ff28cc11ceddb2c7048a9787b6f0cbfa18b336dc64dbbbff65992f1fcdb25",
+      "sizeBytes": 745985,
+      "shortTag": "极速光轨",
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.light-rush/preview.png"
     }
   ]
 }

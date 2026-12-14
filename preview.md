@@ -5,7 +5,7 @@
 - 在线实时试驾：[ZEEWHO 仪表在线预览站点](https://zeewho-labs.github.io/themes/)
 - 返回首页：[README.md](README.md)
 - 官方订阅源：[`feed.json`](https://raw.githubusercontent.com/zeewho-labs/themes/main/feed.json)
-- 当前收录主题：**7** 款
+- 当前收录主题：**8** 款
 
 ## 主题总览
 
@@ -18,6 +18,7 @@
 | [KTM H88 · KISKA 竞速座舱](#theme-com-zeewho-style-ktm-h88) | `KTM H88` | `v1.0.6` | `responsive` | 支持 | zeewho-labs | [ZIP (1.51 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip) |
 | [雷克萨斯 IS · 机械滑移表盘](#theme-com-zeewho-style-lexus-is) | `IS 机械表` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (700.2 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.lexus-is.zip) |
 | [理想星环 · 曜石鎏金](#theme-com-zeewho-style-li-halo) | `理想星环` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (556.5 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.li-halo.zip) |
+| [极速光轨](#theme-com-zeewho-style-light-rush) | `极速光轨` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (728.5 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.light-rush.zip) |
 
 ---
 
@@ -263,6 +264,37 @@
 | 显示顶底状态栏 | `showStatusBars` | `bool` | `true` |
 | 车速字号 (%) | `speedFontScale` | `number` | `100` |
 | 顶底栏字号 (%) | `barFontScale` | `number` | `100` |
+| 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
+
+</details>
+
+---
+
+<a id="theme-com-zeewho-style-light-rush"></a>
+## 极速光轨
+
+- **ID**：`com.zeewho.style.light-rush` ｜ **版本**：`v1.0.0` ｜ **作者**：zeewho-labs
+- **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`24 FPS` ｜ **标签**：`极速光轨` `竞速` `科幻` `导航`
+- **源码与下载**：[查看源码](themes/com.zeewho.style.light-rush/) ｜ [下载主题包（728.5 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.light-rush.zip)
+
+> 竞速仪表采用宽体斜杠数字、四排矩阵速度带与全画幅透视光轨。车速越过变色点，紫色光轨切换炽红能量涌浪；回充时显示反向青绿光带。
+
+![极速光轨 - 城市巡航（1024×600）](previews/com.zeewho.style.light-rush/cruise.png)
+
+| 导航分屏（1024×600） | 高功率加速（1024×600） | 多屏自适配 · 动能回充（848×480） |
+| :---: | :---: | :---: |
+| ![极速光轨 - 导航分屏（1024×600）](previews/com.zeewho.style.light-rush/nav.png) | ![极速光轨 - 高功率加速（1024×600）](previews/com.zeewho.style.light-rush/boost.png) | ![极速光轨 - 多屏自适配 · 动能回充（848×480）](previews/com.zeewho.style.light-rush/compact_regen.png) |
+
+<details>
+<summary>可调参数（6 项）</summary>
+
+| 参数名 | Key | 类型 | 默认值 |
+| --- | --- | :---: | --- |
+| 变色车速 (km/h) | `shiftKmh` | `number` | `35` |
+| 功率单位 | `powerUnit` | `select` | `"kW"` |
+| 车速字号 (%) | `speedFontScale` | `number` | `100` |
+| 显示前导零 | `showLeadingZero` | `bool` | `true` |
+| 显示动态光轨 | `showTrails` | `bool` | `true` |
 | 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
 
 </details>
