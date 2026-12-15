@@ -98,6 +98,18 @@
       "sizeBytes": 745985,
       "shortTag": "极速光轨",
       "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.light-rush/preview.png"
+    },
+    {
+      "id": "com.zeewho.style.piccolo",
+      "name": "比克 · 魔光对决",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "超跑级冷铂金蓝宝石中置速度表、无框悬浮烟熏玻璃翼与 60fps 连续武打动画引擎。神殿断柱景深映衬比克魔光能量对波，导航激活时圆表平滑左移并切出无损分屏。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.piccolo.zip",
+      "sha256": "bb82c3608cae14c1e896118448f3a6c27355dd82c5c8d325f4ed88b1730fd5da",
+      "sizeBytes": 3144017,
+      "shortTag": "魔光对决",
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.piccolo/preview.png"
     }
   ]
 }

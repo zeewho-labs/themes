@@ -5,7 +5,7 @@
 - 在线实时试驾：[ZEEWHO 仪表在线预览站点](https://zeewho-labs.github.io/themes/)
 - 返回首页：[README.md](README.md)
 - 官方订阅源：[`feed.json`](https://raw.githubusercontent.com/zeewho-labs/themes/main/feed.json)
-- 当前收录主题：**8** 款
+- 当前收录主题：**9** 款
 
 ## 主题总览
 
@@ -19,6 +19,7 @@
 | [雷克萨斯 IS · 机械滑移表盘](#theme-com-zeewho-style-lexus-is) | `IS 机械表` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (700.2 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.lexus-is.zip) |
 | [理想星环 · 曜石鎏金](#theme-com-zeewho-style-li-halo) | `理想星环` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (556.5 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.li-halo.zip) |
 | [极速光轨](#theme-com-zeewho-style-light-rush) | `极速光轨` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (728.5 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.light-rush.zip) |
+| [比克 · 魔光对决](#theme-com-zeewho-style-piccolo) | `魔光对决` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (3.00 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.piccolo.zip) |
 
 ---
 
@@ -295,6 +296,41 @@
 | 车速字号 (%) | `speedFontScale` | `number` | `100` |
 | 显示前导零 | `showLeadingZero` | `bool` | `true` |
 | 显示动态光轨 | `showTrails` | `bool` | `true` |
+| 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
+
+</details>
+
+---
+
+<a id="theme-com-zeewho-style-piccolo"></a>
+## 比克 · 魔光对决
+
+- **ID**：`com.zeewho.style.piccolo` ｜ **版本**：`v1.0.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`60 FPS` ｜ **标签**：`魔光对决` `竞速` `机械` `科幻` `导航`
+- **源码与下载**：[查看源码](themes/com.zeewho.style.piccolo/) ｜ [下载主题包（3.00 MB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.piccolo.zip)
+
+> 超跑级冷铂金蓝宝石中置速度表、无框悬浮烟熏玻璃翼与 60fps 连续武打动画引擎。神殿断柱景深映衬比克魔光能量对波，导航激活时圆表平滑左移并切出无损分屏。
+
+![比克 · 魔光对决 - 城市巡航（1024×600）](previews/com.zeewho.style.piccolo/cruise.png)
+
+| 导航分屏（1024×600） | 高功率加速（1024×600） | 多屏自适配 · 动能回充（848×480） |
+| :---: | :---: | :---: |
+| ![比克 · 魔光对决 - 导航分屏（1024×600）](previews/com.zeewho.style.piccolo/nav.png) | ![比克 · 魔光对决 - 高功率加速（1024×600）](previews/com.zeewho.style.piccolo/boost.png) | ![比克 · 魔光对决 - 多屏自适配 · 动能回充（848×480）](previews/com.zeewho.style.piccolo/compact_regen.png) |
+
+<details>
+<summary>可调参数（10 项）</summary>
+
+| 参数名 | Key | 类型 | 默认值 |
+| --- | --- | :---: | --- |
+| 骑行模式 | `rideMode` | `select` | `"车辆同步"` |
+| 背景画面 | `scene` | `select` | `"全程对决"` |
+| 背景景深 | `depthMode` | `select` | `"自适应"` |
+| 功率单位 | `powerUnit` | `select` | `"自适应"` |
+| 显示前导零 | `showLeadingZeros` | `bool` | `false` |
+| 显示胎压 | `showTire` | `bool` | `true` |
+| 显示顶底状态栏 | `showStatusBars` | `bool` | `true` |
+| 车速字号 (%) | `speedFontScale` | `number` | `100` |
+| 顶底栏字号 (%) | `barFontScale` | `number` | `100` |
 | 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
 
 </details>
