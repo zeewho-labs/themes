@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.style.piccolo",
+  "name": "比克 · 魔光对决",
+  "shortTag": "魔光对决",
+  "version": "1.0.0",
+  "minApiVersion": 1,
+  "author": "zeewho-labs",
+  "authorUrl": "https://github.com/zeewho-labs/themes",
+  "description": "超跑级冷铂金蓝宝石中置速度表、无框悬浮烟熏玻璃翼与 60fps 连续武打动画引擎。神殿断柱景深映衬比克魔光能量对波，导航激活时圆表平滑左移并切出无损分屏。",
+  "preview": "preview.png",
+  "appearance": "dark",
+  "tags": ["racing", "mechanical", "scifi", "navigation"],
+  "layoutMode": "responsive",
+  "referenceSize": { "width": 1024, "height": 600 },
+  "capabilities": {
+    "supportsNavigation": true,
+    "usesMapBackdrop": true,
+    "continuousDynamic": true,
+    "preferredFps": 60
+  },
+  "settings": [
+    {
+      "key": "rideMode",
+      "type": "select",
+      "label": "骑行模式",
+      "options": ["车辆同步", "运动", "街道", "经济"],
+      "default": "车辆同步"
+    },
+    {
+      "key": "scene",
+      "type": "select",
+      "label": "背景画面",
+      "options": ["全程对决", "驻车对决", "静谧神殿"],
+      "default": "全程对决"
+    },
+    {
+      "key": "depthMode",
+      "type": "select",
+      "label": "背景景深",
+      "options": ["自适应", "轻度", "浓郁"],
+      "default": "自适应"
+    },
+    {
+      "key": "powerUnit",
+      "type": "select",
+      "label": "功率单位",
+      "options": ["自适应", "W", "kW"],
+      "default": "自适应"
+    },
+    {
+      "key": "showLeadingZeros",
+      "type": "bool",
+      "label": "显示前导零",
+      "default": false
+    },
+    {
+      "key": "showTire",
+      "type": "bool",
+      "label": "显示胎压",
+      "default": true
+    },
+    {
+      "key": "showStatusBars",
+      "type": "bool",
+      "label": "显示顶底状态栏",
+      "default": true
+    },
+    {
+      "key": "speedFontScale",
+      "type": "number",
+      "label": "车速字号 (%)",
+      "min": 75,
+      "max": 135,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "barFontScale",
+      "type": "number",
+      "label": "顶底栏字号 (%)",
+      "min": 80,
+      "max": 130,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "showScreenInfo",
+      "type": "bool",
+      "label": "显示屏幕信息",
+      "default": false
+    }
+  ]
+}
