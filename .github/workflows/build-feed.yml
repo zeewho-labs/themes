@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "themes/**"
+      - "bubbles/**"
       - "devkit/**"
       - ".github/workflows/build-feed.yml"
   workflow_dispatch:
@@ -47,7 +48,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A dist feed.json previews preview.md
+          git add -A dist feed.json bubbles.json previews preview.md
           if git diff --cached --quiet; then
             echo "No changes to dist/, feed.json, previews/, or preview.md."
             exit 0

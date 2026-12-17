@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.bubble.li-halo",
+  "name": "理想星环 · 曜石鎏金",
+  "version": "1.0.0",
+  "author": "zeewho-labs",
+  "themeId": "com.zeewho.style.li-halo",
+  "description": "曜石黑底与 3500K 暖鎏金星环光带点9图气泡，适配理想星环主题。",
+  "image": "bubble.9.png",
+  "titleColor": "#F3D58A",
+  "bodyColor": "#FFFBF0",
+  "backgroundOpacity": 0.94,
+  "showProgressBar": true
+}

@@ -10,9 +10,17 @@
   "description": "超跑级冷铂金蓝宝石中置速度表、无框悬浮烟熏玻璃翼与 60fps 连续武打动画引擎。神殿断柱景深映衬比克魔光能量对波，导航激活时圆表平滑左移并切出无损分屏。",
   "preview": "preview.png",
   "appearance": "dark",
-  "tags": ["racing", "mechanical", "scifi", "navigation"],
+  "tags": [
+    "racing",
+    "mechanical",
+    "scifi",
+    "navigation"
+  ],
   "layoutMode": "responsive",
-  "referenceSize": { "width": 1024, "height": 600 },
+  "referenceSize": {
+    "width": 1024,
+    "height": 600
+  },
   "capabilities": {
     "supportsNavigation": true,
     "usesMapBackdrop": true,
@@ -25,28 +33,45 @@
       "key": "rideMode",
       "type": "select",
       "label": "骑行模式",
-      "options": ["车辆同步", "运动", "街道", "经济"],
+      "options": [
+        "车辆同步",
+        "运动",
+        "街道",
+        "经济"
+      ],
       "default": "车辆同步"
     },
     {
       "key": "scene",
       "type": "select",
       "label": "背景画面",
-      "options": ["全程对决", "驻车对决", "静谧神殿"],
+      "options": [
+        "全程对决",
+        "驻车对决",
+        "静谧神殿"
+      ],
       "default": "全程对决"
     },
     {
       "key": "depthMode",
       "type": "select",
       "label": "背景景深",
-      "options": ["自适应", "轻度", "浓郁"],
+      "options": [
+        "自适应",
+        "轻度",
+        "浓郁"
+      ],
       "default": "自适应"
     },
     {
       "key": "powerUnit",
       "type": "select",
       "label": "功率单位",
-      "options": ["自适应", "W", "kW"],
+      "options": [
+        "自适应",
+        "W",
+        "kW"
+      ],
       "default": "自适应"
     },
     {
@@ -91,5 +116,14 @@
       "label": "显示屏幕信息",
       "default": false
     }
-  ]
+  ],
+  "bubble": {
+    "id": "com.zeewho.bubble.piccolo",
+    "name": "比克 · 魔光翡翠",
+    "image": "bubble/bubble.9.png",
+    "titleColor": "#6EE7B7",
+    "bodyColor": "#ECFDF5",
+    "backgroundOpacity": 0.94,
+    "showProgressBar": true
+  }
 }

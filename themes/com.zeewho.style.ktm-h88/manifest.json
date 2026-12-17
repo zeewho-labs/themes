@@ -10,9 +10,16 @@
   "description": "KISKA × KTM H88 风格仪表，带橙红线性标尺、斜杠零车速字形、RC R 双翼版式及高德导航分屏。模式切换使用写实场景与前景骑手掠过，支持极核 AE5 与 KTM 街车。",
   "preview": "preview.png",
   "appearance": "dark",
-  "tags": ["racing", "mechanical", "navigation"],
+  "tags": [
+    "racing",
+    "mechanical",
+    "navigation"
+  ],
   "layoutMode": "responsive",
-  "referenceSize": { "width": 1024, "height": 600 },
+  "referenceSize": {
+    "width": 1024,
+    "height": 600
+  },
   "capabilities": {
     "supportsNavigation": true,
     "usesMapBackdrop": true,
@@ -25,14 +32,20 @@
       "key": "cockpitLayout",
       "type": "select",
       "label": "座舱版式",
-      "options": ["H88 公路线性主表", "RC R 赛道对称双翼"],
+      "options": [
+        "H88 公路线性主表",
+        "RC R 赛道对称双翼"
+      ],
       "default": "H88 公路线性主表"
     },
     {
       "key": "vehicleModel",
       "type": "select",
       "label": "特效车型",
-      "options": ["极核 AE5", "KTM 竞速街车"],
+      "options": [
+        "极核 AE5",
+        "KTM 竞速街车"
+      ],
       "default": "极核 AE5"
     },
     {
@@ -51,7 +64,11 @@
       "key": "ribbonMetric",
       "type": "select",
       "label": "主标尺数据",
-      "options": ["车速", "功率", "转速"],
+      "options": [
+        "车速",
+        "功率",
+        "转速"
+      ],
       "default": "车速"
     },
     {
@@ -67,7 +84,11 @@
       "key": "powerUnit",
       "type": "select",
       "label": "功率单位",
-      "options": ["自适应", "W", "kW"],
+      "options": [
+        "自适应",
+        "W",
+        "kW"
+      ],
       "default": "自适应"
     },
     {
@@ -106,5 +127,14 @@
       "label": "显示屏幕信息",
       "default": false
     }
-  ]
+  ],
+  "bubble": {
+    "id": "com.zeewho.bubble.ktm-h88",
+    "name": "KTM H88 · 竞速橙锋",
+    "image": "bubble/bubble.9.png",
+    "titleColor": "#FDBA74",
+    "bodyColor": "#FFF7ED",
+    "backgroundOpacity": 0.94,
+    "showProgressBar": true
+  }
 }

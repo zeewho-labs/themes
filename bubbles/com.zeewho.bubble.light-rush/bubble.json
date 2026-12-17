@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.bubble.light-rush",
+  "name": "极速光轨 · 霓虹紫焰",
+  "version": "1.0.0",
+  "author": "zeewho-labs",
+  "themeId": "com.zeewho.style.light-rush",
+  "description": "深邃夜紫切角框与霓虹紫红光轨点9图气泡，适配极速光轨主题。",
+  "image": "bubble.9.png",
+  "titleColor": "#F0ABFC",
+  "bodyColor": "#FDF4FF",
+  "backgroundOpacity": 0.93,
+  "showProgressBar": true
+}

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.bubble.piccolo",
+  "name": "比克 · 魔光翡翠",
+  "version": "1.0.0",
+  "author": "zeewho-labs",
+  "themeId": "com.zeewho.style.piccolo",
+  "description": "蓝宝石铂金切角框配魔光翡翠绿折角能量点9图气泡，适配比克主题。",
+  "image": "bubble.9.png",
+  "titleColor": "#6EE7B7",
+  "bodyColor": "#ECFDF5",
+  "backgroundOpacity": 0.94,
+  "showProgressBar": true
+}

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.bubble.akira-88",
+  "name": "阿基拉 · 曜红光轨",
+  "version": "1.0.0",
+  "author": "zeewho-labs",
+  "themeId": "com.zeewho.style.akira-88",
+  "description": "暗钛黑切角座舱与绯红霓虹光轨点9图气泡，适配阿基拉 1988 主题。",
+  "image": "bubble.9.png",
+  "titleColor": "#FCA5A5",
+  "bodyColor": "#FFF5F5",
+  "backgroundOpacity": 0.94,
+  "showProgressBar": true
+}

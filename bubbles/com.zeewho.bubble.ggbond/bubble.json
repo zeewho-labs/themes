@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.bubble.ggbond",
+  "name": "猪猪侠 · 五灵气泡",
+  "version": "1.0.0",
+  "author": "zeewho-labs",
+  "themeId": "com.zeewho.style.ggbond",
+  "description": "活力赤红暖金双边 QQ 风格尖角点9图气泡，适配猪猪侠主题。",
+  "image": "bubble.9.png",
+  "titleColor": "#FEF08A",
+  "bodyColor": "#FFFFFF",
+  "backgroundOpacity": 0.95,
+  "showProgressBar": true
+}

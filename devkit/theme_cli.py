@@ -224,6 +224,15 @@ def check_theme_dir(theme_dir: pathlib.Path) -> tuple[list[str], list[str], dict
         if fp is None or not fp.is_file():
             errors.append(f"字体文件不存在或不安全: {font['file']}")
 
+    bubble = manifest.get("bubble")
+    if bubble is not None:
+        if not isinstance(bubble, dict) or not bubble.get("image"):
+            errors.append(f"bubble 字段必须为包含 image 的对象: {bubble}")
+        else:
+            bp = resolve_safe_rel(theme_dir, str(bubble["image"]))
+            if bp is None or not bp.is_file():
+                errors.append(f"bubble.image 引用的文件不存在或不安全: {bubble['image']}")
+
     settings = manifest.get("settings", []) or []
     if len(settings) > 12:
         errors.append("settings 最多允许 12 项")

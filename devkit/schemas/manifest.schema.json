@@ -93,6 +93,19 @@
         }
       }
     },
+    "bubble": {
+      "type": "object",
+      "required": ["image"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "image": { "type": "string", "minLength": 1 },
+        "titleColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "bodyColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "backgroundOpacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "showProgressBar": { "type": "boolean" }
+      }
+    },
     "settings": {
       "type": "array",
       "maxItems": 12,

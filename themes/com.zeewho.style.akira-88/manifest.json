@@ -10,9 +10,17 @@
   "description": "致敬1988新东京复古未来奢华美学与高级制表工艺：偏心240度敞口计时表冠、Zaratsu暗钛微雕刻度、三层长曝光双向绯红光轨地平线、陶瓷双转子胎压线框、64点磷光功率示波与高德导航无缝分屏。",
   "preview": "preview.png",
   "appearance": "dark",
-  "tags": ["scifi", "racing", "mechanical", "navigation"],
+  "tags": [
+    "scifi",
+    "racing",
+    "mechanical",
+    "navigation"
+  ],
   "layoutMode": "responsive",
-  "referenceSize": { "width": 1024, "height": 600 },
+  "referenceSize": {
+    "width": 1024,
+    "height": 600
+  },
   "capabilities": {
     "supportsNavigation": true,
     "usesMapBackdrop": true,
@@ -25,21 +33,35 @@
       "key": "rideMode",
       "type": "select",
       "label": "骑行模式",
-      "options": ["车辆同步", "运动", "街道", "经济"],
+      "options": [
+        "车辆同步",
+        "运动",
+        "街道",
+        "经济"
+      ],
       "default": "车辆同步"
     },
     {
       "key": "accentPalette",
       "type": "select",
       "label": "光轨配色",
-      "options": ["模式联动", "曜红", "琥珀金", "冷翡翠"],
+      "options": [
+        "模式联动",
+        "曜红",
+        "琥珀金",
+        "冷翡翠"
+      ],
       "default": "模式联动"
     },
     {
       "key": "powerUnit",
       "type": "select",
       "label": "功率单位",
-      "options": ["自适应", "W", "kW"],
+      "options": [
+        "自适应",
+        "W",
+        "kW"
+      ],
       "default": "自适应"
     },
     {
@@ -105,5 +127,14 @@
       "label": "显示屏幕信息",
       "default": false
     }
-  ]
+  ],
+  "bubble": {
+    "id": "com.zeewho.bubble.akira-88",
+    "name": "阿基拉 · 曜红光轨",
+    "image": "bubble/bubble.9.png",
+    "titleColor": "#FCA5A5",
+    "bodyColor": "#FFF5F5",
+    "backgroundOpacity": 0.94,
+    "showProgressBar": true
+  }
 }

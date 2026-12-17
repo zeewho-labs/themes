@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.bubble.ktm-h88",
+  "name": "KTM H88 · 竞速橙锋",
+  "version": "1.0.0",
+  "author": "zeewho-labs",
+  "themeId": "com.zeewho.style.ktm-h88",
+  "description": "碳黑斜切机身与 KISKA 竞速橙折角点9图气泡，适配 KTM H88 主题。",
+  "image": "bubble.9.png",
+  "titleColor": "#FDBA74",
+  "bodyColor": "#FFF7ED",
+  "backgroundOpacity": 0.94,
+  "showProgressBar": true
+}

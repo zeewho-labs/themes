@@ -20,8 +20,10 @@ from typing import Any
 DEVKIT_DIR = pathlib.Path(__file__).resolve().parent
 REPO_ROOT = DEVKIT_DIR.parent
 THEMES_DIR = REPO_ROOT / "themes"
+BUBBLES_DIR = REPO_ROOT / "bubbles"
 DIST_DIR = REPO_ROOT / "dist"
 FEED_PATH = REPO_ROOT / "feed.json"
+BUBBLES_FEED_PATH = REPO_ROOT / "bubbles.json"
 
 RAW_BASE_URL = "https://raw.githubusercontent.com/zeewho-labs/themes/main"
 FIXED_ZIP_TIME = (2026, 1, 1, 0, 0, 0)
@@ -86,6 +88,53 @@ def discover_and_validate() -> tuple[list[tuple[pathlib.Path, dict[str, Any]]], 
     return valid_themes, errors
 
 
+def discover_and_validate_bubbles() -> tuple[list[tuple[pathlib.Path, dict[str, Any], pathlib.Path]], list[str]]:
+    errors: list[str] = []
+    valid_bubbles: list[tuple[pathlib.Path, dict[str, Any], pathlib.Path]] = []
+    seen_ids: dict[str, str] = {}
+
+    if not BUBBLES_DIR.is_dir():
+        return [], []
+
+    candidates = sorted(p for p in BUBBLES_DIR.iterdir() if p.is_dir() and not p.name.startswith("."))
+    for bubble_dir in candidates:
+        meta_path = bubble_dir / "bubble.json"
+        if not meta_path.is_file():
+            errors.append(f"bubbles/{bubble_dir.name}: 缺少 bubble.json")
+            continue
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            errors.append(f"bubbles/{bubble_dir.name}: bubble.json JSON 解析失败: {exc}")
+            continue
+        if not isinstance(meta, dict):
+            errors.append(f"bubbles/{bubble_dir.name}: bubble.json 必须为 JSON 对象")
+            continue
+
+        bid = meta.get("id")
+        if not isinstance(bid, str) or not theme_cli.ID_PATTERN.match(bid) or ".." in bid:
+            errors.append(f"bubbles/{bubble_dir.name}: id 不合法: {bid!r}")
+            continue
+        if bubble_dir.name != bid:
+            errors.append(f"bubbles/{bubble_dir.name}: 目录名必须与 bubble.json 中的 id 一致（应为 {bid}）")
+            continue
+        if bid in seen_ids:
+            errors.append(f"bubbles/{bubble_dir.name}: 重复的气泡 id `{bid}`")
+            continue
+
+        img_rel = str(meta.get("image") or "").strip()
+        img_path = theme_cli.resolve_safe_rel(bubble_dir, img_rel)
+        if img_path is None or not img_path.is_file():
+            errors.append(f"bubbles/{bubble_dir.name}: image 文件不存在或不安全: {img_rel!r}")
+            continue
+
+        seen_ids[bid] = bubble_dir.name
+        valid_bubbles.append((bubble_dir, meta, img_path))
+        print(f"[PASS] bubble {bid} ({meta.get('name', bid)} v{meta.get('version', '1.0.0')})")
+
+    return valid_bubbles, errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="校验并构建 ZEEWHO Themes 主题订阅源")
     parser.add_argument("--check-only", action="store_true", help="仅执行全量校验，不写入 dist/ 和 feed.json")
@@ -93,13 +142,15 @@ def main() -> int:
     args = parser.parse_args()
 
     valid_themes, errors = discover_and_validate()
+    valid_bubbles, bubble_errors = discover_and_validate_bubbles()
+    errors.extend(bubble_errors)
     if errors:
         for e in errors:
             print(f"[FAIL] {e}", file=sys.stderr)
         return 1
 
     if args.check_only:
-        print(f"[OK] 全量校验通过，共 {len(valid_themes)} 个主题。")
+        print(f"[OK] 全量校验通过，共 {len(valid_themes)} 个主题、{len(valid_bubbles)} 个气泡。")
         return 0
 
     DIST_DIR.mkdir(parents=True, exist_ok=True)
@@ -139,7 +190,32 @@ def main() -> int:
             entry["shortTag"] = manifest["shortTag"]
         if manifest.get("preview"):
             entry["previewUrl"] = f"{raw_base}/themes/{theme_id}/{manifest['preview']}"
+        if isinstance(manifest.get("bubble"), dict) and manifest["bubble"].get("id"):
+            entry["bubbleId"] = manifest["bubble"]["id"]
         feed_entries.append(entry)
+
+    bubble_entries: list[dict[str, Any]] = []
+    for bubble_dir, meta, img_path in valid_bubbles:
+        bid = meta["id"]
+        img_rel = str(meta["image"]).strip()
+        img_bytes = img_path.read_bytes()
+        b_entry: dict[str, Any] = {
+            "id": bid,
+            "name": meta.get("name", bid),
+            "version": meta.get("version", "1.0.0"),
+            "author": meta.get("author", "zeewho-labs"),
+            "description": meta.get("description", ""),
+            "downloadUrl": f"{raw_base}/bubbles/{bid}/{img_rel}",
+            "sha256": hashlib.sha256(img_bytes).hexdigest(),
+            "sizeBytes": len(img_bytes),
+            "titleColor": meta.get("titleColor", "#D2DCE8"),
+            "bodyColor": meta.get("bodyColor", "#F7FAFF"),
+            "backgroundOpacity": meta.get("backgroundOpacity", 0.92),
+            "showProgressBar": meta.get("showProgressBar", True),
+        }
+        if meta.get("themeId"):
+            b_entry["themeId"] = meta["themeId"]
+        bubble_entries.append(b_entry)
 
     # 清理已删除主题对应的孤立 zip
     for old_zip in DIST_DIR.glob("*.zip"):
@@ -152,9 +228,21 @@ def main() -> int:
         "name": "ZEEWHO 官方主题源",
         "description": "ZEEWHO Themes 车机投屏仪表官方与社区主题订阅源",
         "themes": feed_entries,
+        "bubbles": bubble_entries,
     }
     FEED_PATH.write_text(json.dumps(feed, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"[OK] 已重建 dist/ 与 feed.json（共 {len(feed_entries)} 个主题）。")
+
+    bubbles_feed = {
+        "schemaVersion": 1,
+        "name": "ZEEWHO 官方气泡源",
+        "description": "ZEEWHO Themes 仪表通知点 9 图气泡订阅源（与官方主题配套）",
+        "bubbles": bubble_entries,
+    }
+    BUBBLES_FEED_PATH.write_text(
+        json.dumps(bubbles_feed, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(f"[OK] 已重建 dist/、feed.json 与 bubbles.json（共 {len(feed_entries)} 个主题、{len(bubble_entries)} 个气泡）。")
     return 0
 
 

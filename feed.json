@@ -10,10 +10,11 @@
       "author": "zeewho-labs",
       "description": "致敬1988新东京复古未来奢华美学与高级制表工艺：偏心240度敞口计时表冠、Zaratsu暗钛微雕刻度、三层长曝光双向绯红光轨地平线、陶瓷双转子胎压线框、64点磷光功率示波与高德导航无缝分屏。",
       "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.akira-88.zip",
-      "sha256": "2fba2747303a6f6cedb7aafce000f802461d7b7925b7e17ece1e95589271bc2f",
-      "sizeBytes": 896199,
+      "sha256": "612a9a1d5b8b25e477cd124d61e895f5fd95edc055a4a9f3cfccfa63c42c9deb",
+      "sizeBytes": 899089,
       "shortTag": "AKIRA 88",
-      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.akira-88/preview.png"
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.akira-88/preview.png",
+      "bubbleId": "com.zeewho.bubble.akira-88"
     },
     {
       "id": "com.zeewho.style.eva-01",
@@ -22,10 +23,11 @@
       "author": "zeewho-labs",
       "description": "初号机 C 位主角座舱与 NERV MAGI 战术仪表：中央开放式五态全员立绘光舞台（初号机随车速平滑觉醒切换暴走形态，支持暴走初号机/碇真嗣/明日香/绫波丽）配 Live2D 级呼吸、2.5D 视差、自然眨眼、金橙 A.T. 力场与等离子电弧动效，左翼18格阶梯同步标尺+17格V型斜栅功率梯+无边框3D矢量车速与A10双通道示波器，右翼光学毛玻璃MAGI能源/14晶格菱形电池/里程/双轮胎压雷达与高德导航全员八角分屏。",
       "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.eva-01.zip",
-      "sha256": "8d5fde7c0ebe98e3ce112506fe52735f15aa4ef7404237c9d5187c2476b73fc4",
-      "sizeBytes": 3648757,
+      "sha256": "133b36a429eca77e38f22ff819960976519ee46c975a4524ada7929e6a471b27",
+      "sizeBytes": 3652051,
       "shortTag": "EVA-01",
-      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.eva-01/preview.png"
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.eva-01/preview.png",
+      "bubbleId": "com.zeewho.bubble.eva-01"
     },
     {
       "id": "com.zeewho.style.ggbond",
@@ -34,10 +36,11 @@
       "author": "zeewho-labs",
       "description": "基于传统三区电摩仪表架构演进的全画幅自适应猪猪侠联名主题：中央五灵锁高对比时速环表、左右对称电量续航与双向功率翼舱、独立双轮胎压监测、高德导航分屏及屏幕分辨率比例显示。",
       "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip",
-      "sha256": "c8e6ec9cc1798dc5a2a34cdb40cfa8c4e99e43d39f35c33db268a66d447a9bc2",
-      "sizeBytes": 458900,
+      "sha256": "b3bf42f145fc966984105e9504244ff6545199ef6d66be253ec8dcc66bb14e9f",
+      "sizeBytes": 464950,
       "shortTag": "猪猪侠",
-      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.ggbond/preview.png"
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.ggbond/preview.png",
+      "bubbleId": "com.zeewho.bubble.ggbond"
     },
     {
       "id": "com.zeewho.style.hypermi",
@@ -46,10 +49,11 @@
       "author": "zeewho-labs",
       "description": "1:1复刻小米SU7翻转仪表与九号五寸屏澎湃车机UI：珍珠白日间与纯黑夜间座舱、可关闭的数字跳动特效、对称动态变色氛围光柱、双向零点无极水平功率条、双侧弧形滚动速度标尺、SU7 Ultra黄金点阵氮气动效及高德导航无缝嵌入。",
       "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip",
-      "sha256": "0fff3495282ffde41cd7165b980d995545d6ef66e96fcefa337ddfe221cf9d44",
-      "sizeBytes": 692038,
+      "sha256": "0b2a5eac007b9826334d217f9fb14deda5619b6b47f74727fad19d60b79274fe",
+      "sizeBytes": 697824,
       "shortTag": "澎湃车机",
-      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.hypermi/preview.png"
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.hypermi/preview.png",
+      "bubbleId": "com.zeewho.bubble.hypermi"
     },
     {
       "id": "com.zeewho.style.ktm-h88",
@@ -58,10 +62,11 @@
       "author": "zeewho-labs",
       "description": "KISKA × KTM H88 风格仪表，带橙红线性标尺、斜杠零车速字形、RC R 双翼版式及高德导航分屏。模式切换使用写实场景与前景骑手掠过，支持极核 AE5 与 KTM 街车。",
       "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip",
-      "sha256": "a46cfa79bd5beb06da404e685872ba14e33654e52614a12955ccb6ffc1449130",
-      "sizeBytes": 1591630,
+      "sha256": "15ea5cf86890ce73718807edbad942f61ba2b62b540f97313a88ea8631a78b10",
+      "sizeBytes": 1594400,
       "shortTag": "KTM H88",
-      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.ktm-h88/preview.png"
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.ktm-h88/preview.png",
+      "bubbleId": "com.zeewho.bubble.ktm-h88"
     },
     {
       "id": "com.zeewho.style.lexus-is",
@@ -70,10 +75,11 @@
       "author": "zeewho-labs",
       "description": "复刻雷克萨斯 IS F SPORT 传承自 LFA 的立体拉丝钛合金机械表环仪表：精密滚花斜面金属表圈、悬浮发光指针、三模式冰蓝/冷白/炽红光晕、双翼弧形电量与功率回充条，以及高德导航触发的机械表环平滑右移分屏。",
       "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.lexus-is.zip",
-      "sha256": "57764e4fe8c3b696101dd42cf45bc379cfc165ba34ef6ce4f413baf18f90342b",
-      "sizeBytes": 721827,
+      "sha256": "f76488e221aecb9214a305184d658a119f8441b87c7e944a8533a2608c1efe14",
+      "sizeBytes": 727664,
       "shortTag": "IS 机械表",
-      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.lexus-is/preview.png"
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.lexus-is/preview.png",
+      "bubbleId": "com.zeewho.bubble.lexus-is"
     },
     {
       "id": "com.zeewho.style.li-halo",
@@ -82,10 +88,11 @@
       "author": "zeewho-labs",
       "description": "致敬理想 MEGA Home 与 L9 Livis 旗舰座舱美学：无断点星环穹顶与精密钟表速尺、3500K 曜石鎏金留白主舞台、双向零点液态功率轨、双联曜石磨砂玻璃浮台与俯视双轮胎压雕塑、P 档 Home 驻车仪式及高德导航无损分屏。",
       "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.li-halo.zip",
-      "sha256": "883417d1365ca83c94a30d0ec3a5b07142cf2df993d2f11ea2f794c65db9aa41",
-      "sizeBytes": 574730,
+      "sha256": "8ff912d78c507d86c7455bafb6077b74a9922f58da55ad16384a2f7435a4254c",
+      "sizeBytes": 580585,
       "shortTag": "理想星环",
-      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.li-halo/preview.png"
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.li-halo/preview.png",
+      "bubbleId": "com.zeewho.bubble.li-halo"
     },
     {
       "id": "com.zeewho.style.light-rush",
@@ -94,10 +101,11 @@
       "author": "zeewho-labs",
       "description": "竞速仪表采用宽体斜杠数字、四排矩阵速度带与全画幅透视光轨。车速越过变色点，紫色光轨切换炽红能量涌浪；回充时显示反向青绿光带。",
       "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.light-rush.zip",
-      "sha256": "a3e77f9f51d4c42349789c7c10d3ebb91653fb9a5737c406cd225fae5c85e946",
-      "sizeBytes": 750901,
+      "sha256": "bc7c828bbb444ad2b8e604a99025791ecfa283cdc9ccd4db4bee4dc49e512ec5",
+      "sizeBytes": 754267,
       "shortTag": "极速光轨",
-      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.light-rush/preview.png"
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.light-rush/preview.png",
+      "bubbleId": "com.zeewho.bubble.light-rush"
     },
     {
       "id": "com.zeewho.style.piccolo",
@@ -106,10 +114,163 @@
       "author": "zeewho-labs",
       "description": "超跑级冷铂金蓝宝石中置速度表、无框悬浮烟熏玻璃翼与 60fps 连续武打动画引擎。神殿断柱景深映衬比克魔光能量对波，导航激活时圆表平滑左移并切出无损分屏。",
       "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.piccolo.zip",
-      "sha256": "78f94691d39f07dd74f43fa8d6cba80c754834e033d904f0b653986a77acfca7",
-      "sizeBytes": 3148984,
+      "sha256": "9e2129cd3e163e71932f32b8be5560192aa0615e5abaa9eb2c3bc0db8b359bd4",
+      "sizeBytes": 3152065,
       "shortTag": "魔光对决",
-      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.piccolo/preview.png"
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.piccolo/preview.png",
+      "bubbleId": "com.zeewho.bubble.piccolo"
+    }
+  ],
+  "bubbles": [
+    {
+      "id": "com.zeewho.bubble.akira-88",
+      "name": "阿基拉 · 曜红光轨",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "暗钛黑切角座舱与绯红霓虹光轨点9图气泡，适配阿基拉 1988 主题。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/bubbles/com.zeewho.bubble.akira-88/bubble.9.png",
+      "sha256": "d96947402d03ac41d2c0f6d4d2e9e7ba12a2672364c1d9c20f1036e7bc3bbb58",
+      "sizeBytes": 2671,
+      "titleColor": "#FCA5A5",
+      "bodyColor": "#FFF5F5",
+      "backgroundOpacity": 0.94,
+      "showProgressBar": true,
+      "themeId": "com.zeewho.style.akira-88"
+    },
+    {
+      "id": "com.zeewho.bubble.eva-01",
+      "name": "初号机 · 战术装甲",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "初号机暗紫装甲切角框配荧光绿折角高光，适配 EVA-01 主题。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/bubbles/com.zeewho.bubble.eva-01/bubble.9.png",
+      "sha256": "192f4e8dbb81fbc40779fdf0892b3f1b086631d6634cb0bb1feeb5a3487a58e8",
+      "sizeBytes": 3057,
+      "titleColor": "#86EFAC",
+      "bodyColor": "#F5F3FF",
+      "backgroundOpacity": 0.94,
+      "showProgressBar": true,
+      "themeId": "com.zeewho.style.eva-01"
+    },
+    {
+      "id": "com.zeewho.bubble.ggbond",
+      "name": "猪猪侠 · 五灵气泡",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "活力赤红暖金双边 QQ 风格尖角点9图气泡，适配猪猪侠主题。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/bubbles/com.zeewho.bubble.ggbond/bubble.9.png",
+      "sha256": "aabf0fc20ea00a396ac9a580d558fd7bed7d21936169f28f745116be1234490a",
+      "sizeBytes": 5833,
+      "titleColor": "#FEF08A",
+      "bodyColor": "#FFFFFF",
+      "backgroundOpacity": 0.95,
+      "showProgressBar": true,
+      "themeId": "com.zeewho.style.ggbond"
+    },
+    {
+      "id": "com.zeewho.bubble.hypermi",
+      "name": "澎湃座舱 · 海湾极光",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "海湾蓝青流光玻璃圆润点9图气泡，适配澎湃座舱主题。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/bubbles/com.zeewho.bubble.hypermi/bubble.9.png",
+      "sha256": "f12d13b4004dd35a4b66990d478ba02b171e70e5c43dea5b83ace37b79722b86",
+      "sizeBytes": 5552,
+      "titleColor": "#BAE6FD",
+      "bodyColor": "#F8FAFC",
+      "backgroundOpacity": 0.92,
+      "showProgressBar": true,
+      "themeId": "com.zeewho.style.hypermi"
+    },
+    {
+      "id": "com.zeewho.bubble.ktm-h88",
+      "name": "KTM H88 · 竞速橙锋",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "碳黑斜切机身与 KISKA 竞速橙折角点9图气泡，适配 KTM H88 主题。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/bubbles/com.zeewho.bubble.ktm-h88/bubble.9.png",
+      "sha256": "711e5b370de714cb7e7418bf3fde3e1364689503c752be51e1709e5ef0844247",
+      "sizeBytes": 2549,
+      "titleColor": "#FDBA74",
+      "bodyColor": "#FFF7ED",
+      "backgroundOpacity": 0.94,
+      "showProgressBar": true,
+      "themeId": "com.zeewho.style.ktm-h88"
+    },
+    {
+      "id": "com.zeewho.bubble.lexus-is",
+      "name": "IS 机械表 · 拉丝钛银",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "冷钛合金双框配 F SPORT 冰蓝高光点9图气泡，适配雷克萨斯 IS 主题。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/bubbles/com.zeewho.bubble.lexus-is/bubble.9.png",
+      "sha256": "dab5ad853f3390603996c8264f01d23b7569db82e617406d9d2e7121d2b64e54",
+      "sizeBytes": 5610,
+      "titleColor": "#93C5FD",
+      "bodyColor": "#F1F5F9",
+      "backgroundOpacity": 0.93,
+      "showProgressBar": true,
+      "themeId": "com.zeewho.style.lexus-is"
+    },
+    {
+      "id": "com.zeewho.bubble.li-halo",
+      "name": "理想星环 · 曜石鎏金",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "曜石黑底与 3500K 暖鎏金星环光带点9图气泡，适配理想星环主题。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/bubbles/com.zeewho.bubble.li-halo/bubble.9.png",
+      "sha256": "5f9b2d2783c710345bdc814f7db8949ccdc12880455bc643d9e2e63c14b16fec",
+      "sizeBytes": 5636,
+      "titleColor": "#F3D58A",
+      "bodyColor": "#FFFBF0",
+      "backgroundOpacity": 0.94,
+      "showProgressBar": true,
+      "themeId": "com.zeewho.style.li-halo"
+    },
+    {
+      "id": "com.zeewho.bubble.light-rush",
+      "name": "极速光轨 · 霓虹紫焰",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "深邃夜紫切角框与霓虹紫红光轨点9图气泡，适配极速光轨主题。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/bubbles/com.zeewho.bubble.light-rush/bubble.9.png",
+      "sha256": "7848326f9de65db2f320a0589458874f0af33ab3094b35a83ab88a04dc95f6c4",
+      "sizeBytes": 3115,
+      "titleColor": "#F0ABFC",
+      "bodyColor": "#FDF4FF",
+      "backgroundOpacity": 0.93,
+      "showProgressBar": true,
+      "themeId": "com.zeewho.style.light-rush"
+    },
+    {
+      "id": "com.zeewho.bubble.lune",
+      "name": "鲸绮 · 深海月辉",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "深海鲸蓝底板与月白星辉柔光点9图气泡，适配鲸绮主题。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/bubbles/com.zeewho.bubble.lune/bubble.9.png",
+      "sha256": "ba45727a9dc8096b8b0d32cc5b36b3584ef402113180e70b16a17c4d1964b872",
+      "sizeBytes": 5622,
+      "titleColor": "#A5F3FC",
+      "bodyColor": "#F0FDFA",
+      "backgroundOpacity": 0.92,
+      "showProgressBar": true,
+      "themeId": "com.zeewho.style.lune"
+    },
+    {
+      "id": "com.zeewho.bubble.piccolo",
+      "name": "比克 · 魔光翡翠",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "蓝宝石铂金切角框配魔光翡翠绿折角能量点9图气泡，适配比克主题。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/bubbles/com.zeewho.bubble.piccolo/bubble.9.png",
+      "sha256": "e429772b4ff852a6174a79ad8ade20eafcdd85b280e0155f6f6112826b2f7517",
+      "sizeBytes": 2853,
+      "titleColor": "#6EE7B7",
+      "bodyColor": "#ECFDF5",
+      "backgroundOpacity": 0.94,
+      "showProgressBar": true,
+      "themeId": "com.zeewho.style.piccolo"
     }
   ]
 }
