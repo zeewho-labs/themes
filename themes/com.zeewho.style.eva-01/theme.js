@@ -360,6 +360,9 @@ ZeewhoTheme.register({
   },
 
   onRender(ctx, d, state) {
+    const hw = resolveHardwareTelemetry(d);
+    d = enrichTelemetryFrame(d, hw);
+
     const L = resolveLayoutAPI();
     const m = L.metrics(d, state, { refW: 1024, refH: 600 });
     const safe = m.safe;
@@ -685,6 +688,7 @@ ZeewhoTheme.register({
       isRegen: smoothRegen,
       isCruise: isCruise,
       isFault: isFault,
+      hw: hw,
       lowPulse: lowPulse,
       faultPulse: faultPulse,
       alertPulse: alertPulse,
@@ -1956,8 +1960,9 @@ function drawDepthForegroundPedestalLip(ctx, body, openRect, vc, depth) {
 
   drawPedestalFrontArcHighlight(ctx, cx, pedY, pedRx, pedRy, purRgb, neoRgb, vc);
 
-  const desigText = vc.isFault ? "EMERGENCY // SYSTEM FAULT" : (activeAsset.pedestalTag || "EVANGELION // TEST TYPE-01");
-  const desigCol = vc.isFault
+  const evaAlertTxt = formatHardwareAlertText(vc.hw, "EMERGENCY // SYSTEM FAULT", 22);
+  const desigText = evaAlertTxt ? ("EMERGENCY // " + evaAlertTxt) : (activeAsset.pedestalTag || "EVANGELION // TEST TYPE-01");
+  const desigCol = evaAlertTxt
     ? rgba(EVA_ALERT_RGB, vc.faultPulse)
     : (vc.subjectKey === "berserk" || vc.subjectKey === "asuka"
       ? "rgba(255, 212, 130, 0.94)"
@@ -4435,9 +4440,11 @@ function drawTopMagiEyebrow(ctx, bar, d, vc, showInfoBadge) {
 
   drawLaserDivider(ctx, bar.x, bar.bottom, bar.w, vc, 1);
 
+  const hw = vc.hw;
   const srcRaw = d.speed && d.speed.source ? String(d.speed.source).toUpperCase() : "NONE";
   const srcTag = srcRaw === "VEHICLE" ? "VEH" : (srcRaw === "GPS" ? "GPS" : "OFF");
-  const pillTxt = vc.bleOn ? ("BLE · " + srcTag) : "GPS · 独立";
+  const hwLink = formatHardwareSourceLabel(hw, 2);
+  const pillTxt = vc.bleOn ? (hwLink + " · " + srcTag) : "GPS · 独立";
   const pillStyle = { size: smallFs, font: "din", weight: "bold", align: "center", baseline: "middle" };
   const pillW = Math.round(ctx.measureText(pillTxt, pillStyle).width + 22 * u);
   const pillH = Math.round(ZeewhoUtils.clamp(bar.h * 0.56, 20 * u, 28 * u));
@@ -4475,7 +4482,10 @@ function drawTopMagiEyebrow(ctx, bar, d, vc, showInfoBadge) {
   ctx.drawText(hhmm, centerStartX + embW + embGap, cy, clkStyle);
 
   const lamps = [];
-  if (vc.isFault) lamps.push({ text: "FAULT", col: EVA_ALERT_HEX, pulse: vc.faultPulse });
+  const topAlert = formatHardwareAlertText(hw, "FAULT", 8);
+  if (topAlert) lamps.push({ text: topAlert, col: EVA_ALERT_HEX, pulse: vc.faultPulse });
+  if (hw && hw.isBraking) lamps.push({ text: "BRAKE", col: EVA_AMBER_HEX, pulse: 1 });
+  if (hw && hw.anyLock && vc.isPark) lamps.push({ text: hw.lockText, col: "#EAE4FF", pulse: 1 });
   if (vc.isCruise) lamps.push({ text: "CRUISE", col: EVA_CRUISE_HEX, pulse: 1 });
   if (vc.isRegen) lamps.push({ text: "REGEN", col: EVA_REGEN_HEX, pulse: 1 });
   if (vc.isCharging) lamps.push({ text: "CHG", col: EVA_REGEN_HEX, pulse: 1 });
@@ -4595,16 +4605,20 @@ function drawBottomNervBus(ctx, bar, d, vc, badgeReserveW) {
   const odoStr = trip.odometerKm != null && isFinite(Number(trip.odometerKm))
     ? Math.round(Number(trip.odometerKm)) + " km"
     : "-- km";
+  const hw = vc.hw;
   const motNum = drv.motorTempC != null && isFinite(Number(drv.motorTempC)) ? Number(drv.motorTempC) : null;
   const batNum = bat.tempC != null && isFinite(Number(bat.tempC)) ? Number(bat.tempC) : null;
+  const mosNum = hw && hw.mosTempC != null ? hw.mosTempC : null;
   const motT = motNum != null ? Math.round(motNum) + "°" : "--";
   const batT = batNum != null ? Math.round(batNum) + "°" : "--";
-  const tempWarn = (motNum != null && motNum >= 85) || (batNum != null && batNum >= 50);
+  const tempVal = mosNum != null ? (motT + "/" + batT + "/" + Math.round(mosNum) + "°") : (motT + " / " + batT);
+  const tempWarn = (motNum != null && motNum >= 85) || (batNum != null && batNum >= 50) || (mosNum != null && mosNum >= 65);
 
   const vdiff = resolveVdiffStatus(bat.vdiffV, {
     thresholds: [20, 45, 75],
     colors: ["#ABFF36", "#64C8FF", "#FF9E27", "#FF2C3A"]
   });
+  const bmsAlarm = Boolean(hw && hw.bmsAlarm);
   const durStr = trip.durationSec != null && isFinite(Number(trip.durationSec))
     ? ZeewhoUtils.formatDuration(Number(trip.durationSec))
     : "--";
@@ -4616,8 +4630,8 @@ function drawBottomNervBus(ctx, bar, d, vc, badgeReserveW) {
 
   const items = [
     { lbl: "总里程", val: odoStr, col: "#E2DCF4" },
-    { lbl: "电机/电池", val: motT + " / " + batT, col: tempWarn ? EVA_AMBER_HEX : "#D4CEE8" },
-    { lbl: "电芯压差", val: vdiff ? vdiff.text : "--", col: vdiff ? vdiff.color : "#68647E" },
+    { lbl: mosNum != null ? "电/池/MOS" : "电机/电池", val: tempVal, col: tempWarn ? EVA_AMBER_HEX : "#D4CEE8" },
+    { lbl: "电芯压差", val: bmsAlarm ? "BMS 告警" : (vdiff ? vdiff.text : "--"), col: bmsAlarm ? EVA_ALERT_HEX : (vdiff ? vdiff.color : "#68647E") },
     { lbl: "时长", val: durStr, col: "#D4CEE8" },
     { lbl: "航向", val: hdgStr, col: "#E2DCF4", compassDeg: hdgDeg }
   ];

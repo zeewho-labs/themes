@@ -21,6 +21,9 @@ ZeewhoTheme.register({
   },
 
   onRender(ctx, d, state) {
+    const hw = resolveHardwareTelemetry(d);
+    d = enrichTelemetryFrame(d, hw);
+
     const L = resolveLayoutAPI();
     const m = L.metrics(d, state, { refW: 1024, refH: 600 });
     const u = m.u;
@@ -191,6 +194,7 @@ ZeewhoTheme.register({
 
     const viewCtx = {
       u: u,
+      hw: hw,
       sy: sy,
       now: now,
       bleOn: bleOn,
@@ -1304,14 +1308,26 @@ function drawRideModeBox(ctx, rect, d, vc, isCompact) {
   const subFs = Math.max(9, Math.round(ZeewhoUtils.clamp(h * (isCompact ? 0.12 : 0.088) * vc.wingFontScale, 9.5 * u, 15.5 * u)));
   const subY = y + Math.round(h * 0.82);
 
-  if (vc.isFault) {
-    ctx.drawText("FAULT ALERT", x + padX, subY, {
+  const hw = vc.hw;
+  const modeAlert = formatHardwareAlertText(hw, "FAULT ALERT", 14);
+  if (modeAlert) {
+    ctx.drawText(modeAlert, x + padX, subY, {
       size: subFs,
       font: "din",
       weight: "heavy",
       align: "left",
       baseline: "middle",
       color: `rgba(255, 59, 48, ${vc.faultPulse.toFixed(2)})`,
+      maxWidth: w - padX * 2
+    });
+  } else if (hw && hw.isBraking) {
+    ctx.drawText("BRAKE ACTIVE", x + padX, subY, {
+      size: subFs,
+      font: "din",
+      weight: "heavy",
+      align: "left",
+      baseline: "middle",
+      color: "#FF9F43",
       maxWidth: w - padX * 2
     });
   } else if (vc.isCruise) {
@@ -1326,10 +1342,13 @@ function drawRideModeBox(ctx, rect, d, vc, isCompact) {
     });
   } else {
     const drv = d.drive || {};
-    const lean = drv.leanDeg != null && isFinite(Number(drv.leanDeg)) ? Math.abs(Math.round(Number(drv.leanDeg))) + "°" : null;
-    const gVal = drv.longitudinalG != null && isFinite(Number(drv.longitudinalG))
-      ? ((Number(drv.longitudinalG) >= 0 ? "+" : "") + Number(drv.longitudinalG).toFixed(2) + "G")
-      : "--G";
+    const imuInfo = formatHardwareImuSummary(hw);
+    const lean = hw && hw.leanDeg != null ? imuInfo.leanDirText : (drv.leanDeg != null && isFinite(Number(drv.leanDeg)) ? Math.abs(Math.round(Number(drv.leanDeg))) + "°" : null);
+    const gVal = hw && hw.imuActive && hw.accelG != null
+      ? hw.accelG.toFixed(2) + "G"
+      : (drv.longitudinalG != null && isFinite(Number(drv.longitudinalG))
+        ? ((Number(drv.longitudinalG) >= 0 ? "+" : "") + Number(drv.longitudinalG).toFixed(2) + "G")
+        : "--G");
     const dynText = lean ? (lean + " · " + gVal) : gVal;
     ctx.drawText(dynText, x + padX, subY, {
       size: subFs,
@@ -1337,7 +1356,7 @@ function drawRideModeBox(ctx, rect, d, vc, isCompact) {
       weight: "bold",
       align: "left",
       baseline: "middle",
-      color: "#B4BCC8",
+      color: (hw && hw.tiltWarn) ? "#FF3B30" : "#B4BCC8",
       monoDigits: true,
       maxWidth: w - padX * 2
     });
@@ -1473,8 +1492,9 @@ function drawTopEyebrowBar(ctx, bar, d, vc) {
   const cy = bar.y + bar.h * 0.5;
   const fs = Math.max(10, Math.round(ZeewhoUtils.clamp(bar.h * 0.34 * vc.barFontScale, 10.5 * u, 18 * u)));
 
-  // Left: KISKA outlined pill [ ZEEHO ] or [ GPS ] + Clock + Bat/Amb Temp
-  const pillText = vc.bleOn ? "KTM · BLE" : "GPS ONLY";
+  // Left: KISKA outlined pill [ KTM · <SRC> ] or [ GPS ONLY ] + Clock + Bat/Amb Temp
+  const hw = vc.hw;
+  const pillText = vc.bleOn ? ("KTM · " + formatHardwareSourceLabel(hw, 2)) : "GPS ONLY";
   const pillPadX = Math.round(10 * u);
   const pillStyle = { size: Math.max(9, Math.round(fs * 0.80)), font: "din", weight: "bold", align: "center", baseline: "middle" };
   const pillW = Math.round(ctx.measureText(pillText, pillStyle).width + pillPadX * 2);
@@ -1518,7 +1538,10 @@ function drawTopEyebrowBar(ctx, bar, d, vc) {
 
   // Center: Minimal active telltale pills (only shown when active, zero clutter)
   const badges = [];
-  if (vc.isFault) badges.push({ label: "FAULT", color: "#FF3B30" });
+  const topAlert = formatHardwareAlertText(hw, "FAULT", 10);
+  if (topAlert) badges.push({ label: topAlert, color: "#FF3B30" });
+  if (hw && hw.isBraking) badges.push({ label: "BRAKE", color: "#FF9F43" });
+  if (hw && hw.anyLock && vc.speedKmh < 0.5) badges.push({ label: hw.lockText, color: "#CBD3E0" });
   if (vc.isCruise) badges.push({ label: "CRUISE", color: "#44D960" });
   if (vc.isRegen) badges.push({ label: "REGEN", color: "#00E676" });
   if (vc.isCharging) badges.push({ label: "CHG", color: "#44D960" });
@@ -1609,12 +1632,15 @@ function drawBottomHealthBar(ctx, bar, d, badgeReserveW, vc) {
   const durStr = trip.durationSec != null && isFinite(Number(trip.durationSec))
     ? ZeewhoUtils.formatDuration(Number(trip.durationSec))
     : "--";
+  const hw = vc.hw;
   const motT = drv.motorTempC != null && isFinite(Number(drv.motorTempC)) ? Math.round(Number(drv.motorTempC)) + "°" : "--";
   const batT = bat.tempC != null && isFinite(Number(bat.tempC)) ? Math.round(Number(bat.tempC)) + "°" : "--";
+  const tempVal = hw && hw.mosTempC != null ? (motT + "/" + batT + "/" + Math.round(hw.mosTempC) + "°") : (motT + " / " + batT);
   const vdiff = resolveVdiffStatus(bat.vdiffV, {
     thresholds: [20, 45, 75],
     colors: ["#44D960", "#5C98FF", "#FFB800", "#FF3B30"]
   });
+  const bmsAlarm = Boolean(hw && hw.bmsAlarm);
   const hdg = gps.headingDeg != null && isFinite(Number(gps.headingDeg))
     ? Math.round(((Number(gps.headingDeg) % 360) + 360) % 360) + "° " + formatCompassDirection(Number(gps.headingDeg), "en")
     : "--";
@@ -1622,8 +1648,8 @@ function drawBottomHealthBar(ctx, bar, d, badgeReserveW, vc) {
   const items = [
     { lbl: "ODO", val: odoStr, col: "#D4DCE8" },
     { lbl: "TIME", val: durStr, col: "#D4DCE8" },
-    { lbl: "MOT/BAT", val: motT + " / " + batT, col: "#D4DCE8" },
-    { lbl: "CELL", val: vdiff ? vdiff.text : "--", col: vdiff ? vdiff.color : "#6D7482" },
+    { lbl: hw && hw.mosTempC != null ? "M/B/MOS" : "MOT/BAT", val: tempVal, col: "#D4DCE8" },
+    { lbl: "CELL", val: bmsAlarm ? "BMS ERR" : (vdiff ? vdiff.text : "--"), col: bmsAlarm ? "#FF3B30" : (vdiff ? vdiff.color : "#6D7482") },
     { lbl: "HDG", val: hdg, col: "#D4DCE8" }
   ];
 

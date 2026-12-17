@@ -68,6 +68,128 @@ declare interface ThemeNavData {
   readonly trafficLightDir: number;
 }
 
+declare interface ThemeObdData {
+  readonly online: boolean;
+  readonly motorOnline: boolean;
+  readonly batteryOnline: boolean;
+  readonly dashOnline: boolean;
+  readonly rangeOnline: boolean;
+  readonly speedKmh: number | null;
+  readonly dashSpeedKmh: number | null;
+  readonly rpm: number | null;
+  readonly throttle: number | null;
+  readonly motorTempC: number | null;
+  readonly subTempC: number | null;
+  readonly busVoltageV: number | null;
+  readonly busCurrentA: number | null;
+  readonly busPowerW: number | null;
+  readonly driveMode: "eco" | "street" | "sport" | null;
+  readonly driveGear: "P" | "D" | "R" | null;
+  readonly rawGearByte: number | null;
+  readonly runState: number | null;
+  readonly assistGear: number | null;
+  readonly isCruise: boolean | null;
+  readonly dtcHex: string | null;
+  readonly soc: number | null;
+  readonly availableSoc: number | null;
+  readonly batteryVoltageV: number | null;
+  readonly batteryCurrentA: number | null;
+  readonly batteryTempC: number | null;
+  readonly isCharging: boolean | null;
+  readonly eba: number | null;
+  readonly eae: number | null;
+  readonly soeWh: number | null;
+  readonly rangeKm: number | null;
+  readonly totalDistanceKm: number | null;
+  readonly tripRaw: number | null;
+  readonly faultByte: number | null;
+  readonly lightDriveByte: number | null;
+  readonly steeringLock: boolean;
+  readonly vehicleLock: boolean;
+  readonly seatLock: boolean;
+}
+
+declare interface ThemeControllerData {
+  readonly online: boolean;
+  readonly brandId: string;
+  readonly speedKmh: number | null;
+  readonly rpm: number | null;
+  readonly erpm: number | null;
+  readonly voltageV: number | null;
+  readonly batteryCurrentA: number | null;
+  readonly phaseCurrentA: number | null;
+  readonly powerW: number | null;
+  readonly controllerTempC: number | null;
+  readonly motorTempC: number | null;
+  readonly throttle: number | null;
+  readonly dutyCycle: number | null;
+  readonly isBraking: boolean | null;
+  readonly isCruise: boolean | null;
+  readonly driveGear: "P" | "D" | "R" | string | null;
+  readonly modeLabel: string | null;
+  readonly modeKey: "eco" | "street" | "sport" | null;
+  readonly runState: number | null;
+  readonly soc: number | null;
+  readonly rangeKm: number | null;
+  readonly odometerKm: number | null;
+  readonly tripDistanceKm: number | null;
+  readonly faultBits: number | null;
+  readonly faultCode: string | null;
+  readonly faultDescription: string | null;
+  readonly hasFault: boolean | null;
+  readonly detectedPolePairs: number | null;
+  readonly detectedWheelCircumferenceMm: number | null;
+  readonly detectedGearRatio: number | null;
+}
+
+declare interface ThemeBmsData {
+  readonly online: boolean;
+  readonly brandId: string;
+  readonly soc: number | null;
+  readonly soh: number | null;
+  readonly voltageV: number | null;
+  readonly currentA: number | null;
+  readonly powerW: number | null;
+  readonly tempC: number | null;
+  readonly minTempC: number | null;
+  readonly mosTempC: number | null;
+  readonly vdiffV: number | null;
+  readonly cellMaxV: number | null;
+  readonly cellMinV: number | null;
+  readonly cellCount: number | null;
+  readonly cells: readonly (number | null)[];
+  readonly temperatures: readonly (number | null)[];
+  readonly capacityAh: number | null;
+  readonly remainingAh: number | null;
+  readonly cycleCount: number | null;
+  readonly protectionBits: number;
+  readonly warningBits: number;
+  readonly alarmBits: number;
+  readonly hasAlarm: boolean;
+  readonly stateCode: number;
+  readonly stateLabel: string;
+}
+
+declare interface ThemeImuData {
+  readonly active: boolean;
+  readonly hasReading: boolean;
+  readonly accelX: number;
+  readonly accelY: number;
+  readonly accelZ: number;
+  readonly accelG: number;
+  readonly accelPeakG: number;
+  readonly gyroX: number;
+  readonly gyroY: number;
+  readonly gyroZ: number;
+  readonly gyroDps: number;
+  readonly gyroPeakDps: number;
+  readonly leanDeg: number;
+  readonly leanAbsDeg: number;
+  readonly tiltDeltaDeg: number;
+  readonly tiltPeakDeg: number;
+  readonly tiltHoldSec: number;
+}
+
 declare interface ThemeFrameData {
   readonly time: {
     readonly nowSec: number;
@@ -98,6 +220,7 @@ declare interface ThemeFrameData {
     readonly runState: string | null;
     readonly isCruise: boolean;
     readonly isFault: boolean;
+    readonly faultText?: string | null;
     readonly longitudinalG: number;
     readonly leanDeg: number | null;
     readonly throttlePct: number | null;
@@ -114,7 +237,17 @@ declare interface ThemeFrameData {
     readonly peakPowerW: number;
     readonly peakRegenW: number;
     readonly tempC: number | null;
+    readonly mosTempC?: number | null;
     readonly vdiffV: number | null;
+    readonly cellMaxV?: number | null;
+    readonly cellMinV?: number | null;
+    readonly cellCount?: number | null;
+    readonly soh?: number | null;
+    readonly remainingAh?: number | null;
+    readonly capacityAh?: number | null;
+    readonly cycleCount?: number | null;
+    readonly hasAlarm?: boolean;
+    readonly brandId?: string | null;
     readonly nominalV: number | null;
     readonly isCharging: boolean;
     readonly source: "smart_bms" | "vehicle_ble" | "none";
@@ -145,6 +278,11 @@ declare interface ThemeFrameData {
     readonly bleConnected: boolean;
     readonly vehicleName: string;
   };
+  readonly obd?: ThemeObdData | null;
+  readonly controller?: ThemeControllerData | null;
+  readonly bms?: ThemeBmsData | null;
+  readonly imu?: ThemeImuData | null;
+  readonly telemetry?: Record<string, number>;
   readonly screen?: ThemeScreenInfo;
   readonly settings: Record<string, string | number | boolean>;
 }

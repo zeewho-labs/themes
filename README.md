@@ -86,7 +86,7 @@ python3 devkit/theme_cli.py pack ./themes/com.yourname.mytheme -o ./dist/com.you
 | `tags` | `string[]` | 否 | `["minimal"]` | 可选：`racing` / `mechanical` / `scifi` / `minimal` / `pixel` / `navigation` |
 | `layoutMode` | `string` | 否 | `"fixed"` | `"fixed"`（按 `referenceSize` 等比居中缩放）或 `"responsive"`（按实际像素自适配） |
 | `referenceSize` | `object` | 否 | `{"width":1024,"height":480}` | `fixed` 模式逻辑画布宽高 |
-| `capabilities` | `object` | 否 | 见下 | `supportsNavigation` / `usesMapBackdrop` / `continuousDynamic` / `preferredFps`（2–20） |
+| `capabilities` | `object` | 否 | 见下 | `supportsNavigation` / `usesMapBackdrop` / `continuousDynamic` / `usesImu` / `preferredFps`（整数，2–120 FPS；实际帧率取决于宿主和设备） |
 | `fonts` | `array` | 否 | `[]` | 每项 `{"family": "字体名", "file": "fonts/xxx.ttf"}`（仅主题私有加载） |
 | `settings` | `array` | 否 | `[]` | 最多 12 项可调参数，支持 `color` / `bool` / `number`（在 App 中自动渲染为滑杆，可用于独立声明车速/功率/里程/顶底栏等字段字号缩放百分比，含 `min`/`max`/`step`）/ `text` / `select` |
 
@@ -100,13 +100,14 @@ python3 devkit/theme_cli.py pack ./themes/com.yourname.mytheme -o ./dist/com.you
 | --- | --- |
 | `data.time` | `nowSec`, `dt`, `epochMs`, `hhmm`, `hhmmss`, `dateText`, `weekday` |
 | `data.speed` | `kmh`, `source` (`"vehicle"\|"gps"\|"none"`), `vehicleKmh`, `gpsKmh`, `maxKmh`, `avgKmh`, `maxScaleKmh`, `history` |
-| `data.drive` | `gear` (`"P"\|"D"\|"R"`), `mode` (`"eco"\|"street"\|"sport"`), `modeLabel` (`"经济"\|"街道"\|"运动"`), `runState`, `isCruise`, `isFault`, `longitudinalG`, `leanDeg`, `throttlePct`, `rpm`, `motorTempC`, `controllerTempC` |
-| `data.battery` | `soc`, `voltage`, `current`, `powerW`, `busPowerW`, `peakPowerW`, `peakRegenW`, `tempC`, `vdiffV`, `nominalV`, `isCharging`, `source` (`"smart_bms"\|"vehicle_ble"\|"none"`), `energyWh` |
+| `data.drive` | `gear` (`"P"\|"D"\|"R"`), `mode` (`"eco"\|"street"\|"sport"`), `modeLabel` (`"经济"\|"街道"\|"运动"`), `runState`, `isCruise`, `isFault`, `faultText`, `longitudinalG`, `leanDeg`, `throttlePct`, `rpm`, `motorTempC`, `controllerTempC` |
+| `data.battery` | `soc`, `voltage`, `current`, `powerW`, `busPowerW`, `peakPowerW`, `peakRegenW`, `tempC`, `mosTempC`, `vdiffV`, `cellMaxV`, `cellMinV`, `cellCount`, `soh`, `remainingAh`, `capacityAh`, `cycleCount`, `hasAlarm`, `brandId`, `nominalV`, `isCharging`, `source` (`"smart_bms"\|"vehicle_ble"\|"none"`), `energyWh` |
 | `data.trip` | `rangeKm`, `odometerKm`, `distanceKm`, `durationSec` |
 | `data.tire` | `frontBar`, `rearBar`, `frontTempC`, `rearTempC` |
 | `data.gps` | `hasFix`, `accuracyM`, `headingDeg`, `altitudeM` |
 | `data.nav` | `active`, `simpleMode`, `status`, `maneuver`, `turnDistanceM`, `remainDistanceM`, `remainTimeSec`, `roadName`, `nextRoadName`, `instruction`, `destination`, `redLightSec`, `greenLight`, `trafficLightDir`（非导航时为 `null`） |
 | `data.device` | `phoneBatteryPct`, `phoneCharging`, `bleConnected`, `vehicleName` |
+| `data.obd` / `data.controller` / `data.bms` / `data.imu` / `data.telemetry` | 硬件遥测原始透传与 61 项统一遥测变量表，详见 [THEME_HARDWARE_TELEMETRY.md](docs/THEME_HARDWARE_TELEMETRY.md) |
 | `data.screen` | `width`, `height`, `pixelWidth`, `pixelHeight`, `aspectRatio`, `aspectText`, `screenId`, `isPreview`, `showInfo`, `overlayHandledByHost` |
 | `data.settings` | 用户在 App 中调节的 `manifest.settings` 键值对 |
 

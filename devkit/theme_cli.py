@@ -199,6 +199,17 @@ def check_theme_dir(theme_dir: pathlib.Path) -> tuple[list[str], list[str], dict
     if layout_mode not in ("fixed", "responsive"):
         errors.append(f"layoutMode 必须为 fixed 或 responsive: {layout_mode!r}")
 
+    capabilities = manifest.get("capabilities", {})
+    if not isinstance(capabilities, dict):
+        errors.append("capabilities 必须为对象")
+    else:
+        if "preferredFps" in capabilities:
+            fps = capabilities["preferredFps"]
+            if not isinstance(fps, int) or not 2 <= fps <= 120:
+                errors.append(f"capabilities.preferredFps 必须为 2..120 的整数: {fps!r}")
+        if "usesImu" in capabilities and not isinstance(capabilities["usesImu"], bool):
+            errors.append(f"capabilities.usesImu 必须为布尔值: {capabilities['usesImu']!r}")
+
     preview = manifest.get("preview")
     if preview:
         p = resolve_safe_rel(theme_dir, str(preview))

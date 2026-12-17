@@ -96,6 +96,9 @@ ZeewhoTheme.register({
   },
 
   onRender(ctx, d, state) {
+    const hw = resolveHardwareTelemetry(d);
+    d = enrichTelemetryFrame(d, hw);
+
     const L = resolveLayoutAPI();
     const m = L.metrics(d, state, { refW: 1024, refH: 600 });
     const safe = m.safe;
@@ -291,6 +294,7 @@ ZeewhoTheme.register({
     // Shared view context passed into sub-renderers
     const vc = {
       u: u,
+      hw: hw,
       aspect: aspect,
       isNarrow: isNarrow,
       isUltraWide: isUltraWide,
@@ -912,18 +916,33 @@ function drawChronoBezel(ctx, cx, cy, r, d, vc, isCompactNav) {
   // Mode title & optional CRUISE / FAULT micro-status underneath
   ctx.drawText(modeLabelText, gearX + gearW + gapGm, rowY, Object.assign({ maxWidth: r * 0.92 }, modeStyle));
 
-  if (vc.isFault || vc.isCruise) {
+  const hw = vc.hw;
+  const chronoAlert = formatHardwareAlertText(hw, "FAULT ALERT", 14);
+  if (chronoAlert || vc.isCruise || (hw && hw.isBraking)) {
     const pillY = rowY + gearH * 0.5 + Math.round(11 * u);
-    const pillTxt = vc.isFault ? "FAULT ALERT" : "CRUISE CONTROL";
-    const pillCol = vc.isFault ? ALERT_HEX : "#38BDF8";
+    const pillTxt = chronoAlert || (hw && hw.isBraking ? "BRAKE · 制动" : "CRUISE CONTROL");
+    const pillCol = chronoAlert ? ALERT_HEX : (hw && hw.isBraking ? "#FF9F43" : "#38BDF8");
     ctx.drawText(pillTxt, cx + r * 0.02, pillY, {
       size: Math.max(8.5, Math.round(modeFs * 0.74)),
       font: "din",
       weight: "heavy",
       align: "center",
       baseline: "middle",
-      color: vc.isFault ? rgba(ALERT_RGB, vc.faultPulse) : pillCol,
-      kern: 1.2
+      color: chronoAlert ? rgba(ALERT_RGB, vc.faultPulse) : pillCol,
+      kern: 1.0,
+      maxWidth: r * 1.15
+    });
+  } else if (hw && hw.imuActive && hw.leanDeg != null) {
+    const pillY = rowY + gearH * 0.5 + Math.round(11 * u);
+    const imuBrief = formatHardwareImuSummary(hw);
+    ctx.drawText(imuBrief.leanDirText + " · " + imuBrief.gText, cx + r * 0.02, pillY, {
+      size: Math.max(8.5, Math.round(modeFs * 0.72)),
+      font: "din",
+      weight: "bold",
+      align: "center",
+      baseline: "middle",
+      color: "rgba(182, 198, 222, 0.76)",
+      monoDigits: true
     });
   }
 
@@ -1942,20 +1961,25 @@ function drawUltraWideLeftSolWing(ctx, rect, d, vc) {
   ctx.fillCircle(retCx, gDotY, Math.max(3.5, 4.4 * u), vc.longG < -0.05 ? REGEN_HEX : rgbStr(vc.smoothRgb));
   ctx.fillCircle(retCx, gDotY, Math.max(1.6, 2.0 * u), "#FFFFFF");
 
-  // Numeric readouts beside reticle
+  // Numeric readouts beside reticle (prefers live IMU)
   const tx = retCx + retR + Math.round(16 * u);
   const tw = Math.max(50, x + w - tx);
   const drv = d.drive || {};
-  const leanTxt = drv.leanDeg != null && isFinite(Number(drv.leanDeg)) ? Math.abs(Math.round(Number(drv.leanDeg))) + "°" : "--°";
-  const gTxt = drv.longitudinalG != null && isFinite(Number(drv.longitudinalG))
-    ? ((Number(drv.longitudinalG) >= 0 ? "+" : "") + Number(drv.longitudinalG).toFixed(2) + "G")
-    : "--G";
+  const hw = vc.hw;
+  const imuInfo = formatHardwareImuSummary(hw);
+  const leanTxt = hw && hw.leanDeg != null ? imuInfo.leanDirText : (drv.leanDeg != null && isFinite(Number(drv.leanDeg)) ? Math.abs(Math.round(Number(drv.leanDeg))) + "°" : "--°");
+  const hasImuG = Boolean(hw && hw.imuActive && hw.accelG != null);
+  const gTxt = hasImuG
+    ? hw.accelG.toFixed(2) + "G"
+    : (drv.longitudinalG != null && isFinite(Number(drv.longitudinalG))
+      ? ((Number(drv.longitudinalG) >= 0 ? "+" : "") + Number(drv.longitudinalG).toFixed(2) + "G")
+      : "--G");
 
   ctx.drawText("倾角", tx, retCy - 24 * u, { size: Math.round(11 * u), weight: "semibold", align: "left", baseline: "middle", color: "#7D8B9E" });
   ctx.drawText(leanTxt, tx + tw, retCy - 24 * u, {
-    size: Math.round(22 * u), font: "din", weight: "heavy", align: "right", baseline: "middle", color: "#F2F6FC", monoDigits: true, maxWidth: tw * 0.65
+    size: Math.round(22 * u), font: "din", weight: "heavy", align: "right", baseline: "middle", color: (hw && hw.tiltWarn) ? ALERT_HEX : "#F2F6FC", monoDigits: true, maxWidth: tw * 0.65
   });
-  ctx.drawText("纵G", tx, retCy + 20 * u, { size: Math.round(11 * u), weight: "semibold", align: "left", baseline: "middle", color: "#7D8B9E" });
+  ctx.drawText(hasImuG ? "合G" : "纵G", tx, retCy + 20 * u, { size: Math.round(11 * u), weight: "semibold", align: "left", baseline: "middle", color: "#7D8B9E" });
   ctx.drawText(gTxt, tx + tw, retCy + 20 * u, {
     size: Math.round(20 * u), font: "din", weight: "heavy", align: "right", baseline: "middle",
     color: vc.longG < -0.05 ? REGEN_HEX : rgbStr(vc.smoothBrightRgb), monoDigits: true, maxWidth: tw * 0.72
@@ -2161,10 +2185,12 @@ function drawTopEyebrowBar(ctx, bar, d, vc, showInfoBadge) {
     0
   );
 
-  // --- LEFT: BLE / GPS Connection & Speed Source Pill + Vehicle Callsign ---
+  // --- LEFT: Hardware Link & Speed Source Pill + Vehicle Callsign ---
+  const hw = vc.hw;
   const srcRaw = d.speed && d.speed.source ? String(d.speed.source).toUpperCase() : "NONE";
   const srcTag = srcRaw === "VEHICLE" ? "VEH" : (srcRaw === "GPS" ? "GPS" : "OFF");
-  const pillTxt = vc.bleOn ? ("BLE · " + srcTag) : "GPS · 独立";
+  const hwLink = formatHardwareSourceLabel(hw, 2);
+  const pillTxt = vc.bleOn ? (hwLink + " · " + srcTag) : "GPS · 独立";
   const pillStyle = { size: smallFs, font: "din", weight: "bold", align: "center", baseline: "middle" };
   const pillW = Math.round(ctx.measureText(pillTxt, pillStyle).width + 20 * u);
   const pillH = Math.round(ZeewhoUtils.clamp(bar.h * 0.56, 20 * u, 28 * u));
@@ -2209,7 +2235,10 @@ function drawTopEyebrowBar(ctx, bar, d, vc, showInfoBadge) {
 
   // Active status micro-lamps (right of center clock, only when active -> zero idle clutter)
   const lamps = [];
-  if (vc.isFault) lamps.push({ text: "FAULT", col: ALERT_HEX, pulse: vc.faultPulse });
+  const topAlert = formatHardwareAlertText(hw, "FAULT", 8);
+  if (topAlert) lamps.push({ text: topAlert, col: ALERT_HEX, pulse: vc.faultPulse });
+  if (hw && hw.isBraking) lamps.push({ text: "BRAKE", col: "#FF9F43", pulse: 1 });
+  if (hw && hw.anyLock && vc.isPark) lamps.push({ text: hw.lockText, col: "#DCE5F2", pulse: 1 });
   if (vc.isCruise) lamps.push({ text: "CRUISE", col: "#38BDF8", pulse: 1 });
   if (vc.isRegen) lamps.push({ text: "REGEN", col: REGEN_HEX, pulse: 1 });
   if (vc.isCharging) lamps.push({ text: "CHG", col: REGEN_HEX, pulse: 1 });
@@ -2312,15 +2341,18 @@ function drawBottomEngineeringBus(ctx, bar, d, vc, badgeReserveW) {
   const bat = d.battery || {};
   const gps = d.gps || {};
 
+  const hw = vc.hw;
   const odoStr = trip.odometerKm != null && isFinite(Number(trip.odometerKm))
     ? Math.round(Number(trip.odometerKm)) + " km"
     : "-- km";
   const motT = drv.motorTempC != null && isFinite(Number(drv.motorTempC)) ? Math.round(Number(drv.motorTempC)) + "°" : "--";
   const batT = bat.tempC != null && isFinite(Number(bat.tempC)) ? Math.round(Number(bat.tempC)) + "°" : "--";
+  const tempVal = hw && hw.mosTempC != null ? (motT + "/" + batT + "/" + Math.round(hw.mosTempC) + "°") : (motT + " / " + batT);
   const vdiff = resolveVdiffStatus(bat.vdiffV, {
     thresholds: [20, 45, 75],
     colors: ["#2EE6B8", "#5CB8FF", "#E8A849", "#FF2E3B"]
   });
+  const bmsAlarm = Boolean(hw && hw.bmsAlarm);
   const durStr = trip.durationSec != null && isFinite(Number(trip.durationSec))
     ? ZeewhoUtils.formatDuration(Number(trip.durationSec))
     : "--";
@@ -2332,8 +2364,8 @@ function drawBottomEngineeringBus(ctx, bar, d, vc, badgeReserveW) {
 
   const items = [
     { lbl: "总里程", val: odoStr, col: "#DCE4F0" },
-    { lbl: "电机/电池", val: motT + " / " + batT, col: "#CFD9E8" },
-    { lbl: "电芯压差", val: vdiff ? vdiff.text : "--", col: vdiff ? vdiff.color : "#646F80", warn: Boolean(vdiff && vdiff.warn) },
+    { lbl: hw && hw.mosTempC != null ? "电/池/MOS" : "电机/电池", val: tempVal, col: "#CFD9E8" },
+    { lbl: "电芯压差", val: bmsAlarm ? "BMS 告警" : (vdiff ? vdiff.text : "--"), col: bmsAlarm ? ALERT_HEX : (vdiff ? vdiff.color : "#646F80"), warn: Boolean(bmsAlarm || (vdiff && vdiff.warn)) },
     { lbl: "时长", val: durStr, col: "#CFD9E8" },
     { lbl: "航向", val: hdgStr, col: "#DCE4F0", compassDeg: hdgDeg }
   ];

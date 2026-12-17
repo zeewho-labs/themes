@@ -28,6 +28,7 @@
         "properties": {
           "id": { "type": "string" },
           "field": { "type": "string" },
+          "telemetryKey": { "type": "string" },
           "customTitle": { "type": "string" },
           "customValue": { "type": "string" },
           "posX": { "type": "number", "minimum": 0.02, "maximum": 0.98 },

@@ -2,8 +2,13 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>ZEEWHO Theme Studio</title>
+  <script>
+    if (new URLSearchParams(window.location.search).get("headless") === "1") {
+      document.documentElement.classList.add("is-headless");
+    }
+  </script>
   <style>
     :root {
       --bg: #11151b;
@@ -182,6 +187,303 @@
       .title-group:has(.theme-picker:not([hidden])) { width: 100%; }
       header:has(.theme-picker:not([hidden])) .toolbar select { max-width: 100%; }
     }
+
+    /* Mobile Portrait & Narrow Viewports (<= 900px, non-headless) */
+    @media (max-width: 900px) {
+      html:not(.is-headless) {
+        overflow-x: clip;
+        overflow-y: auto;
+      }
+      html:not(.is-headless) body {
+        display: flex;
+        flex-direction: column;
+        height: auto;
+        min-height: 100dvh;
+        overflow: visible;
+        -webkit-overflow-scrolling: touch;
+      }
+      html:not(.is-headless) main {
+        display: contents;
+      }
+      html:not(.is-headless) header {
+        order: 1;
+        padding: calc(10px + env(safe-area-inset-top)) 12px 8px;
+        gap: 8px;
+        flex-direction: column;
+        align-items: stretch;
+      }
+      html:not(.is-headless) .title-group h1 {
+        font-size: 16px;
+        line-height: 1.25;
+      }
+      html:not(.is-headless) .title-group p {
+        margin-top: 2px;
+        font-size: 11px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      html:not(.is-headless) .toolbar {
+        gap: 6px;
+        width: 100%;
+      }
+      html:not(.is-headless) .toolbar select {
+        flex: 1 1 100%;
+        width: 100%;
+        max-width: 100%;
+        min-height: 38px;
+        font-size: 16px;
+        padding: 6px 10px;
+      }
+      html:not(.is-headless) .toolbar button {
+        flex: 1 1 auto;
+        min-height: 36px;
+        padding: 6px 8px;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      html:not(.is-headless) .error-box {
+        order: 2;
+        margin: 0 12px 8px;
+      }
+      html:not(.is-headless) .stage-wrap {
+        order: 3;
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        flex: none;
+        min-height: 0;
+        width: 100%;
+        padding: 8px 10px;
+        background: rgba(17, 21, 27, 0.96);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: none;
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        border-radius: 0 0 14px 14px;
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+      }
+      html:not(.is-headless) canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-width: 100%;
+        max-height: 42dvh;
+        object-fit: contain;
+        border-radius: 10px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
+      }
+      html:not(.is-headless) .stats-bar {
+        order: 4;
+        padding: 8px 12px;
+        gap: 6px 12px;
+        font-size: 11px;
+      }
+      html:not(.is-headless) aside {
+        order: 5;
+        width: 100%;
+        border-left: none;
+        border-top: 1px solid var(--border);
+        overflow: visible;
+        padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
+        gap: 12px;
+      }
+      html:not(.is-headless) .section {
+        padding: 12px;
+        gap: 10px;
+      }
+      html:not(.is-headless) .preset-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      html:not(.is-headless) .preset-grid button {
+        min-height: 38px;
+        padding: 8px 6px;
+        font-size: 13px;
+      }
+      html:not(.is-headless) .row {
+        min-height: 38px;
+        gap: 10px;
+        font-size: 14px;
+      }
+      html:not(.is-headless) .row label {
+        flex: 0 0 auto;
+        max-width: 44%;
+      }
+      html:not(.is-headless) .row select,
+      html:not(.is-headless) .row input[type="text"] {
+        font-size: 16px;
+        min-height: 38px;
+        padding: 6px 10px;
+        max-width: 58%;
+      }
+      html:not(.is-headless) .row input[type="range"] {
+        min-height: 32px;
+        min-width: 96px;
+      }
+      html:not(.is-headless) .row input[type="checkbox"] {
+        width: 22px;
+        height: 22px;
+        accent-color: var(--accent);
+      }
+      html:not(.is-headless) .row input[type="color"] {
+        width: 44px;
+        height: 34px;
+        padding: 2px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--panel);
+      }
+    }
+
+    /* Mobile Landscape (compact side-by-side dashboard + scrollable controls) */
+    @media (max-height: 500px) and (orientation: landscape) {
+      html:not(.is-headless) body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 280px;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
+      }
+      html:not(.is-headless) main {
+        display: flex;
+        flex-direction: column;
+        padding: 8px 10px;
+        gap: 6px;
+        overflow: hidden;
+        min-width: 0;
+        min-height: 0;
+      }
+      html:not(.is-headless) header {
+        order: initial;
+        padding: 0;
+        gap: 6px;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: nowrap;
+      }
+      html:not(.is-headless) header:has(.theme-picker:not([hidden])) {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      html:not(.is-headless) .title-group {
+        min-width: 0;
+        flex: 0 1 auto;
+      }
+      html:not(.is-headless) .title-group h1 {
+        font-size: 13px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      html:not(.is-headless) .title-group p {
+        display: none;
+      }
+      html:not(.is-headless) .toolbar {
+        width: auto;
+        flex: 0 0 auto;
+        flex-wrap: nowrap;
+        gap: 4px;
+      }
+      html:not(.is-headless) .toolbar select {
+        flex: 0 1 132px;
+        min-width: 0;
+        width: auto;
+        max-width: 132px;
+        min-height: 28px;
+        font-size: 12px;
+        padding: 4px 6px;
+      }
+      html:not(.is-headless) .toolbar button {
+        flex: 0 0 auto;
+        min-height: 28px;
+        padding: 4px 7px;
+        font-size: 11px;
+      }
+      html:not(.is-headless) .error-box {
+        order: initial;
+        margin: 0;
+        padding: 6px 8px;
+        font-size: 11px;
+      }
+      html:not(.is-headless) .stage-wrap {
+        order: initial;
+        position: relative;
+        top: auto;
+        z-index: auto;
+        flex: 1;
+        min-height: 0;
+        padding: 6px;
+        background: var(--recessed);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        box-shadow: none;
+      }
+      html:not(.is-headless) canvas {
+        width: auto;
+        height: auto;
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        border-radius: 8px;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+      }
+      html:not(.is-headless) .stats-bar {
+        order: initial;
+        padding: 0;
+        gap: 4px 10px;
+        font-size: 10px;
+      }
+      html:not(.is-headless) aside {
+        order: initial;
+        width: auto;
+        height: 100%;
+        border-left: 1px solid var(--border);
+        border-top: none;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        padding: 10px 10px calc(16px + env(safe-area-inset-bottom));
+        gap: 10px;
+      }
+      html:not(.is-headless) .section {
+        padding: 10px;
+        gap: 8px;
+      }
+      html:not(.is-headless) .preset-grid {
+        gap: 6px;
+      }
+      html:not(.is-headless) .preset-grid button {
+        min-height: 30px;
+        padding: 5px 4px;
+        font-size: 11px;
+      }
+      html:not(.is-headless) .row {
+        min-height: 30px;
+        gap: 6px;
+        font-size: 12px;
+      }
+      html:not(.is-headless) .row select,
+      html:not(.is-headless) .row input[type="text"] {
+        font-size: 12px;
+        min-height: 28px;
+        padding: 4px 6px;
+      }
+      html:not(.is-headless) .row input[type="range"] {
+        min-height: 24px;
+        min-width: 72px;
+      }
+      html:not(.is-headless) .row input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -234,6 +536,8 @@
         <button data-preset="gps">纯 GPS 无蓝牙</button>
         <button data-preset="nav">导航 + 红灯倒计时</button>
         <button data-preset="nav_green">导航 + 绿灯</button>
+        <button data-preset="ext_only">外设独立无蓝牙</button>
+        <button data-preset="fault_alarm">故障 + BMS 告警</button>
       </div>
     </div>
 
@@ -247,6 +551,18 @@
       <div class="row"><label>骑行状态</label><select id="selMode"><option value="eco">经济</option><option value="street">街道</option><option value="sport" selected>运动</option></select></div>
       <div class="row"><label>开启导航</label><input id="chkNav" type="checkbox" /></div>
       <div class="row"><label>蓝牙在线</label><input id="chkBle" type="checkbox" checked /></div>
+    </div>
+
+    <div class="section">
+      <h2>硬件透传模拟</h2>
+      <div class="row"><label>整车 OBD</label><input id="chkObd" type="checkbox" checked /></div>
+      <div class="row"><label>外接控制器</label><input id="chkCtrl" type="checkbox" checked /></div>
+      <div class="row"><label>智能保护板</label><input id="chkBms" type="checkbox" checked /></div>
+      <div class="row"><label>手机陀螺仪</label><input id="chkImu" type="checkbox" checked /></div>
+      <div class="row"><label>控制器故障</label><input id="chkFault" type="checkbox" /></div>
+      <div class="row"><label>保护板告警</label><input id="chkBmsAlarm" type="checkbox" /></div>
+      <div class="row"><label>刹车状态</label><input id="chkBrake" type="checkbox" /></div>
+      <div class="row"><label>龙头锁</label><input id="chkLock" type="checkbox" /></div>
     </div>
 
     <div class="section" id="settingsSection" style="display:none">
@@ -319,6 +635,14 @@
       redLightSec: 18,
       greenLight: false,
       bleConnected: true,
+      obdOnline: true,
+      ctrlOnline: true,
+      bmsOnline: true,
+      imuActive: true,
+      ctrlFault: false,
+      bmsAlarm: false,
+      isBraking: false,
+      steeringLock: false,
       speedHistory: [12, 22, 31, 38, 44, 48, 52, 49, 46, 48],
     };
 
@@ -891,6 +1215,203 @@
       const ph = pixelH || canvasEl.height;
       const aspectRatio = ph > 0 ? pw / ph : 0;
       const aspectText = ZeewhoUtils.formatAspectRatio(pw, ph);
+      const obdOn = Boolean(sim.obdOnline);
+      const ctrlOn = Boolean(sim.ctrlOnline);
+      const bmsOn = Boolean(sim.bmsOnline);
+      const imuOn = Boolean(sim.imuActive);
+      const anyHw = ble || obdOn || ctrlOn || bmsOn;
+      const hasFault = Boolean(sim.ctrlFault);
+      const hasBmsAlarm = Boolean(sim.bmsAlarm);
+      const isBraking = Boolean(sim.isBraking || (ctrlOn && sim.powerW < -120));
+      const faultDesc = hasFault ? "过流保护" : null;
+      const gearVal = normalizeGear(sim.gear);
+      const modeVal = normalizeRideMode(sim.mode);
+      const modeLbl = RIDE_MODE_LABELS[modeVal];
+      const currentA = sim.powerW / sim.voltage;
+      const throttleVal = Math.min(100, Math.round(speed * 1.1));
+      const rpmVal = Math.round(speed * 18);
+      const rangeVal = Math.round(sim.soc * 0.72);
+      const longG = Math.sin(simPhase * 1.4) * 0.28;
+      const leanVal = Math.sin(simPhase * 0.9) * 16;
+      const accelGVal = Math.hypot(longG, Math.sin(simPhase * 0.9) * 0.24);
+      const gyroDpsVal = Math.abs(Math.cos(simPhase * 0.9) * 28);
+      const cellBaseV = Number((sim.voltage / 20).toFixed(3));
+      const cellMaxV = Number((cellBaseV + (hasBmsAlarm ? 0.042 : 0.007)).toFixed(3));
+      const cellMinV = Number((cellBaseV - (hasBmsAlarm ? 0.042 : 0.007)).toFixed(3));
+      const vdiffVal = hasBmsAlarm ? 0.084 : 0.014;
+      const mosTempVal = hasBmsAlarm ? 68 : 37;
+      const remAh = Number((sim.soc * 0.32).toFixed(1));
+      const cellsArr = Array.from({ length: 20 }, (_, i) => Number((cellBaseV + Math.sin(i * 0.7) * 0.006).toFixed(3)));
+      const imuObj = imuOn ? {
+        active: true,
+        hasReading: true,
+        accelX: Number((Math.sin(simPhase * 0.9) * 2.3).toFixed(2)),
+        accelY: Number((longG * 9.81).toFixed(2)),
+        accelZ: 0.12,
+        accelG: Number(accelGVal.toFixed(2)),
+        accelPeakG: Number(Math.max(accelGVal, 0.48).toFixed(2)),
+        gyroX: Number((Math.cos(simPhase * 0.9) * 18).toFixed(1)),
+        gyroY: Number((Math.sin(simPhase * 1.2) * 8).toFixed(1)),
+        gyroZ: Number((Math.sin(simPhase * 0.7) * 12).toFixed(1)),
+        gyroDps: Number(gyroDpsVal.toFixed(1)),
+        gyroPeakDps: Number(Math.max(gyroDpsVal, 34).toFixed(1)),
+        leanDeg: Number(leanVal.toFixed(1)),
+        leanAbsDeg: Number(Math.abs(leanVal).toFixed(1)),
+        tiltDeltaDeg: Number(Math.abs(leanVal).toFixed(1)),
+        tiltPeakDeg: Number(Math.max(Math.abs(leanVal), 18.5).toFixed(1)),
+        tiltHoldSec: 0
+      } : null;
+      const obdObj = obdOn ? {
+        online: true,
+        motorOnline: true,
+        batteryOnline: true,
+        dashOnline: true,
+        rangeOnline: true,
+        speedKmh: speed,
+        dashSpeedKmh: speed,
+        rpm: rpmVal,
+        throttle: throttleVal,
+        motorTempC: hasFault ? 86 : 48,
+        subTempC: 41,
+        busVoltageV: sim.voltage,
+        busCurrentA: currentA,
+        busPowerW: sim.powerW,
+        driveMode: modeVal,
+        driveGear: gearVal,
+        rawGearByte: gearVal === "P" ? 0 : (gearVal === "R" ? 2 : 1),
+        runState: gearVal === "P" ? 3 : 5,
+        assistGear: 0,
+        isCruise: false,
+        dtcHex: hasFault ? "00040012" : "00000000",
+        soc: sim.soc,
+        availableSoc: sim.soc,
+        batteryVoltageV: sim.voltage,
+        batteryCurrentA: currentA,
+        batteryTempC: hasBmsAlarm ? 52 : 32,
+        isCharging: false,
+        eba: 0,
+        eae: 0,
+        soeWh: Math.round(sim.soc * 23),
+        rangeKm: rangeVal,
+        totalDistanceKm: 1286,
+        tripRaw: 126,
+        faultByte: hasFault ? 4 : 0,
+        lightDriveByte: 1,
+        steeringLock: Boolean(sim.steeringLock),
+        vehicleLock: false,
+        seatLock: false
+      } : null;
+      const ctrlObj = ctrlOn ? {
+        online: true,
+        brandId: "fardriver",
+        speedKmh: speed,
+        rpm: rpmVal,
+        erpm: rpmVal * 16,
+        voltageV: sim.voltage,
+        batteryCurrentA: currentA,
+        phaseCurrentA: Number((Math.abs(currentA) * 1.85).toFixed(1)),
+        powerW: sim.powerW,
+        controllerTempC: hasFault ? 72 : 41,
+        motorTempC: hasFault ? 86 : 48,
+        throttle: throttleVal,
+        dutyCycle: Math.min(98, Math.round(speed * 0.92)),
+        isBraking,
+        isCruise: false,
+        driveGear: gearVal,
+        modeLabel: modeLbl,
+        modeKey: modeVal,
+        runState: gearVal === "P" ? 3 : 5,
+        soc: sim.soc,
+        rangeKm: rangeVal,
+        odometerKm: 1286,
+        tripDistanceKm: 12.6,
+        faultBits: hasFault ? 16 : 0,
+        faultCode: hasFault ? "E04" : null,
+        faultDescription: faultDesc,
+        hasFault,
+        detectedPolePairs: 16,
+        detectedWheelCircumferenceMm: 1480,
+        detectedGearRatio: 1
+      } : null;
+      const bmsObj = bmsOn ? {
+        online: true,
+        brandId: "ant",
+        soc: sim.soc,
+        soh: 98,
+        voltageV: sim.voltage,
+        currentA: currentA,
+        powerW: sim.powerW,
+        tempC: hasBmsAlarm ? 52 : 32,
+        minTempC: 29,
+        mosTempC: mosTempVal,
+        vdiffV: vdiffVal,
+        cellMaxV,
+        cellMinV,
+        cellCount: 20,
+        cells: cellsArr,
+        temperatures: [hasBmsAlarm ? 52 : 32, 31, 30, 29],
+        capacityAh: 32,
+        remainingAh: remAh,
+        cycleCount: 64,
+        protectionBits: hasBmsAlarm ? 1 : 0,
+        warningBits: hasBmsAlarm ? 1 : 0,
+        alarmBits: hasBmsAlarm ? 1 : 0,
+        hasAlarm: hasBmsAlarm,
+        stateCode: sim.powerW < -20 ? 2 : (speed > 0.5 ? 4 : 1),
+        stateLabel: sim.powerW < -20 ? "充电" : (speed > 0.5 ? "放电" : "待机")
+      } : null;
+      const telemetryMap = {
+        speed,
+        peakSpeed: Math.max(64, speed),
+        speedDrop: 0
+      };
+      if (imuObj) {
+        Object.assign(telemetryMap, {
+          "imu.accelG": imuObj.accelG,
+          "imu.accelPeakG": imuObj.accelPeakG,
+          "imu.gyroDps": imuObj.gyroDps,
+          "imu.gyroPeakDps": imuObj.gyroPeakDps,
+          "imu.leanDeg": imuObj.leanDeg,
+          "imu.leanAbsDeg": imuObj.leanAbsDeg,
+          "imu.tiltDeltaDeg": imuObj.tiltDeltaDeg,
+          "imu.tiltPeakDeg": imuObj.tiltPeakDeg,
+          "imu.tiltHoldSec": imuObj.tiltHoldSec,
+          "imu.gyroX": imuObj.gyroX,
+          "imu.gyroY": imuObj.gyroY,
+          "imu.gyroZ": imuObj.gyroZ,
+          "imu.accelX": imuObj.accelX,
+          "imu.accelY": imuObj.accelY,
+          "imu.accelZ": imuObj.accelZ
+        });
+      }
+      if (anyHw) {
+        Object.assign(telemetryMap, {
+          power: sim.powerW, soc: sim.soc, voltage: sim.voltage, current: currentA, range: rangeVal
+        });
+      }
+      if (obdObj) {
+        Object.assign(telemetryMap, {
+          "obd.speed": speed, "obd.rpm": rpmVal, "obd.motorTemp": obdObj.motorTempC, "obd.subTemp": 41,
+          "obd.voltage": sim.voltage, "obd.current": currentA, "obd.power": sim.powerW,
+          "obd.throttle": throttleVal, "obd.soc": sim.soc, "obd.batteryTemp": obdObj.batteryTempC, "obd.range": rangeVal,
+          "obd.frontTireBar": 2.4, "obd.rearTireBar": 2.6, "obd.frontTireTemp": 27, "obd.rearTireTemp": 31
+        });
+      }
+      if (ctrlObj) {
+        Object.assign(telemetryMap, {
+          "ctrl.speed": speed, "ctrl.rpm": rpmVal, "ctrl.voltage": sim.voltage, "ctrl.current": currentA,
+          "ctrl.phaseCurrent": ctrlObj.phaseCurrentA, "ctrl.power": sim.powerW, "ctrl.temp": ctrlObj.controllerTempC,
+          "ctrl.motorTemp": ctrlObj.motorTempC, "ctrl.throttle": throttleVal, "ctrl.duty": ctrlObj.dutyCycle,
+          "ctrl.soc": sim.soc, "ctrl.braking": isBraking ? 1 : 0, "ctrl.hasFault": hasFault ? 1 : 0
+        });
+      }
+      if (bmsObj) {
+        Object.assign(telemetryMap, {
+          "bms.soc": sim.soc, "bms.voltage": sim.voltage, "bms.current": currentA, "bms.power": sim.powerW,
+          "bms.temp": bmsObj.tempC, "bms.mosTemp": mosTempVal, "bms.vdiff": vdiffVal, "bms.cellMax": cellMaxV,
+          "bms.cellMin": cellMinV, "bms.soh": 98, "bms.hasAlarm": hasBmsAlarm ? 1 : 0
+        });
+      }
       return {
         time: {
           nowSec,
@@ -912,36 +1433,47 @@
           history: sim.speedHistory
         },
         drive: {
-          gear: ble ? normalizeGear(sim.gear) : null,
-          mode: ble ? normalizeRideMode(sim.mode) : null,
-          modeLabel: ble ? RIDE_MODE_LABELS[normalizeRideMode(sim.mode)] : null,
+          gear: ble ? gearVal : null,
+          mode: ble ? modeVal : null,
+          modeLabel: ble ? modeLbl : null,
           runState: ble ? (sim.runState || "行驶") : null,
           isCruise: false,
-          isFault: false,
-          longitudinalG: Math.sin(simPhase * 1.4) * 0.28,
-          leanDeg: Math.sin(simPhase * 0.9) * 16,
-          throttlePct: ble ? Math.min(100, Math.round(speed * 1.1)) : null,
-          rpm: ble ? Math.round(speed * 18) : null,
-          motorTempC: ble ? 48 : null,
-          controllerTempC: ble ? 41 : null
+          isFault: ble ? hasFault : false,
+          faultText: ble ? faultDesc : null,
+          longitudinalG: imuOn ? longG : 0,
+          leanDeg: imuOn ? leanVal : null,
+          throttlePct: ble ? throttleVal : null,
+          rpm: ble ? rpmVal : null,
+          motorTempC: ble ? (hasFault ? 86 : 48) : null,
+          controllerTempC: ble ? (hasFault ? 72 : 41) : null
         },
         battery: {
           soc: ble ? sim.soc : null,
           voltage: ble ? sim.voltage : null,
-          current: ble ? sim.powerW / sim.voltage : null,
+          current: ble ? currentA : null,
           powerW: ble ? sim.powerW : null,
           busPowerW: ble ? sim.powerW : null,
           peakPowerW: 3200,
           peakRegenW: -820,
-          tempC: ble ? 32 : null,
-          vdiffV: ble ? 0.014 : null,
+          tempC: ble ? (hasBmsAlarm ? 52 : 32) : null,
+          mosTempC: (ble && bmsOn) ? mosTempVal : null,
+          vdiffV: ble ? vdiffVal : null,
+          cellMaxV: (ble && bmsOn) ? cellMaxV : null,
+          cellMinV: (ble && bmsOn) ? cellMinV : null,
+          cellCount: (ble && bmsOn) ? 20 : null,
+          soh: (ble && bmsOn) ? 98 : null,
+          remainingAh: (ble && bmsOn) ? remAh : null,
+          capacityAh: (ble && bmsOn) ? 32 : null,
+          cycleCount: (ble && bmsOn) ? 64 : null,
+          hasAlarm: (ble || bmsOn) ? hasBmsAlarm : false,
+          brandId: (ble && bmsOn) ? "ant" : null,
           nominalV: ble ? 72 : null,
           isCharging: false,
-          source: ble ? "smart_bms" : "none",
-          energyWh: 420
+          source: bmsOn ? "smart_bms" : (ble ? "vehicle_ble" : "none"),
+          energyWh: ble ? Math.round(sim.soc * 23) : null
         },
         trip: {
-          rangeKm: ble ? Math.round(sim.soc * 0.72) : null,
+          rangeKm: ble ? rangeVal : null,
           odometerKm: ble ? 1286 : null,
           distanceKm: 12.6,
           durationSec: 1245
@@ -975,6 +1507,11 @@
           bleConnected: ble,
           vehicleName: "ZEEHO AE5"
         },
+        obd: obdObj,
+        controller: ctrlObj,
+        bms: bmsObj,
+        imu: imuObj,
+        telemetry: telemetryMap,
         screen: {
           width: lw,
           height: lh,
@@ -1010,9 +1547,31 @@
         range: [d.trip.rangeKm != null ? d.trip.rangeKm + " km" : "-- km", "续航"],
         tire_pressure: [d.tire.frontBar != null ? `${d.tire.frontBar}/${d.tire.rearBar} bar` : "-- bar", "胎压"],
         phone_battery: [d.device.phoneBatteryPct + "%", "手机"],
+        bms_mos_temp: [d.battery.mosTempC != null ? `${Math.round(d.battery.mosTempC)}°C` : "--°C", "MOS温"],
+        bms_cell_max: [d.battery.cellMaxV != null ? `${d.battery.cellMaxV.toFixed(3)}V` : "--V", "最高单体"],
+        bms_cell_min: [d.battery.cellMinV != null ? `${d.battery.cellMinV.toFixed(3)}V` : "--V", "最低单体"],
+        bms_cell_count: [d.battery.cellCount != null ? `${d.battery.cellCount}S` : "--S", "电池串数"],
+        bms_soh: [d.battery.soh != null ? `${Math.round(d.battery.soh)}%` : "--%", "健康度"],
+        bms_remaining_ah: [d.battery.remainingAh != null ? `${d.battery.remainingAh.toFixed(1)}Ah` : "--Ah", "剩余容量"],
+        bms_cycle_count: [d.battery.cycleCount != null ? `${d.battery.cycleCount}次` : "--次", "循环次数"],
+        bms_alarm_state: [d.battery.hasAlarm ? "告警" : "正常", "保护板"],
+        imu_accel_g: [d.imu && d.imu.hasReading ? `${d.imu.accelG.toFixed(2)}G` : "--G", "加速度"],
+        imu_gyro_dps: [d.imu && d.imu.hasReading ? `${Math.round(d.imu.gyroDps)}°/s` : "--°/s", "角速度"],
+        imu_tilt_delta: [d.imu && d.imu.hasReading ? `${d.imu.tiltDeltaDeg.toFixed(1)}°` : "--°", "侧倾角"],
+        lean_angle: [d.drive.leanDeg != null ? `${Math.round(d.drive.leanDeg)}°` : "--°", "倾角"],
+        obd_soe_wh: [d.obd && d.obd.soeWh != null ? `${Math.round(d.obd.soeWh)}Wh` : "--Wh", "剩余能量"],
+        obd_dtc: [d.obd && d.obd.dtcHex && !/^0+$/.test(d.obd.dtcHex) ? d.obd.dtcHex : "无", "故障码"],
+        obd_lock_state: [d.obd && (d.obd.steeringLock || d.obd.vehicleLock || d.obd.seatLock) ? "已锁" : "解锁", "锁具"],
+        ctrl_erpm: [d.controller && d.controller.erpm != null ? `${Math.round(d.controller.erpm)}` : "--", "ERPM"],
+        ctrl_fault_text: [d.drive.faultText || (d.controller && d.controller.faultDescription) || "正常", "控制器"]
       };
       (layout.items || []).forEach(item => {
-        const [val, defLabel] = valMap[item.field] || ["--", item.field];
+        let pair = valMap[item.field];
+        if (!pair && item.field === "telemetry_var" && item.telemetryKey) {
+          const rawVal = d.telemetry && item.telemetryKey in d.telemetry ? d.telemetry[item.telemetryKey] : null;
+          pair = [rawVal != null ? String(rawVal) : "--", item.telemetryKey];
+        }
+        const [val, defLabel] = pair || ["--", item.field];
         const label = item.customTitle || defLabel;
         const text = item.showLabel ? `${label}  ${val}` : val;
         const fs = (item.fontSize || 16) * scale;
@@ -1327,6 +1886,33 @@
     };
     document.getElementById("chkNav").onchange = e => { sim.navActive = e.target.checked; };
     document.getElementById("chkBle").onchange = e => { sim.bleConnected = e.target.checked; };
+    document.getElementById("chkObd").onchange = e => { sim.obdOnline = e.target.checked; };
+    document.getElementById("chkCtrl").onchange = e => { sim.ctrlOnline = e.target.checked; };
+    document.getElementById("chkBms").onchange = e => { sim.bmsOnline = e.target.checked; };
+    document.getElementById("chkImu").onchange = e => { sim.imuActive = e.target.checked; };
+    document.getElementById("chkFault").onchange = e => { sim.ctrlFault = e.target.checked; };
+    document.getElementById("chkBmsAlarm").onchange = e => { sim.bmsAlarm = e.target.checked; };
+    document.getElementById("chkBrake").onchange = e => { sim.isBraking = e.target.checked; };
+    document.getElementById("chkLock").onchange = e => { sim.steeringLock = e.target.checked; };
+
+    function syncSimControls() {
+      document.getElementById("slSpeed").value = sim.speed; document.getElementById("valSpeed").textContent = sim.speed;
+      document.getElementById("slPower").value = sim.powerW; document.getElementById("valPower").textContent = sim.powerW;
+      document.getElementById("slSoc").value = sim.soc; document.getElementById("valSoc").textContent = sim.soc;
+      document.getElementById("slRed").value = sim.redLightSec; document.getElementById("valRed").textContent = sim.redLightSec;
+      document.getElementById("selGear").value = sim.gear;
+      document.getElementById("selMode").value = sim.mode;
+      document.getElementById("chkNav").checked = sim.navActive;
+      document.getElementById("chkBle").checked = sim.bleConnected;
+      document.getElementById("chkObd").checked = sim.obdOnline;
+      document.getElementById("chkCtrl").checked = sim.ctrlOnline;
+      document.getElementById("chkBms").checked = sim.bmsOnline;
+      document.getElementById("chkImu").checked = sim.imuActive;
+      document.getElementById("chkFault").checked = sim.ctrlFault;
+      document.getElementById("chkBmsAlarm").checked = sim.bmsAlarm;
+      document.getElementById("chkBrake").checked = sim.isBraking;
+      document.getElementById("chkLock").checked = sim.steeringLock;
+    }
 
     document.querySelectorAll("[data-preset]").forEach(btn => {
       btn.onclick = () => {
@@ -1335,22 +1921,25 @@
         document.getElementById("toggleSimBtn").className = "";
         const p = btn.getAttribute("data-preset");
         sim.gear = "D";
+        sim.ctrlFault = false;
+        sim.bmsAlarm = false;
+        sim.isBraking = false;
+        sim.steeringLock = false;
+        sim.obdOnline = true;
+        sim.ctrlOnline = true;
+        sim.bmsOnline = true;
+        sim.imuActive = true;
         if (p === "idle") { sim.speed = 0; sim.powerW = 0; sim.soc = 88; sim.gear = "P"; sim.bleConnected = true; sim.navActive = false; }
         if (p === "cruise") { sim.speed = 46; sim.powerW = 1350; sim.soc = 78; sim.mode = "street"; sim.bleConnected = true; sim.navActive = false; }
         if (p === "boost") { sim.speed = 86; sim.powerW = 5400; sim.soc = 64; sim.mode = "sport"; sim.bleConnected = true; sim.navActive = false; }
         if (p === "regen") { sim.speed = 34; sim.powerW = -950; sim.soc = 71; sim.bleConnected = true; sim.navActive = false; }
         if (p === "lowbat") { sim.speed = 24; sim.powerW = 680; sim.soc = 12; sim.mode = "eco"; sim.bleConnected = true; sim.navActive = false; }
-        if (p === "gps") { sim.speed = 52; sim.powerW = 0; sim.soc = 80; sim.bleConnected = false; sim.navActive = false; }
+        if (p === "gps") { sim.speed = 52; sim.powerW = 0; sim.soc = 80; sim.bleConnected = false; sim.obdOnline = false; sim.ctrlOnline = false; sim.bmsOnline = false; sim.imuActive = false; sim.navActive = false; }
         if (p === "nav") { sim.speed = 42; sim.powerW = 1400; sim.soc = 82; sim.bleConnected = true; sim.navActive = true; sim.redLightSec = 18; sim.greenLight = false; }
         if (p === "nav_green") { sim.speed = 48; sim.powerW = 1650; sim.soc = 82; sim.bleConnected = true; sim.navActive = true; sim.redLightSec = 0; sim.greenLight = true; }
-        document.getElementById("slSpeed").value = sim.speed; document.getElementById("valSpeed").textContent = sim.speed;
-        document.getElementById("slPower").value = sim.powerW; document.getElementById("valPower").textContent = sim.powerW;
-        document.getElementById("slSoc").value = sim.soc; document.getElementById("valSoc").textContent = sim.soc;
-        document.getElementById("slRed").value = sim.redLightSec; document.getElementById("valRed").textContent = sim.redLightSec;
-        document.getElementById("selGear").value = sim.gear;
-        document.getElementById("selMode").value = sim.mode;
-        document.getElementById("chkNav").checked = sim.navActive;
-        document.getElementById("chkBle").checked = sim.bleConnected;
+        if (p === "ext_only") { sim.speed = 44; sim.powerW = 1750; sim.soc = 66; sim.mode = "street"; sim.bleConnected = false; sim.obdOnline = false; sim.ctrlOnline = true; sim.bmsOnline = true; sim.imuActive = true; sim.navActive = false; }
+        if (p === "fault_alarm") { sim.speed = 18; sim.powerW = -620; sim.soc = 16; sim.mode = "sport"; sim.bleConnected = true; sim.ctrlFault = true; sim.bmsAlarm = true; sim.isBraking = true; sim.navActive = false; }
+        syncSimControls();
       };
     });
 
@@ -1420,6 +2009,14 @@
         sim.mode = o.mode != null ? normalizeRideMode(o.mode) : "sport";
         sim.runState = o.runState != null ? String(o.runState) : (sim.speed > 0 ? "行驶" : "驻车");
         sim.bleConnected = o.bleConnected !== undefined ? Boolean(o.bleConnected) : true;
+        sim.obdOnline = o.obdOnline !== undefined ? Boolean(o.obdOnline) : sim.bleConnected;
+        sim.ctrlOnline = o.ctrlOnline !== undefined ? Boolean(o.ctrlOnline) : sim.bleConnected;
+        sim.bmsOnline = o.bmsOnline !== undefined ? Boolean(o.bmsOnline) : sim.bleConnected;
+        sim.imuActive = o.imuActive !== undefined ? Boolean(o.imuActive) : sim.bleConnected;
+        sim.ctrlFault = Boolean(o.ctrlFault);
+        sim.bmsAlarm = Boolean(o.bmsAlarm);
+        sim.isBraking = Boolean(o.isBraking);
+        sim.steeringLock = Boolean(o.steeringLock);
         sim.navActive = Boolean(o.navActive);
         sim.redLightSec = o.redLightSec != null ? Number(o.redLightSec) : 18;
         sim.greenLight = Boolean(o.greenLight);
