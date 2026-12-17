@@ -5,7 +5,7 @@
 - 在线实时试驾：[ZEEWHO 仪表在线预览站点](https://zeewho-labs.github.io/themes/)
 - 返回首页：[README.md](README.md)
 - 官方订阅源：[`feed.json`](https://raw.githubusercontent.com/zeewho-labs/themes/main/feed.json)
-- 当前收录主题：**9** 款
+- 当前收录主题：**10** 款
 
 ## 主题总览
 
@@ -13,6 +13,7 @@
 | --- | --- | :---: | :---: | :---: | --- | --- |
 | [阿基拉 1988 · 曜红光轨](#theme-com-zeewho-style-akira-88) | `AKIRA 88` | `v1.0.2` | `responsive` | 支持 | zeewho-labs | [ZIP (880.7 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.akira-88.zip) |
 | [EVA-01 · 初号机座舱](#theme-com-zeewho-style-eva-01) | `EVA-01` | `v1.0.3` | `responsive` | 支持 | zeewho-labs | [ZIP (3.49 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.eva-01.zip) |
+| [翻页波普 · 快乐小狗](#theme-com-zeewho-style-flipnote-pop) | `翻页波普` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (281.5 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.flipnote-pop.zip) |
 | [猪猪侠 · 五灵超星](#theme-com-zeewho-style-ggbond) | `猪猪侠` | `v1.2.5` | `responsive` | 支持 | zeewho-labs | [ZIP (456.7 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip) |
 | [澎湃座舱 · 无极光翼](#theme-com-zeewho-style-hypermi) | `澎湃车机` | `v1.5.2` | `responsive` | 支持 | zeewho-labs | [ZIP (684.5 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip) |
 | [KTM H88 · KISKA 竞速座舱](#theme-com-zeewho-style-ktm-h88) | `KTM H88` | `v1.0.8` | `responsive` | 支持 | zeewho-labs | [ZIP (1.52 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip) |
@@ -87,6 +88,42 @@
 | 红区阈值 (%) | `redlinePct` | `number` | `85` |
 | 显示前导零 | `showLeadingZeros` | `bool` | `true` |
 | 显示同步波形 | `showSyncScope` | `bool` | `true` |
+| 显示胎压 | `showTirePressure` | `bool` | `true` |
+| 显示顶底状态栏 | `showStatusBars` | `bool` | `true` |
+| 车速字号 (%) | `speedFontScale` | `number` | `100` |
+| 顶底栏字号 (%) | `barFontScale` | `number` | `100` |
+| 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
+
+</details>
+
+---
+
+<a id="theme-com-zeewho-style-flipnote-pop"></a>
+## 翻页波普 · 快乐小狗
+
+- **ID**：`com.zeewho.style.flipnote-pop` ｜ **版本**：`v1.0.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`60 FPS` ｜ **标签**：`翻页波普` `像素` `竞速` `导航`
+- **源码与下载**：[查看源码](themes/com.zeewho.style.flipnote-pop/) ｜ [下载主题包（281.5 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.flipnote-pop.zip)
+
+> 致敬 Flipnote 翻页动画的复古 1-bit 网点波普骑行仪表：暗墨防眩光漫画分镜座舱、随车速飞驰的透视弯道公路与像素棕榈树、闪电耳快乐小狗动态奔跑与加速残影、高对比电量填充大车速、双向功率波形、独立双轮胎压与无损高德导航分屏。
+
+![翻页波普 · 快乐小狗 - 城市巡航（1024×600）](previews/com.zeewho.style.flipnote-pop/cruise.png)
+
+| 导航分屏（1024×600） | 高功率加速（1024×600） | 多屏自适配 · 动能回充（848×480） |
+| :---: | :---: | :---: |
+| ![翻页波普 · 快乐小狗 - 导航分屏（1024×600）](previews/com.zeewho.style.flipnote-pop/nav.png) | ![翻页波普 · 快乐小狗 - 高功率加速（1024×600）](previews/com.zeewho.style.flipnote-pop/boost.png) | ![翻页波普 · 快乐小狗 - 多屏自适配 · 动能回充（848×480）](previews/com.zeewho.style.flipnote-pop/compact_regen.png) |
+
+<details>
+<summary>可调参数（11 项）</summary>
+
+| 参数名 | Key | 类型 | 默认值 |
+| --- | --- | :---: | --- |
+| 骑行模式 | `rideMode` | `select` | `"车辆同步"` |
+| 配色 | `palette` | `select` | `"模式联动"` |
+| 功率单位 | `powerUnit` | `select` | `"自适应"` |
+| 像素小狗 | `dogView` | `select` | `"动态切换"` |
+| 显示网点纹理 | `showDither` | `bool` | `true` |
+| 显示前导零 | `showLeadingZeros` | `bool` | `false` |
 | 显示胎压 | `showTirePressure` | `bool` | `true` |
 | 显示顶底状态栏 | `showStatusBars` | `bool` | `true` |
 | 车速字号 (%) | `speedFontScale` | `number` | `100` |

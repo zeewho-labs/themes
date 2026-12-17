@@ -34,6 +34,21 @@
       "themeId": "com.zeewho.style.eva-01"
     },
     {
+      "id": "com.zeewho.bubble.flipnote-pop",
+      "name": "翻页波普 · 快乐小狗",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "暗墨白边漫画硬投影、1-bit 棋盘网点角标与三色波普顶条点9图气泡，适配翻页波普主题。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/bubbles/com.zeewho.bubble.flipnote-pop/bubble.9.png",
+      "sha256": "062afff6b1708e313ff6df89fd3ad77547c65308496f0b6722cbc68e42f7bb28",
+      "sizeBytes": 3899,
+      "titleColor": "#FFD43B",
+      "bodyColor": "#F8FAFC",
+      "backgroundOpacity": 0.95,
+      "showProgressBar": true,
+      "themeId": "com.zeewho.style.flipnote-pop"
+    },
+    {
       "id": "com.zeewho.bubble.ggbond",
       "name": "猪猪侠 · 五灵气泡",
       "version": "1.0.0",
