@@ -170,6 +170,85 @@ def _render_bubble_art(spec: BubbleSpec) -> Image.Image:
             [x0 + 44 * S, y0 + 2 * S, x1 - 24 * S, y0 + 5 * S],
             fill=pal["highlight"],
         )
+    elif spec.style_kind == "flipnote_comic":
+        # Flipnote 复古波普漫画硬边阴影 + 1-bit 网点角标 + 三色像素顶条气泡
+        x0, y0, x1, y1 = 5 * S, 5 * S, (INNER_W - 9) * S, (INNER_H - 9) * S
+        r = 10 * S
+        off = 4 * S
+
+        draw = ImageDraw.Draw(canvas)
+        # 1) 硬边偏移波普粉阴影
+        draw.rounded_rectangle(
+            [x0 + off, y0 + off, x1 + off, y1 + off],
+            radius=r,
+            fill=pal["shadow"],
+        )
+
+        # 2) 主体深墨渐变填充
+        mask = Image.new("L", (w, h), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([x0, y0, x1, y1], radius=r, fill=255)
+        grad = _make_vertical_gradient(w, h, pal["bg_top"], pal["bg_bot"])
+        canvas.paste(grad, (0, 0), mask)
+
+        # 3) 内部 1-bit 棋盘网点角标（仅置于左右非拉伸区，保证 .9.png 拉伸不变形）
+        dither_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        dd = ImageDraw.Draw(dither_layer)
+        dot_step = 4 * S
+        dot_sz = 2 * S
+        dot_col = pal["dither"]
+        for gy in range(y0 + 8 * S, y1 - 6 * S, dot_step):
+            row_idx = (gy - y0) // dot_step
+            # 左下角落网点带
+            for gx in range(x0 + 6 * S, x0 + 44 * S, dot_step):
+                col_idx = (gx - x0) // dot_step
+                if (row_idx + col_idx) % 2 == 0 and (gx - x0) + (y1 - gy) < 46 * S:
+                    dd.rectangle([gx, gy, gx + dot_sz, gy + dot_sz], fill=dot_col)
+            # 右上角落网点带
+            for gx in range(x1 - 44 * S, x1 - 6 * S, dot_step):
+                col_idx = (gx - x0) // dot_step
+                if (row_idx + col_idx) % 2 == 0 and (x1 - gx) + (gy - y0) < 46 * S:
+                    dd.rectangle([gx, gy, gx + dot_sz, gy + dot_sz], fill=dot_col)
+        d_alpha = dither_layer.getchannel("A")
+        d_clipped = Image.new("L", (w, h), 0)
+        d_clipped.paste(d_alpha, (0, 0), mask)
+        dither_layer.putalpha(d_clipped)
+        canvas = Image.alpha_composite(canvas, dither_layer)
+
+        # 4) 顶部漫画强调色条（跨全宽平直无突变，安全适配水平拉伸）
+        bar_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        bd = ImageDraw.Draw(bar_layer)
+        bar_h = 5 * S
+        bd.rectangle([x0, y0, x1, y0 + bar_h], fill=pal["accent"])
+        # 左右两端点缀明黄与电光青像素色块（严格位于非拉伸区）
+        bd.rectangle([x0, y0, x0 + 40 * S, y0 + bar_h], fill=pal["accent2"])
+        bd.rectangle([x1 - 40 * S, y0, x1, y0 + bar_h], fill=pal["accent3"])
+        b_alpha = bar_layer.getchannel("A")
+        b_clipped = Image.new("L", (w, h), 0)
+        b_clipped.paste(b_alpha, (0, 0), mask)
+        bar_layer.putalpha(b_clipped)
+        canvas = Image.alpha_composite(canvas, bar_layer)
+
+        draw = ImageDraw.Draw(canvas)
+        # 5) 左上角迷你闪电小狗双耳像素微标（严格位于非拉伸角区）
+        ex, ey = x0 + 14 * S, y0 + 16 * S
+        draw.polygon(
+            [
+                (ex - 4 * S, ey + 2 * S),
+                (ex - 1 * S, ey - 5 * S),
+                (ex + 2 * S, ey - 1 * S),
+                (ex + 5 * S, ey - 4 * S),
+                (ex + 7 * S, ey + 2 * S),
+            ],
+            fill=pal["accent"],
+        )
+
+        # 6) 粗白墨漫画主边框
+        draw.rounded_rectangle(
+            [x0, y0, x1, y1],
+            radius=r,
+            outline=pal["border"],
+            width=int(2.4 * S),
+        )
     else:
         # 奢华圆润双框/星环光带气泡（适用于 HYPERMI / LEXUS-IS / LI-HALO / LUNE）
         x0, y0, x1, y1 = 5 * S, 5 * S, (INNER_W - 5) * S, (INNER_H - 6) * S
@@ -436,6 +515,28 @@ BUBBLE_SPECS: list[BubbleSpec] = [
             "inner_border": (147, 197, 253, 96),
             "accent": (16, 185, 129, 255),
             "highlight": (110, 231, 183, 122),
+        },
+    ),
+    BubbleSpec(
+        bubble_id="com.zeewho.bubble.flipnote-pop",
+        theme_id="com.zeewho.style.flipnote-pop",
+        name="翻页波普 · 快乐小狗",
+        description="暗墨白边漫画硬投影、1-bit 棋盘网点角标与三色波普顶条点9图气泡，适配翻页波普主题。",
+        title_color="#FFD43B",
+        body_color="#F8FAFC",
+        bg_opacity=0.95,
+        stretch=(54, 30, 126, 66),
+        content=(20, 14, 156, 80),
+        style_kind="flipnote_comic",
+        palette={
+            "bg_top": (20, 24, 44, 246),
+            "bg_bot": (11, 13, 24, 246),
+            "border": (241, 245, 255, 245),
+            "shadow": (255, 79, 163, 245),
+            "accent": (255, 79, 163, 255),
+            "accent2": (255, 212, 59, 255),
+            "accent3": (34, 211, 238, 255),
+            "dither": (255, 79, 163, 78),
         },
     ),
 ]
