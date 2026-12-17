@@ -17,6 +17,7 @@
     "supportsNavigation": true,
     "usesMapBackdrop": true,
     "continuousDynamic": true,
+    "usesImu": true,
     "preferredFps": 60
   },
   "settings": [

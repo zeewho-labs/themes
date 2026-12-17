@@ -52,7 +52,7 @@
   - `devkit/theme_cli.py`（`dev`/`check`/`pack`）、`devkit/build_feed.py`、`devkit/render_previews.py` 与 `devkit/build_pages.py` 已统一接入构建内联，会在校验、本地热重载预览、无头截图、在线站点构建与打 `.zip` 包时自动展开为独立单文件（含去重、路径校验与循环依赖检测），无需改动 App 端。
   - 当前内置模块与函数：
     - `shared/layout-fallback.js`：`resolveLayoutAPI`、`makeRect`、`copyMetricsWithSafe`
-    - `shared/telemetry.js`：`RIDE_MODE_LABELS`、`normalizeRideMode`、`formatRideModeLabel`、`parsePowerUnitMode`、`resolvePowerUseKw`、`formatPowerParts`、`resolveVdiffStatus`、`resolveScalePercent`、`formatCompassDirection`
+    - `shared/telemetry.js`：`RIDE_MODE_LABELS`、`normalizeRideMode`、`formatRideModeLabel`、`parsePowerUnitMode`、`resolvePowerUseKw`、`formatPowerParts`、`resolveVdiffStatus`、`resolveScalePercent`、`formatCompassDirection`、`isFiniteNumber`、`firstFiniteNumber`、`telemetryNumber`、`resolveHardwareTelemetry`、`enrichTelemetryFrame`、`formatHardwareSourceLabel`、`formatHardwareAlertText`、`formatHardwareBmsSummary`、`formatHardwareImuSummary`、`formatHardwareCtrlSummary`
     - `shared/color.js`：`sanitizeHexColor`、`hexToRgb`、`mixRgb`、`rgbStr`、`rgba`
   - **沉淀新公共函数可提 PR**：若开发过程中抽出了具备跨主题复用价值的纯逻辑工具（满足离线 `JavaScriptCore` 沙箱红线、不绑定单个主题的特定视觉风格、保持已有接口向后兼容），欢迎补充到 `devkit/shared/` 并同步更新本节清单，单独或随主题一并提交 PR。
 - **目录与预览图要求**：主题目录名必须与 `manifest.json` 的 `id` 完全一致，放在 `themes/<id>/` 下，并提供通过 `devkit/studio.html` 实渲染导出的 `1024x600` `preview.png`。
@@ -79,6 +79,7 @@
     "supportsNavigation": true,
     "usesMapBackdrop": true,
     "continuousDynamic": true,
+    "usesImu": false,
     "preferredFps": 15
   },
   "settings": [
@@ -115,8 +116,9 @@ ZeewhoTheme.register({
   - `drawNavViewport(x, y, w, h, { style: "seamless" | "bezel", accentColor, bgColor, radius, alpha })`（仅在 `data.nav && data.nav.active` 时调用）
 - 常用数据 `data`：
   - `data.speed`: `kmh`, `maxScaleKmh`, `maxKmh`, `avgKmh`, `source`, `history`
-  - `data.battery`: `soc`, `voltage`, `current`, `powerW`, `peakPowerW`, `peakRegenW`, `tempC`, `vdiffV`, `isCharging`
-  - `data.drive`: `gear`（行驶挡位 `"P"|"D"|"R"|null`）, `mode`（标准骑行状态键 `"eco"|"street"|"sport"|null`，与 0x59 01AA 一致，仅此三档）, `modeLabel`（标准骑行状态中文名 `"经济"|"街道"|"运动"|null`，展示用）, `isCruise`, `isFault`, `longitudinalG`, `leanDeg`, `rpm`, `motorTempC`, `controllerTempC`
+  - `data.battery`: `soc`, `voltage`, `current`, `powerW`, `peakPowerW`, `peakRegenW`, `tempC`, `mosTempC`, `vdiffV`, `cellMaxV`, `cellMinV`, `cellCount`, `soh`, `remainingAh`, `capacityAh`, `cycleCount`, `hasAlarm`, `brandId`, `isCharging`
+  - `data.drive`: `gear`（行驶挡位 `"P"|"D"|"R"|null`）, `mode`（标准骑行状态键 `"eco"|"street"|"sport"|null`，与 0x59 01AA 一致，仅此三档）, `modeLabel`（标准骑行状态中文名 `"经济"|"街道"|"运动"|null`，展示用）, `isCruise`, `isFault`, `faultText`, `longitudinalG`, `leanDeg`, `rpm`, `motorTempC`, `controllerTempC`
+  - `data.obd` / `data.controller` / `data.bms` / `data.imu` / `data.telemetry`：硬件透传对象（未连接或未开启时对应对象为 `null`，`data.telemetry` 为 `{}`；读取 `data.imu` 或 `data.telemetry["imu.*"]` 需在 `manifest.json` 声明 `capabilities.usesImu: true`，完整字段见 `docs/THEME_HARDWARE_TELEMETRY.md`）
   - `data.trip`: `rangeKm`, `odometerKm`, `distanceKm`, `durationSec`
   - `data.tire`: `frontBar`, `rearBar`, `frontTempC`, `rearTempC`
   - `data.nav`: `active`, `maneuver`, `turnDistanceM`, `remainDistanceM`, `remainTimeSec`, `roadName`, `nextRoadName`, `redLightSec`, `greenLight`

@@ -126,6 +126,9 @@ ZeewhoTheme.register({
   },
 
   onRender(ctx, d, state) {
+    const hw = resolveHardwareTelemetry(d);
+    d = enrichTelemetryFrame(d, hw);
+
     const L = resolveLayoutAPI();
     const m = L.metrics(d, state, { refW: 1024, refH: 600 });
     const u = m.u;
@@ -332,6 +335,7 @@ ZeewhoTheme.register({
 
     const vc = {
       u: u,
+      hw: hw,
       safe: safe,
       body: body,
       now: now,
@@ -2251,11 +2255,20 @@ function drawCentralSuspendedCore(ctx, cx, cy, R, d, vc) {
 function drawBottomModePlaque(ctx, cx, cy, R, vc) {
   const u = vc.u;
   const metal = vc.metal;
+  const hw = vc.hw;
   const py = cy + R * 0.735;
   const pFs = Math.max(9.5, Math.round(R * 0.064));
-  const label = vc.resolvedMode.plaque;
+  const alertTxt = formatHardwareAlertText(hw, "FAULT", 12);
+  let label = vc.resolvedMode.plaque;
+  if (alertTxt) {
+    label = alertTxt;
+  } else if (hw && hw.isBraking) {
+    label = "BRAKE";
+  } else if (hw && hw.imuActive && hw.leanDeg != null && Math.abs(hw.leanDeg) >= 3) {
+    label = vc.resolvedMode.plaque + " · " + formatHardwareImuSummary(hw).leanDirText;
+  }
   const tw = ctx.measureText(label, { size: pFs, font: "din", weight: "bold" }).width;
-  const pw = Math.min(R * 0.74, Math.max(R * 0.44, tw + 22 * u));
+  const pw = Math.min(R * 0.84, Math.max(R * 0.44, tw + 22 * u));
   const ph = Math.max(20, Math.round(R * 0.125));
   const px = cx - pw * 0.5;
   const topY = py - ph * 0.5;
@@ -2263,7 +2276,7 @@ function drawBottomModePlaque(ctx, cx, cy, R, vc) {
 
   traceChamferRect(ctx, px, topY, pw, ph, cham);
   ctx.fillPath("rgba(9, 12, 18, 0.90)", false);
-  ctx.strokePath(rgba(metal.line, 0.42), 1, "round", "miter", null);
+  ctx.strokePath(alertTxt ? rgba(FAULT_RGB, 0.85) : rgba(metal.line, 0.42), 1, "round", "miter", null);
 
   ctx.drawText(label, cx, py - 1 * u, {
     size: pFs,
@@ -2271,13 +2284,13 @@ function drawBottomModePlaque(ctx, cx, cy, R, vc) {
     weight: "bold",
     align: "center",
     baseline: "middle",
-    color: vc.resolvedMode.hasMode ? "#F0F5FC" : "#8A96A8",
+    color: alertTxt ? "#FF5C58" : ((hw && hw.isBraking) ? "#FF9F43" : (vc.resolvedMode.hasMode ? "#F0F5FC" : "#8A96A8")),
     maxWidth: pw - 12 * u
   });
 
   // Glowing mode-colored signature bottom accent line
   const lineW = pw * 0.62;
-  const accentRgb = vc.isSport ? REDLINE_RGB : vc.ringRgb;
+  const accentRgb = alertTxt ? FAULT_RGB : (vc.isSport ? REDLINE_RGB : vc.ringRgb);
   ctx.fillLinearGradient(
     cx - lineW * 0.5, topY + ph - 2.2 * u, lineW, Math.max(1.8, 2.2 * u),
     cx - lineW * 0.5, topY + ph, cx + lineW * 0.5, topY + ph,
@@ -2344,8 +2357,9 @@ function drawTopStatusBar(ctx, bar, d, vc) {
   drawConnectivityVectorIcon(ctx, curX + 7 * u, cy, 7 * u, vc.bleOn, d.speed && d.speed.source);
   curX += Math.round(18 * u);
 
+  const hw = vc.hw;
   const srcRaw = d.speed && d.speed.source ? String(d.speed.source).toUpperCase() : "NONE";
-  const connText = vc.bleOn ? "BLE" : (srcRaw === "GPS" ? "GPS" : "OFFLINE");
+  const connText = vc.bleOn ? formatHardwareSourceLabel(hw, 2) : (srcRaw === "GPS" ? "GPS" : "OFFLINE");
   const connCol = vc.bleOn ? "#DCE6F2" : (srcRaw === "GPS" ? "#56B2FF" : "#7A8699");
   const connStyle = { size: subFs, font: "din", weight: "bold", align: "left", baseline: "middle", color: connCol };
   ctx.drawText(connText, curX, cy, connStyle);
@@ -2409,10 +2423,14 @@ function drawTopStatusBar(ctx, bar, d, vc) {
 
   // Concurrent status telltale pills (up to 2 side-by-side when width allows, preventing CRUISE from being swallowed)
   const alertPills = [];
-  if (vc.isFault) {
-    alertPills.push({ label: "故障告警", col: "#FF3B30", alpha: vc.faultPulse });
+  const topAlertTxt = formatHardwareAlertText(hw, "故障告警", 10);
+  if (topAlertTxt) {
+    alertPills.push({ label: topAlertTxt, col: "#FF3B30", alpha: vc.faultPulse });
   }
-  if (vc.isCruise) {
+  if (hw && hw.anyLock && vc.speedKmh < 0.5 && alertPills.length < 2) {
+    alertPills.push({ label: hw.lockText, col: "#DCE6F2", alpha: 0.95 });
+  }
+  if (vc.isCruise && alertPills.length < 2) {
     alertPills.push({ label: "定速巡航", col: "#34E89E", alpha: 1.0 });
   }
   if (vc.isLowSoc && alertPills.length < 2) {
@@ -2518,18 +2536,21 @@ function drawBottomHealthBar(ctx, bar, d, badgeReserveW, vc) {
   const hasOdo = trip.odometerKm != null && isFinite(Number(trip.odometerKm));
   const odoVal = hasOdo ? Math.round(Number(trip.odometerKm)) + " km" : "-- km";
 
-  // 2. Motor / Battery Temp
+  // 2. Motor / Battery / MOS Temp
+  const hw = vc.hw;
   const hasMotT = drv.motorTempC != null && isFinite(Number(drv.motorTempC));
   const hasBatT = bat.tempC != null && isFinite(Number(bat.tempC));
-  const motStr = hasMotT ? Math.round(Number(drv.motorTempC)) + "°C" : "--°C";
-  const batStr = hasBatT ? Math.round(Number(bat.tempC)) + "°C" : "--°C";
-  const tempWarn = (hasMotT && Number(drv.motorTempC) >= 75) || (hasBatT && Number(bat.tempC) >= 50);
-  const tempVal = motStr + " / " + batStr;
+  const hasMosT = Boolean(hw && hw.mosTempC != null);
+  const motStr = hasMotT ? Math.round(Number(drv.motorTempC)) + "°" : "--°";
+  const batStr = hasBatT ? Math.round(Number(bat.tempC)) + "°" : "--°";
+  const tempWarn = (hasMotT && Number(drv.motorTempC) >= 75) || (hasBatT && Number(bat.tempC) >= 50) || (hasMosT && hw.mosTempC >= 65);
+  const tempVal = hasMosT ? (motStr + "/" + batStr + "/" + Math.round(hw.mosTempC) + "°") : (motStr + " / " + batStr);
 
   // 3. Cell Voltage Diff via shared resolveVdiffStatus
   const vdiff = resolveVdiffStatus(bat.vdiffV);
-  const vdiffVal = vdiff ? vdiff.text : "-- mV";
-  const vdiffCol = vdiff ? vdiff.color : "#647082";
+  const bmsAlarm = Boolean(hw && hw.bmsAlarm);
+  const vdiffVal = bmsAlarm ? "BMS 告警" : (vdiff ? vdiff.text : "-- mV");
+  const vdiffCol = bmsAlarm ? "#FF3B30" : (vdiff ? vdiff.color : "#647082");
 
   // 4. Compass Heading via shared formatCompassDirection
   const hasHead = gps.headingDeg != null && isFinite(Number(gps.headingDeg));
@@ -2538,7 +2559,7 @@ function drawBottomHealthBar(ctx, bar, d, badgeReserveW, vc) {
 
   const items = [
     { label: "总里程", val: odoVal, col: hasOdo ? "#DCE5F2" : "#647082" },
-    { label: "电机/电池", val: tempVal, col: tempWarn ? "#FF8A3D" : ((hasMotT || hasBatT) ? "#CBD5E4" : "#647082") },
+    { label: hasMosT ? "电/池/MOS" : "电机/电池", val: tempVal, col: tempWarn ? "#FF8A3D" : ((hasMotT || hasBatT) ? "#CBD5E4" : "#647082") },
     { label: "电芯压差", val: vdiffVal, col: vdiffCol },
     { label: "航向", val: headVal, col: hasHead ? "#CBD5E4" : "#647082" }
   ];

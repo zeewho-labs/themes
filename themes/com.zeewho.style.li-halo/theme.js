@@ -143,6 +143,9 @@ ZeewhoTheme.register({
   },
 
   onRender(ctx, d, state) {
+    const hw = resolveHardwareTelemetry(d);
+    d = enrichTelemetryFrame(d, hw);
+
     const L = resolveLayoutAPI();
     const m = L.metrics(d, state, { refW: 1024, refH: 600 });
     const safe = m.safe;
@@ -406,6 +409,7 @@ ZeewhoTheme.register({
       isRegen: isRegen,
       isCruise: isCruise,
       isFault: isFault,
+      hw: hw,
       validGear: validGear,
       modeKey: modeKey,
       powerUnitSetting: powerUnitSetting,
@@ -2487,8 +2491,9 @@ function drawTopLuxuryBar(ctx, x, y, w, h, d, state, cfg) {
   const midY = y + h * 0.52;
 
   let curX = x;
+  const hw = cfg.hw;
   const srcRgb = cfg.bleOn ? col.mid : COLOR_AD_BLUE_RGB;
-  const srcText = cfg.bleOn ? "BLE" : "GPS";
+  const srcText = cfg.bleOn ? formatHardwareSourceLabel(hw, 2) : "GPS";
   const badgeH = Math.max(18, Math.round(21 * sc));
   const badgeStyle = {
     size: Math.max(9.5, Math.round(11 * sc)),
@@ -2531,11 +2536,15 @@ function drawTopLuxuryBar(ctx, x, y, w, h, d, state, cfg) {
   const hhmm = (d && d.time && d.time.hhmm) || "--:--";
   ctx.drawText(hhmm, midX, midY, clockStyle);
 
+  const topAlert = formatHardwareAlertText(hw, "FAULT", 10);
   let stLabel = "READY";
   let stRgb = col.mid;
-  if (cfg.isFault) {
-    stLabel = "FAULT";
+  if (topAlert) {
+    stLabel = topAlert;
     stRgb = COLOR_WARN_RGB;
+  } else if (hw && hw.isBraking) {
+    stLabel = "BRAKE";
+    stRgb = [255, 159, 67];
   } else if (cfg.isCharging) {
     stLabel = "CHARGING";
     stRgb = COLOR_CHARGE_RGB;
@@ -2543,11 +2552,14 @@ function drawTopLuxuryBar(ctx, x, y, w, h, d, state, cfg) {
     stLabel = "AD CRUISE";
     stRgb = COLOR_AD_BLUE_RGB;
   } else if (cfg.isPark) {
-    stLabel = "PARK";
+    stLabel = (hw && hw.anyLock) ? hw.lockText : "PARK";
     stRgb = col.rim;
   } else if (!cfg.bleOn) {
     stLabel = "GPS";
     stRgb = col.rim;
+  } else if (hw && hw.imuActive && hw.leanDeg != null && Math.abs(hw.leanDeg) >= 3) {
+    stLabel = "READY · " + formatHardwareImuSummary(hw).leanDirText;
+    stRgb = col.mid;
   }
   const clockW = ctx.measureText(hhmm, clockStyle).width;
   const stX = midX + clockW * 0.5 + 12 * sc;
@@ -2558,10 +2570,11 @@ function drawTopLuxuryBar(ctx, x, y, w, h, d, state, cfg) {
       weight: "bold",
       align: "left",
       baseline: "middle",
-      color: rgba(mixRgb(stRgb, col.core, 0.35), cfg.isFault ? cfg.warnPulse : 0.88),
-      kern: 0.8 * sc
+      color: rgba(mixRgb(stRgb, col.core, 0.35), topAlert ? cfg.warnPulse : 0.88),
+      kern: 0.6 * sc,
+      maxWidth: Math.max(54, x + w * 0.78 - stX - 10 * sc)
     };
-    ctx.fillCircle(stX, midY, Math.max(2.1, 2.5 * sc), rgba(stRgb, cfg.isFault ? cfg.warnPulse : 0.92));
+    ctx.fillCircle(stX, midY, Math.max(2.1, 2.5 * sc), rgba(stRgb, topAlert ? cfg.warnPulse : 0.92));
     ctx.drawText(stLabel, stX + 6.5 * sc, midY + 0.5 * sc, stStyle);
   }
 
@@ -2656,52 +2669,60 @@ function drawBottomPlatinumBar(ctx, x, y, w, h, badgeReserveW, d, state, cfg) {
   });
   ctx.drawText(" km", c0 + odoW, midY + 0.5 * sc, lblStyle);
 
-  // 2) 电机 / 电池温度
+  // 2) 电机 / 电池 / MOS 温度
+  const hwTel = cfg.hw;
   const mTemp = d && d.drive && d.drive.motorTempC != null && isFinite(Number(d.drive.motorTempC))
     ? Math.round(Number(d.drive.motorTempC))
     : null;
   const bTemp = d && d.battery && d.battery.tempC != null && isFinite(Number(d.battery.tempC))
     ? Math.round(Number(d.battery.tempC))
     : null;
-  const tempTxt = (mTemp != null ? mTemp + "°" : "--") + " / " + (bTemp != null ? bTemp + "°" : "--");
+  const mosTemp = hwTel && hwTel.mosTempC != null ? Math.round(hwTel.mosTempC) : null;
+  const tempTxt = mosTemp != null
+    ? ((mTemp != null ? mTemp + "°" : "--") + "/" + (bTemp != null ? bTemp + "°" : "--") + "/" + mosTemp + "°")
+    : ((mTemp != null ? mTemp + "°" : "--") + " / " + (bTemp != null ? bTemp + "°" : "--"));
   let c1 = x + slotW;
-  ctx.drawText("机/电 ", c1, midY + 0.5 * sc, lblStyle);
-  c1 += ctx.measureText("机/电 ", lblStyle).width;
+  const tempLbl = mosTemp != null ? "机/电/M " : "机/电 ";
+  ctx.drawText(tempLbl, c1, midY + 0.5 * sc, lblStyle);
+  c1 += ctx.measureText(tempLbl, lblStyle).width;
   ctx.drawText(tempTxt, c1, midY, {
     size: valStyle.size,
     font: "din",
     weight: "semibold",
     align: "left",
     baseline: "middle",
-    color: (mTemp != null && mTemp >= 85) || (bTemp != null && bTemp >= 55) ? rgba(COLOR_WARN_RGB, 0.96) : valStyle.color,
+    color: (mTemp != null && mTemp >= 85) || (bTemp != null && bTemp >= 55) || (mosTemp != null && mosTemp >= 65) ? rgba(COLOR_WARN_RGB, 0.96) : valStyle.color,
     monoDigits: true,
-    maxWidth: Math.max(46, slotW - 44 * sc)
+    maxWidth: Math.max(46, slotW - 48 * sc)
   });
 
-  // 3) 电芯压差 ΔmV（克制高奢四级语义色，告别刺眼荧光绿）
+  // 3) 电芯压差 ΔmV / BMS 告警（克制高奢四级语义色，告别刺眼荧光绿）
   const vdiffInfo = resolveVdiffStatus(d && d.battery && d.battery.vdiffV, {
     colors: ["#5AC49A", "#68B4F0", "#E8B054", "#E5534B"]
   });
+  const bmsAlarm = Boolean(hwTel && hwTel.bmsAlarm);
   let c2 = x + slotW * 2;
   ctx.drawText("压差 ", c2, midY + 0.5 * sc, lblStyle);
   c2 += ctx.measureText("压差 ", lblStyle).width;
-  if (vdiffInfo) {
+  if (bmsAlarm || vdiffInfo) {
+    const vdText = bmsAlarm ? "BMS告警" : vdiffInfo.text;
+    const vdWarn = bmsAlarm || vdiffInfo.warn;
     const vdStyle = {
       size: valStyle.size,
       font: "din",
       weight: "semibold",
       align: "left",
       baseline: "middle",
-      color: vdiffInfo.color,
+      color: bmsAlarm ? "#E5534B" : vdiffInfo.color,
       monoDigits: true
     };
-    const vdTextW = ctx.measureText(vdiffInfo.text, vdStyle).width;
-    if (vdiffInfo.warn) {
+    const vdTextW = ctx.measureText(vdText, vdStyle).width;
+    if (vdWarn) {
       const pH = Math.max(18, Math.round(valStyle.size + 6 * sc));
       ctx.fillRect(c2 - 5 * sc, midY - pH * 0.5, vdTextW + 10 * sc, pH, rgba(COLOR_WARN_RGB, 0.22), 5 * sc);
       ctx.strokeRect(c2 - 5 * sc, midY - pH * 0.5, vdTextW + 10 * sc, pH, rgba(COLOR_WARN_RGB, 0.65), 0.9, 5 * sc);
     }
-    ctx.drawText(vdiffInfo.text, c2, midY, vdStyle);
+    ctx.drawText(vdText, c2, midY, vdStyle);
   } else {
     ctx.drawText("--", c2, midY, valStyle);
   }

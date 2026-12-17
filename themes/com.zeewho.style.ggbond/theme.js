@@ -15,6 +15,9 @@ ZeewhoTheme.register({
   },
 
   onRender(ctx, d, state) {
+    const hw = resolveHardwareTelemetry(d);
+    d = enrichTelemetryFrame(d, hw);
+
     const heroRed = String(d.settings.heroRed || "#E61E2A");
     const gold = String(d.settings.goldColor || "#FFD000");
     const callsign = String(d.settings.callsign || "GG BOND · FIVE ELEMENTS");
@@ -74,8 +77,10 @@ ZeewhoTheme.register({
     const isLowSoc = hasSoc && d.battery.soc <= 20;
     const isWarnSoc = hasSoc && d.battery.soc > 20 && d.battery.soc <= 35;
     const isRegen = Boolean(d.battery && d.battery.powerW != null && d.battery.powerW < -10);
-    const isFault = Boolean(d.drive && d.drive.isFault);
-    const isCruise = Boolean(d.drive && d.drive.isCruise);
+    const isFault = Boolean(hw.isFault);
+    const isBmsAlarm = Boolean(hw.bmsAlarm);
+    const isAnyAlert = Boolean(hw.hasAlert || hw.tiltWarn);
+    const isCruise = Boolean(hw.isCruise);
     const isBoost = state.smoothSpeed >= scaleMax * 0.72;
     const lowPulse = isLowSoc ? (0.45 + 0.55 * (0.5 + 0.5 * Math.sin(now * 8.0))) : 1.0;
 
@@ -134,22 +139,24 @@ ZeewhoTheme.register({
 
     // 2. T2 顶部状态眉栏
     const topMidY = z.topBar.y + z.topBar.h * 0.52;
-    const bleOn = Boolean(d.device && d.device.bleConnected);
+    const bleOn = Boolean(hw.anyHardware);
+    const srcLbl = formatHardwareSourceLabel(hw, 2);
     ctx.fillCircle(edgeL + 8 * u, topMidY, 4.5 * u, bleOn ? okGreen : gold);
-    ctx.drawText(bleOn ? "BLE" : "GPS", edgeL + 19 * u, topMidY, {
+    ctx.drawText(srcLbl, edgeL + 19 * u, topMidY, {
       size: 13 * u,
       font: "din",
       weight: "heavy",
       baseline: "middle",
       color: "#F1F5F9"
     });
-    ctx.drawText(callsign, edgeL + 54 * u, topMidY, {
+    const srcW = ctx.measureText(srcLbl, { size: 13 * u, font: "din", weight: "heavy" }).width;
+    ctx.drawText(callsign, edgeL + 26 * u + srcW, topMidY, {
       size: 12.5 * u,
       font: "din",
       weight: "bold",
       baseline: "middle",
       color: "rgba(255,208,0,0.82)",
-      maxWidth: Math.max(80, m.safe.w * 0.34 - (edgeL - m.safe.x) - 54 * u)
+      maxWidth: Math.max(64, m.safe.w * 0.34 - (edgeL - m.safe.x) - 26 * u - srcW)
     });
 
     ctx.drawText(d.time.hhmm || "--:--", midX, topMidY, {
@@ -313,21 +320,24 @@ ZeewhoTheme.register({
       kern: 1.2 * dScale
     });
 
-    // 挡位 / 骑行状态 / 巡航 / 故障胶囊
+    // 挡位 / 骑行状态 / 巡航 / 故障 / 锁具 / 制动胶囊
     const gearModeText = formatRideModeLabel(d.drive && d.drive.mode, d.drive && d.drive.modeLabel) || "";
     const gearBase = d.drive && d.drive.gear
       ? (gearModeText ? `${d.drive.gear} · ${gearModeText}` : d.drive.gear)
       : (bleOn ? "P · 驻车" : "GPS 骑行");
-    const pillText = isFault ? "车辆故障告警" : (isCruise ? `定速巡航 · ${gearBase}` : gearBase);
-    const pillW = 128 * dScale;
+    const alertLabel = formatHardwareAlertText(hw, "车辆故障告警", 12);
+    const pillText = isAnyAlert
+      ? alertLabel
+      : (hw.isBraking ? `制动 · ${gearBase}` : (hw.anyLock && state.smoothSpeed < 0.5 ? hw.lockText : (isCruise ? `定速巡航 · ${gearBase}` : gearBase)));
+    const pillW = 136 * dScale;
     const pillH = 28 * dScale;
     const pillY = cy + 55 * dScale;
     const pillR = pillH * 0.5;
 
-    if (isFault) {
+    if (isAnyAlert) {
       ctx.fillRect(cx - pillW / 2, pillY, pillW, pillH, alertRed, pillR);
       ctx.drawText(pillText, cx, pillY + pillH / 2, {
-        size: 13.5 * dScale, font: "din", weight: "heavy", align: "center", baseline: "middle", color: "#FFFFFF", maxWidth: pillW - 14 * dScale
+        size: 13 * dScale, font: "din", weight: "heavy", align: "center", baseline: "middle", color: "#FFFFFF", maxWidth: pillW - 14 * dScale
       });
     } else if (isCruise) {
       ctx.fillRect(cx - pillW / 2, pillY, pillW, pillH, "rgba(41,182,246,0.22)", pillR);
@@ -363,13 +373,16 @@ ZeewhoTheme.register({
     const socAccent = isLowSoc ? alertRed : (isWarnSoc ? "#FF9F0A" : gold);
     drawMechaModule(ctx, leftX, bCardY, leftW, topCardH, panelBg, panelBorder, socAccent, "left", u);
 
-    ctx.drawText(isLowSoc ? "低电量告警" : "剩余电量", leftX + lPad, bCardY + topCardH * 0.09, {
+    const socTitle = isBmsAlarm ? "BMS 告警" : (isLowSoc ? "低电量告警" : "剩余电量");
+    ctx.drawText(socTitle, leftX + lPad, bCardY + topCardH * 0.09, {
       size: Math.max(10.5, 12.5 * u),
       font: "din",
       weight: "bold",
-      color: isLowSoc ? alertRed : "rgba(255,255,255,0.58)"
+      color: (isLowSoc || isBmsAlarm) ? alertRed : "rgba(255,255,255,0.58)"
     });
-    const voltStr = d.battery && d.battery.voltage != null ? `${d.battery.voltage.toFixed(1)} V` : "-- V";
+    const bmsInfo = formatHardwareBmsSummary(hw);
+    const voltBase = d.battery && d.battery.voltage != null ? `${d.battery.voltage.toFixed(1)} V` : "-- V";
+    const voltStr = bmsInfo.sohText ? `${voltBase} · ${bmsInfo.sohText}` : voltBase;
     ctx.drawText(voltStr, leftX + leftW - lPad * 0.85, bCardY + topCardH * 0.09, {
       size: Math.max(11, 13.5 * u),
       font: "din",
@@ -480,7 +493,9 @@ ZeewhoTheme.register({
       ctx.drawText(peakStr, barPadX, pFootY, {
         size: Math.max(11, 13.5 * u), font: "din", weight: "semibold", baseline: "middle", color: "rgba(255,255,255,0.68)", monoDigits: true
       });
-      const curStr = d.battery && d.battery.current != null ? `${d.battery.current.toFixed(1)} A` : "-- A";
+      const curStr = hw.phaseCurrentA != null
+        ? `相 ${Math.round(hw.phaseCurrentA)} A`
+        : (d.battery && d.battery.current != null ? `${d.battery.current.toFixed(1)} A` : "-- A");
       ctx.drawText(curStr, leftX + leftW - lPad * 0.85, pFootY, {
         size: Math.max(11, 14 * u), font: "din", weight: "bold", align: "right", baseline: "middle", color: "rgba(255,255,255,0.78)", monoDigits: true
       });
@@ -561,16 +576,20 @@ ZeewhoTheme.register({
         const rTemp = d.tire && d.tire.rearTempC != null ? `${Math.round(d.tire.rearTempC)}°C` : "--°C";
         ctx.drawText(rTemp, midTireX + 18 * rScale, pCardY + botCardH * 0.70, { size: Math.max(11, 13.5 * u), font: "din", weight: "bold", color: "rgba(255,255,255,0.62)", monoDigits: true });
       } else {
+        const imuInfo = formatHardwareImuSummary(hw);
         ctx.drawText("骑行姿态与控制器", rightX + rPad, pCardY + botCardH * 0.09, {
-          size: Math.max(10.5, 12.5 * u), font: "din", weight: "bold", color: "rgba(255,255,255,0.58)"
+          size: Math.max(10.5, 12.5 * u), font: "din", weight: "bold", color: hw.tiltWarn ? alertRed : "rgba(255,255,255,0.58)"
         });
-        const lean = d.drive && d.drive.leanDeg != null ? `${Math.abs(Math.round(d.drive.leanDeg))}°` : "--°";
+        const lean = imuInfo.leanDirText;
         const ctrlT = d.drive && d.drive.controllerTempC != null ? `${Math.round(d.drive.controllerTempC)}°C` : "--°C";
-        const subSize = Math.round(Math.min(36 * sy, 38 * rScale));
-        ctx.drawText("倾角", rightX + rPad, pCardY + botCardH * 0.30, { size: Math.max(10, 12 * u), font: "din", color: "rgba(255,255,255,0.52)" });
-        ctx.drawText(lean, rightX + rPad, pCardY + botCardH * 0.44, { size: subSize, font: "din", weight: "heavy", color: "#FFFFFF", monoDigits: true });
-        ctx.drawText("电控温度", rightX + rightW * 0.5 + 10 * rScale, pCardY + botCardH * 0.30, { size: Math.max(10, 12 * u), font: "din", color: "rgba(255,255,255,0.52)" });
-        ctx.drawText(ctrlT, rightX + rightW * 0.5 + 10 * rScale, pCardY + botCardH * 0.44, { size: subSize, font: "din", weight: "heavy", color: "#FFFFFF", monoDigits: true });
+        const subSize = Math.round(Math.min(34 * sy, 36 * rScale));
+        ctx.drawText("倾角 / G值", rightX + rPad, pCardY + botCardH * 0.28, { size: Math.max(10, 11.5 * u), font: "din", color: "rgba(255,255,255,0.52)" });
+        ctx.drawText(lean, rightX + rPad, pCardY + botCardH * 0.42, { size: subSize, font: "din", weight: "heavy", color: hw.tiltWarn ? alertRed : "#FFFFFF", monoDigits: true });
+        ctx.drawText(imuInfo.gText, rightX + rPad, pCardY + botCardH * 0.72, { size: Math.max(10.5, 13 * u), font: "din", weight: "bold", color: gold, monoDigits: true });
+        ctx.drawText("电控 / MOS", rightX + rightW * 0.5 + 10 * rScale, pCardY + botCardH * 0.28, { size: Math.max(10, 11.5 * u), font: "din", color: "rgba(255,255,255,0.52)" });
+        ctx.drawText(ctrlT, rightX + rightW * 0.5 + 10 * rScale, pCardY + botCardH * 0.42, { size: subSize, font: "din", weight: "heavy", color: "#FFFFFF", monoDigits: true });
+        const mosStr = hw.mosTempC != null ? `MOS ${Math.round(hw.mosTempC)}°C` : (hw.throttlePct != null ? `油门 ${Math.round(hw.throttlePct)}%` : "--");
+        ctx.drawText(mosStr, rightX + rightW * 0.5 + 10 * rScale, pCardY + botCardH * 0.72, { size: Math.max(10.5, 13 * u), font: "din", weight: "bold", color: "rgba(255,255,255,0.68)", monoDigits: true });
       }
       ctx.restore();
     }
@@ -602,15 +621,17 @@ ZeewhoTheme.register({
     const motorT = d.drive && d.drive.motorTempC != null ? `电机 ${Math.round(d.drive.motorTempC)}°C` : "电机 --";
     const battT = d.battery && d.battery.tempC != null ? `电池 ${Math.round(d.battery.tempC)}°C` : "电池 --";
     const vdiff = d.battery && d.battery.vdiffV != null ? `压差 ${Math.round(d.battery.vdiffV * 1000)} mV` : "压差 --";
+    const mosPart = hw.mosTempC != null ? `     MOS ${Math.round(hw.mosTempC)}°C` : "";
+    const imuPart = hw.imuActive && hw.leanDeg != null ? `     倾角 ${Math.abs(Math.round(hw.leanDeg))}°` : "";
 
-    let centerHealth = `${motorT}     ${battT}     ${vdiff}`;
+    let centerHealth = `${motorT}     ${battT}${mosPart}     ${vdiff}${imuPart}`;
     if (navMix > 0.5 && showTire) {
       const fB = d.tire && d.tire.frontBar != null ? d.tire.frontBar.toFixed(1) : "--";
       const rB = d.tire && d.tire.rearBar != null ? d.tire.rearBar.toFixed(1) : "--";
       centerHealth = `胎压 ${fB}/${rB} bar     ${motorT}     ${battT}`;
     }
     ctx.drawText(centerHealth, midX, footMidY, {
-      size: 13.5 * u, font: "din", weight: "semibold", align: "center", baseline: "middle", color: "rgba(255,255,255,0.62)", monoDigits: true
+      size: 13.5 * u, font: "din", weight: "semibold", align: "center", baseline: "middle", color: isBmsAlarm ? alertRed : "rgba(255,255,255,0.62)", monoDigits: true, maxWidth: Math.max(160, m.safe.w * 0.56)
     });
 
     if (!m.showScreenInfo) {
