@@ -2,6 +2,7 @@
 // @include shared/layout-fallback.js
 // @include shared/telemetry.js
 // @include shared/color.js
+// @include shared/speed-battery-fill.js
 
 ZeewhoTheme.register({
   onInit(env, state) {
@@ -226,7 +227,8 @@ ZeewhoTheme.register({
       barFontScale: barFontScale,
       vehicle: vehicle,
       modeRailSheen: modeRailSheen,
-      navRideModeOverride: navRideModeOverride
+      navRideModeOverride: navRideModeOverride,
+      speedBatteryFill: resolveSpeedBatteryFill(d, rgbStr(smoothRgb))
     };
 
     // 2. Main Non-Navigation Stage & KISKA Ride Mode Switcher VFX
@@ -1390,7 +1392,7 @@ function drawRightSpeedModule(ctx, rect, vc) {
   const rightEdge = right - Math.round(2 * u);
   const centerY = spdTop + spdAvailH * 0.52;
 
-  drawKiskaSpeed3(ctx, rightEdge, centerY, digH, spdVal, vc.showGhostZeros);
+  drawKiskaSpeed3(ctx, rightEdge, centerY, digH, spdVal, vc.showGhostZeros, vc.speedBatteryFill);
 }
 
 function drawNavSafetyFooter(ctx, rect, d, vc) {
@@ -1717,9 +1719,10 @@ function drawCompactStatusFallback(ctx, safe, padX, d, vc) {
 // 6. Custom KISKA Chamfered & Slashed-Zero Vector Glyph Engine
 // ============================================================================
 
-function drawKiskaSpeed3(ctx, rightEdge, cy, h, speedVal, showGhostZeros) {
+function drawKiskaSpeed3(ctx, rightEdge, cy, h, speedVal, showGhostZeros, batterySpec) {
   const w = Math.round(h * 0.65);
   const gap = Math.round(h * 0.09);
+  const unfilledCol = batterySpec ? resolveSpeedUnfilledColor("#FFFFFF", batterySpec.fillColor) : "#FFFFFF";
 
   let chars;
   if (speedVal === null) {
@@ -1742,8 +1745,28 @@ function drawKiskaSpeed3(ctx, rightEdge, cy, h, speedVal, showGhostZeros) {
     const item = chars[i];
     if (item.ghost && !showGhostZeros) continue;
     const cx = rightEdge - (2 - i) * (w + gap) - w * 0.5;
-    const col = item.ghost ? "#21242B" : "#FFFFFF";
-    drawKiskaGlyph(ctx, item.ch, cx, cy, w, h, col, null, 0);
+    if (item.ghost) {
+      drawKiskaGlyph(ctx, item.ch, cx, cy, w, h, "#21242B", null, 0);
+    } else {
+      paintSpeedBatterySplit(
+        ctx,
+        {
+          x: cx - w * 0.5,
+          y: cy - h * 0.5,
+          w: w,
+          h: h,
+          padX: Math.max(8, w * 0.16),
+          padY: Math.max(4, h * 0.08)
+        },
+        batterySpec || null,
+        function () {
+          drawKiskaGlyph(ctx, item.ch, cx, cy, w, h, unfilledCol, null, 0);
+        },
+        function (fillColor) {
+          drawKiskaGlyph(ctx, item.ch, cx, cy, w, h, fillColor, null, 0);
+        }
+      );
+    }
   }
 }
 

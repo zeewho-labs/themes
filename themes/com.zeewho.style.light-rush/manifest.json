@@ -3,7 +3,7 @@
   "id": "com.zeewho.style.light-rush",
   "name": "极速光轨",
   "shortTag": "极速光轨",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "minApiVersion": 1,
   "author": "zeewho-labs",
   "description": "竞速仪表采用宽体斜杠数字、四排矩阵速度带与全画幅透视光轨。车速越过变色点，紫色光轨切换炽红能量涌浪；回充时显示反向青绿光带。",

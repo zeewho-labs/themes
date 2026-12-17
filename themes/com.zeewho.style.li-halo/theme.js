@@ -2,6 +2,7 @@
 // @include shared/layout-fallback.js
 // @include shared/telemetry.js
 // @include shared/color.js
+// @include shared/speed-battery-fill.js
 
 // ============================================================================
 // 理想星环 · 曜石鎏金 (Li Halo · Obsidian & Gold)
@@ -428,7 +429,8 @@ ZeewhoTheme.register({
       showStatusBars: showStatusBars,
       speedFontScale: speedFontScale,
       barFontScale: barFontScale,
-      colors: dynColors
+      colors: dynColors,
+      speedBatteryFill: resolveSpeedBatteryFill(d, rgbStr(dynColors.accent))
     };
 
     // ========================================================================
@@ -1024,7 +1026,8 @@ function drawHeroSpeedAndParkStage(ctx, midX, cy, availW, heroH, sc, d, state, c
       alwaysPerDigit: true,
       clipHalfFactor: 0.56,
       dimLeadingZeros: cfg.showLeadingZero,
-      ghostColor: rgba(col.rim, 0.20)
+      ghostColor: rgba(col.rim, 0.20),
+      batteryFill: cfg.speedBatteryFill
     });
     ctx.clearShadow();
 
@@ -2079,7 +2082,8 @@ function drawNavSplitSanctuaryStage(ctx, d, state, cfg) {
     alwaysPerDigit: true,
     clipHalfFactor: 0.55,
     dimLeadingZeros: cfg.showLeadingZero,
-    ghostColor: rgba(col.rim, 0.20)
+    ghostColor: rgba(col.rim, 0.20),
+    batteryFill: cfg.speedBatteryFill
   });
   ctx.clearShadow();
 
@@ -3182,6 +3186,7 @@ function drawRollingNumber(ctx, r, x, y, style, opts) {
   const align = o.align || s.align || "left";
   const baseAlpha = o.baseAlpha != null ? o.baseAlpha : 1;
   const fallbackText = o.fallbackText != null ? o.fallbackText : "--";
+  const batterySpec = o.batteryFill || null;
   const layout = computeRollingLayout(ctx, r, s, stX, o.maxWidth, fallbackText);
 
   if (layout.isFallback) {
@@ -3193,13 +3198,14 @@ function drawRollingNumber(ctx, r, x, y, style, opts) {
       align: align,
       baseline: s.baseline || "middle",
       monoDigits: true,
-      maxWidth: o.maxWidth
+      maxWidth: o.maxWidth,
+      skipBatteryFill: Boolean(batterySpec)
     };
     ctx.drawText(layout.fallbackText, x, y, fbStyle);
     return layout.renderedW;
   }
 
-  if (!r.animating && !o.alwaysPerDigit && !o.dimLeadingZeros) {
+  if (!r.animating && !o.alwaysPerDigit && !o.dimLeadingZeros && !batterySpec) {
     const txt = formatRollerStaticText(r);
     const staticStyle = {
       size: s.size,
@@ -3233,26 +3239,17 @@ function drawRollingNumber(ctx, r, x, y, style, opts) {
   }
 
   const fontSize = Number(s.size) || 24;
-  const baseCharStyle = {
+  const baseColor = s.color || "#FFFFFF";
+  const ghostCharStyle = {
     size: fontSize,
-    color: s.color || "#FFFFFF",
+    color: o.ghostColor || "rgba(235, 224, 210, 0.20)",
     font: s.font,
     weight: s.weight || "bold",
     align: "center",
     baseline: "middle",
-    monoDigits: true
+    monoDigits: true,
+    skipBatteryFill: Boolean(batterySpec)
   };
-  const ghostCharStyle = o.dimLeadingZeros
-    ? {
-        size: fontSize,
-        color: o.ghostColor || "rgba(235, 224, 210, 0.20)",
-        font: s.font,
-        weight: s.weight || "bold",
-        align: "center",
-        baseline: "middle",
-        monoDigits: true
-      }
-    : baseCharStyle;
 
   let leftX = x;
   if (align === "center") leftX = x - layout.renderedW * 0.5;
@@ -3266,57 +3263,101 @@ function drawRollingNumber(ctx, r, x, y, style, opts) {
     ctx.clipRect(leftX - clipPadX, y - clipHalfH, layout.renderedW + clipPadX * 2, clipHalfH * 2, 0);
   }
 
-  let curX = leftX;
   const travel = fontSize * 0.72;
   const sigDigits = Math.max(1, String(r.scaledInt).length);
 
-  if (r.signPres > 0.004) {
-    const sw = layout.slotSignW * r.signPres;
-    drawRollingGlyph(
-      ctx, "-", curX + sw * 0.5, y, (1 - r.signPres) * fontSize * 0.14,
-      layout.effStretchX * (0.80 + 0.20 * r.signPres), 0.80 + 0.20 * r.signPres,
-      Math.pow(r.signPres, 1.2), baseAlpha, baseCharStyle
-    );
-    curX += sw;
-  }
+  const renderPass = function (activeColor, mode) {
+    const activeCharStyle = {
+      size: fontSize,
+      color: activeColor,
+      font: s.font,
+      weight: s.weight || "bold",
+      align: "center",
+      baseline: "middle",
+      monoDigits: true,
+      skipBatteryFill: Boolean(batterySpec)
+    };
+    let curX = leftX;
 
-  for (let p = layout.highest; p >= 0; p--) {
-    const slot = r.slots[p];
-    const pres = slot.pres;
-    const sw = layout.slotDigitW * pres;
-    const isLeadingGhost = Boolean(o.dimLeadingZeros && r.decimals === 0 && p >= sigDigits);
-    const cStyle = isLeadingGhost ? ghostCharStyle : baseCharStyle;
-
-    if (pres > 0.004) {
-      const slotCx = curX + sw * 0.5;
-      const radix = getSlotRadix(p, r.wrapMod);
-      const lo = Math.floor(slot.pos);
-      const frac = slot.pos - lo;
-      const presScaleX = 0.86 + 0.14 * pres;
-      const presScaleY = 0.84 + 0.16 * pres;
-      const presAlpha = Math.pow(pres, 1.2);
-
-      if (frac < 0.0025 || frac > 0.9975) {
-        const snapped = frac > 0.5 ? (lo + 1) : lo;
-        const digitChar = String(((snapped % radix) + radix) % radix);
-        drawRollingGlyph(ctx, digitChar, slotCx, y, 0, layout.effStretchX * presScaleX, presScaleY, presAlpha, baseAlpha, cStyle);
-      } else {
-        const dLo = String(((lo % radix) + radix) % radix);
-        const dHi = String((((lo + 1) % radix) + radix) % radix);
-        const aLo = Math.pow(Math.cos(frac * Math.PI * 0.5), 2.0) * presAlpha;
-        const aHi = Math.pow(Math.cos((1 - frac) * Math.PI * 0.5), 2.0) * presAlpha;
-        const syLo = (1 - 0.34 * frac * frac) * presScaleY;
-        const syHi = (1 - 0.34 * (1 - frac) * (1 - frac)) * presScaleY;
-        drawRollingGlyph(ctx, dLo, slotCx, y, -frac * travel, layout.effStretchX * presScaleX, syLo, aLo, baseAlpha, cStyle);
-        drawRollingGlyph(ctx, dHi, slotCx, y, (1 - frac) * travel, layout.effStretchX * presScaleX, syHi, aHi, baseAlpha, cStyle);
+    if (r.signPres > 0.004) {
+      const sw = layout.slotSignW * r.signPres;
+      if (mode !== "ghost") {
+        drawRollingGlyph(
+          ctx, "-", curX + sw * 0.5, y, (1 - r.signPres) * fontSize * 0.14,
+          layout.effStretchX * (0.80 + 0.20 * r.signPres), 0.80 + 0.20 * r.signPres,
+          Math.pow(r.signPres, 1.2), baseAlpha, activeCharStyle
+        );
       }
       curX += sw;
     }
 
-    if (r.decimals > 0 && p === r.decimals) {
-      drawRollingGlyph(ctx, ".", curX + layout.slotDotW * 0.5, y, 0, layout.effStretchX, 1, 1, baseAlpha, baseCharStyle);
-      curX += layout.slotDotW;
+    for (let p = layout.highest; p >= 0; p--) {
+      const slot = r.slots[p];
+      const pres = slot.pres;
+      const sw = layout.slotDigitW * pres;
+      const isLeadingGhost = Boolean(o.dimLeadingZeros && r.decimals === 0 && p >= sigDigits);
+      const shouldDrawSlot = mode === "all" || (mode === "ghost" ? isLeadingGhost : !isLeadingGhost);
+      const cStyle = isLeadingGhost ? ghostCharStyle : activeCharStyle;
+
+      if (pres > 0.004) {
+        if (shouldDrawSlot) {
+          const slotCx = curX + sw * 0.5;
+          const radix = getSlotRadix(p, r.wrapMod);
+          const lo = Math.floor(slot.pos);
+          const frac = slot.pos - lo;
+          const presScaleX = 0.86 + 0.14 * pres;
+          const presScaleY = 0.84 + 0.16 * pres;
+          const presAlpha = Math.pow(pres, 1.2);
+
+          if (frac < 0.0025 || frac > 0.9975) {
+            const snapped = frac > 0.5 ? (lo + 1) : lo;
+            const digitChar = String(((snapped % radix) + radix) % radix);
+            drawRollingGlyph(ctx, digitChar, slotCx, y, 0, layout.effStretchX * presScaleX, presScaleY, presAlpha, baseAlpha, cStyle);
+          } else {
+            const dLo = String(((lo % radix) + radix) % radix);
+            const dHi = String((((lo + 1) % radix) + radix) % radix);
+            const aLo = Math.pow(Math.cos(frac * Math.PI * 0.5), 2.0) * presAlpha;
+            const aHi = Math.pow(Math.cos((1 - frac) * Math.PI * 0.5), 2.0) * presAlpha;
+            const syLo = (1 - 0.34 * frac * frac) * presScaleY;
+            const syHi = (1 - 0.34 * (1 - frac) * (1 - frac)) * presScaleY;
+            drawRollingGlyph(ctx, dLo, slotCx, y, -frac * travel, layout.effStretchX * presScaleX, syLo, aLo, baseAlpha, cStyle);
+            drawRollingGlyph(ctx, dHi, slotCx, y, (1 - frac) * travel, layout.effStretchX * presScaleX, syHi, aHi, baseAlpha, cStyle);
+          }
+        }
+        curX += sw;
+      }
+
+      if (r.decimals > 0 && p === r.decimals) {
+        if (mode !== "ghost") {
+          drawRollingGlyph(ctx, ".", curX + layout.slotDotW * 0.5, y, 0, layout.effStretchX, 1, 1, baseAlpha, activeCharStyle);
+        }
+        curX += layout.slotDotW;
+      }
     }
+  };
+
+  if (batterySpec) {
+    if (o.dimLeadingZeros) {
+      renderPass(baseColor, "ghost");
+    }
+    const glyphH = fontSize * 0.72;
+    const unfilledCol = resolveSpeedUnfilledColor(baseColor, batterySpec.fillColor);
+    paintSpeedBatterySplit(
+      ctx,
+      {
+        x: leftX,
+        y: y - glyphH * 0.5,
+        w: layout.renderedW,
+        h: glyphH,
+        padX: Math.max(24, fontSize * 0.45),
+        padY: Math.max(8, fontSize * 0.22)
+      },
+      batterySpec,
+      function () { renderPass(unfilledCol, "active"); },
+      function (fillColor) { renderPass(fillColor, "active"); }
+    );
+  } else {
+    renderPass(baseColor, "all");
   }
 
   if (shouldClip) ctx.restore();

@@ -1,6 +1,7 @@
 /// <reference path="../../devkit/types/zeewho-theme.d.ts" />
 // @include shared/layout-fallback.js
 // @include shared/telemetry.js
+// @include shared/speed-battery-fill.js
 
 ZeewhoTheme.register({
   onInit(env, state) {
@@ -289,6 +290,7 @@ ZeewhoTheme.register({
     // 中央巨幅纯白车速
     const speedInt = Math.round(state.smoothSpeed);
     const speedFontSize = Math.round(122 * dScale);
+    const speedBatterySpec = resolveSpeedBatteryFill(d, gold);
     if (isBoost) {
       ctx.drawText(String(speedInt), cx + 3 * dScale, cy - 17 * dScale, {
         size: speedFontSize,
@@ -297,10 +299,11 @@ ZeewhoTheme.register({
         align: "center",
         baseline: "middle",
         color: heroRed,
-        monoDigits: true
+        monoDigits: true,
+        skipBatteryFill: true
       });
     }
-    ctx.drawText(String(speedInt), cx, cy - 20 * dScale, {
+    drawSpeedBatteryText(ctx, String(speedInt), cx, cy - 20 * dScale, {
       size: speedFontSize,
       font: "din",
       weight: "heavy",
@@ -308,7 +311,7 @@ ZeewhoTheme.register({
       baseline: "middle",
       color: "#FFFFFF",
       monoDigits: true
-    });
+    }, speedBatterySpec);
 
     ctx.drawText("km/h", cx, cy + 38 * dScale, {
       size: 14 * dScale,
