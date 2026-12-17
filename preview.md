@@ -11,22 +11,22 @@
 
 | 主题 | 标签 | 版本 | 布局模式 | 导航支持 | 作者 | 下载包 |
 | --- | --- | :---: | :---: | :---: | --- | --- |
-| [阿基拉 1988 · 曜红光轨](#theme-com-zeewho-style-akira-88) | `AKIRA 88` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (878.0 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.akira-88.zip) |
-| [EVA-01 · 初号机座舱](#theme-com-zeewho-style-eva-01) | `EVA-01` | `v1.0.1` | `responsive` | 支持 | zeewho-labs | [ZIP (3.48 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.eva-01.zip) |
-| [猪猪侠 · 五灵超星](#theme-com-zeewho-style-ggbond) | `猪猪侠` | `v1.2.3` | `responsive` | 支持 | zeewho-labs | [ZIP (454.1 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip) |
-| [澎湃座舱 · 无极光翼](#theme-com-zeewho-style-hypermi) | `澎湃车机` | `v1.5.0` | `responsive` | 支持 | zeewho-labs | [ZIP (681.5 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip) |
-| [KTM H88 · KISKA 竞速座舱](#theme-com-zeewho-style-ktm-h88) | `KTM H88` | `v1.0.6` | `responsive` | 支持 | zeewho-labs | [ZIP (1.52 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip) |
-| [雷克萨斯 IS · 机械滑移表盘](#theme-com-zeewho-style-lexus-is) | `IS 机械表` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (710.6 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.lexus-is.zip) |
-| [理想星环 · 曜石鎏金](#theme-com-zeewho-style-li-halo) | `理想星环` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (567.0 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.li-halo.zip) |
-| [极速光轨](#theme-com-zeewho-style-light-rush) | `极速光轨` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (736.6 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.light-rush.zip) |
-| [比克 · 魔光对决](#theme-com-zeewho-style-piccolo) | `魔光对决` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (3.01 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.piccolo.zip) |
+| [阿基拉 1988 · 曜红光轨](#theme-com-zeewho-style-akira-88) | `AKIRA 88` | `v1.0.1` | `responsive` | 支持 | zeewho-labs | [ZIP (878.0 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.akira-88.zip) |
+| [EVA-01 · 初号机座舱](#theme-com-zeewho-style-eva-01) | `EVA-01` | `v1.0.2` | `responsive` | 支持 | zeewho-labs | [ZIP (3.48 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.eva-01.zip) |
+| [猪猪侠 · 五灵超星](#theme-com-zeewho-style-ggbond) | `猪猪侠` | `v1.2.4` | `responsive` | 支持 | zeewho-labs | [ZIP (454.1 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip) |
+| [澎湃座舱 · 无极光翼](#theme-com-zeewho-style-hypermi) | `澎湃车机` | `v1.5.1` | `responsive` | 支持 | zeewho-labs | [ZIP (681.5 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip) |
+| [KTM H88 · KISKA 竞速座舱](#theme-com-zeewho-style-ktm-h88) | `KTM H88` | `v1.0.7` | `responsive` | 支持 | zeewho-labs | [ZIP (1.52 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip) |
+| [雷克萨斯 IS · 机械滑移表盘](#theme-com-zeewho-style-lexus-is) | `IS 机械表` | `v1.0.1` | `responsive` | 支持 | zeewho-labs | [ZIP (710.6 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.lexus-is.zip) |
+| [理想星环 · 曜石鎏金](#theme-com-zeewho-style-li-halo) | `理想星环` | `v1.0.1` | `responsive` | 支持 | zeewho-labs | [ZIP (567.0 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.li-halo.zip) |
+| [极速光轨](#theme-com-zeewho-style-light-rush) | `极速光轨` | `v1.0.1` | `responsive` | 支持 | zeewho-labs | [ZIP (736.6 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.light-rush.zip) |
+| [比克 · 魔光对决](#theme-com-zeewho-style-piccolo) | `魔光对决` | `v1.0.1` | `responsive` | 支持 | zeewho-labs | [ZIP (3.01 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.piccolo.zip) |
 
 ---
 
 <a id="theme-com-zeewho-style-akira-88"></a>
 ## 阿基拉 1988 · 曜红光轨
 
-- **ID**：`com.zeewho.style.akira-88` ｜ **版本**：`v1.0.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **ID**：`com.zeewho.style.akira-88` ｜ **版本**：`v1.0.1` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
 - **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`20 FPS` ｜ **标签**：`AKIRA 88` `科幻` `竞速` `机械` `导航`
 - **源码与下载**：[查看源码](themes/com.zeewho.style.akira-88/) ｜ [下载主题包（878.0 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.akira-88.zip)
 
@@ -63,7 +63,7 @@
 <a id="theme-com-zeewho-style-eva-01"></a>
 ## EVA-01 · 初号机座舱
 
-- **ID**：`com.zeewho.style.eva-01` ｜ **版本**：`v1.0.1` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **ID**：`com.zeewho.style.eva-01` ｜ **版本**：`v1.0.2` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
 - **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`20 FPS` ｜ **标签**：`EVA-01` `科幻` `机械` `竞速` `导航`
 - **源码与下载**：[查看源码](themes/com.zeewho.style.eva-01/) ｜ [下载主题包（3.48 MB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.eva-01.zip)
 
@@ -100,7 +100,7 @@
 <a id="theme-com-zeewho-style-ggbond"></a>
 ## 猪猪侠 · 五灵超星
 
-- **ID**：`com.zeewho.style.ggbond` ｜ **版本**：`v1.2.3` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **ID**：`com.zeewho.style.ggbond` ｜ **版本**：`v1.2.4` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
 - **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`15 FPS` ｜ **标签**：`猪猪侠` `竞速` `机械` `导航`
 - **源码与下载**：[查看源码](themes/com.zeewho.style.ggbond/) ｜ [下载主题包（454.1 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip)
 
@@ -130,7 +130,7 @@
 <a id="theme-com-zeewho-style-hypermi"></a>
 ## 澎湃座舱 · 无极光翼
 
-- **ID**：`com.zeewho.style.hypermi` ｜ **版本**：`v1.5.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **ID**：`com.zeewho.style.hypermi` ｜ **版本**：`v1.5.1` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
 - **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`20 FPS` ｜ **标签**：`澎湃车机` `科幻` `竞速` `导航`
 - **源码与下载**：[查看源码](themes/com.zeewho.style.hypermi/) ｜ [下载主题包（681.5 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.hypermi.zip)
 
@@ -167,7 +167,7 @@
 <a id="theme-com-zeewho-style-ktm-h88"></a>
 ## KTM H88 · KISKA 竞速座舱
 
-- **ID**：`com.zeewho.style.ktm-h88` ｜ **版本**：`v1.0.6` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **ID**：`com.zeewho.style.ktm-h88` ｜ **版本**：`v1.0.7` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
 - **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`20 FPS` ｜ **标签**：`KTM H88` `竞速` `机械` `导航`
 - **源码与下载**：[查看源码](themes/com.zeewho.style.ktm-h88/) ｜ [下载主题包（1.52 MB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ktm-h88.zip)
 
@@ -203,7 +203,7 @@
 <a id="theme-com-zeewho-style-lexus-is"></a>
 ## 雷克萨斯 IS · 机械滑移表盘
 
-- **ID**：`com.zeewho.style.lexus-is` ｜ **版本**：`v1.0.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **ID**：`com.zeewho.style.lexus-is` ｜ **版本**：`v1.0.1` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
 - **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`20 FPS` ｜ **标签**：`IS 机械表` `机械` `竞速` `导航`
 - **源码与下载**：[查看源码](themes/com.zeewho.style.lexus-is/) ｜ [下载主题包（710.6 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.lexus-is.zip)
 
@@ -238,7 +238,7 @@
 <a id="theme-com-zeewho-style-li-halo"></a>
 ## 理想星环 · 曜石鎏金
 
-- **ID**：`com.zeewho.style.li-halo` ｜ **版本**：`v1.0.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **ID**：`com.zeewho.style.li-halo` ｜ **版本**：`v1.0.1` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
 - **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`20 FPS` ｜ **标签**：`理想星环` `极简` `科幻` `导航`
 - **源码与下载**：[查看源码](themes/com.zeewho.style.li-halo/) ｜ [下载主题包（567.0 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.li-halo.zip)
 
@@ -274,7 +274,7 @@
 <a id="theme-com-zeewho-style-light-rush"></a>
 ## 极速光轨
 
-- **ID**：`com.zeewho.style.light-rush` ｜ **版本**：`v1.0.0` ｜ **作者**：zeewho-labs
+- **ID**：`com.zeewho.style.light-rush` ｜ **版本**：`v1.0.1` ｜ **作者**：zeewho-labs
 - **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`24 FPS` ｜ **标签**：`极速光轨` `竞速` `科幻` `导航`
 - **源码与下载**：[查看源码](themes/com.zeewho.style.light-rush/) ｜ [下载主题包（736.6 KB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.light-rush.zip)
 
@@ -305,7 +305,7 @@
 <a id="theme-com-zeewho-style-piccolo"></a>
 ## 比克 · 魔光对决
 
-- **ID**：`com.zeewho.style.piccolo` ｜ **版本**：`v1.0.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **ID**：`com.zeewho.style.piccolo` ｜ **版本**：`v1.0.1` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
 - **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`60 FPS` ｜ **标签**：`魔光对决` `竞速` `机械` `科幻` `导航`
 - **源码与下载**：[查看源码](themes/com.zeewho.style.piccolo/) ｜ [下载主题包（3.01 MB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.piccolo.zip)
 
