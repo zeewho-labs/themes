@@ -1,6 +1,7 @@
 // @include shared/layout-fallback.js
 // @include shared/telemetry.js
 // @include shared/color.js
+// @include shared/speed-battery-fill.js
 
 const INK = '#F7FFE9';
 const PURE = '#FFFFFF';
@@ -527,7 +528,7 @@ function modeBadge(c, right, width, drive, heat) {
 }
 
 // T0 核心超宽车速数字（白炽双层发光 + 银灰斜杠前导零）
-function speedometer(c, x, span, kmh, settings, drive, heat) {
+function speedometer(c, x, span, kmh, settings, drive, heat, batterySpec) {
   const scale = resolveScalePercent(settings.speedFontScale, 0.8, 1.15);
   const badge = Math.min(212, span * 0.255);
   const unitW = Math.min(104, span * 0.125);
@@ -551,14 +552,33 @@ function speedometer(c, x, span, kmh, settings, drive, heat) {
     c.clearShadow();
   }
 
-  c.setShadow(24, glowTint, 0, 0);
-  lettering(
-    c, value, end, y, h,
-    '#F4FFE8',
-    showZero ? slotW : digitsW,
-    true, 18.5, PURE
+  const activeMaxW = showZero ? slotW : digitsW;
+  const activeSpec = Number.isFinite(kmh) ? (batterySpec || null) : null;
+  const unfilledOuter = activeSpec ? resolveSpeedUnfilledColor('#F4FFE8', activeSpec.fillColor) : '#F4FFE8';
+  const unfilledCore = activeSpec ? resolveSpeedUnfilledColor(PURE, activeSpec.fillColor) : PURE;
+
+  paintSpeedBatterySplit(
+    c,
+    {
+      x: end - activeMaxW,
+      y: y,
+      w: activeMaxW,
+      h: h,
+      padX: Math.max(24, h * 0.35),
+      padY: Math.max(12, h * 0.16)
+    },
+    activeSpec,
+    function () {
+      c.setShadow(24, glowTint, 0, 0);
+      lettering(c, value, end, y, h, unfilledOuter, activeMaxW, true, 18.5, unfilledCore);
+      c.clearShadow();
+    },
+    function (fillColor) {
+      c.setShadow(24, glowTint, 0, 0);
+      lettering(c, value, end, y, h, fillColor, activeMaxW, true, 18.5, fillColor);
+      c.clearShadow();
+    }
   );
-  c.clearShadow();
 
   c.setShadow(8, '#000000BB', 0, 1);
   lettering(c, 'KMH', end + 14, y + h - 30, 28, PURE, unitW, false, 10.5);
@@ -879,7 +899,8 @@ ZeewhoTheme.register({
 
     frame(c, w, state.heat);
     header(c, w, data, hw);
-    speedometer(c, x, right - x, kmh, settings, drive, state.heat);
+    const speedBatterySpec = resolveSpeedBatteryFill(data, MINT);
+    speedometer(c, x, right - x, kmh, settings, drive, state.heat, speedBatterySpec);
     footer(c, w, data);
     c.restore();
 

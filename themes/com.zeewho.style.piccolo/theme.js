@@ -2,6 +2,7 @@
 // @include shared/layout-fallback.js
 // @include shared/telemetry.js
 // @include shared/color.js
+// @include shared/speed-battery-fill.js
 
 // ============================================================================
 // 比克 · 魔光对决 (Piccolo · Makankosappo Duel)
@@ -344,7 +345,8 @@ ZeewhoTheme.register({
       barFontScale: barFontScale,
       dofMix: state.dofMix,
       duelOpacity: state.duelOpacity,
-      duelClock: state.duelClock
+      duelClock: state.duelClock,
+      speedBatteryFill: resolveSpeedBatteryFill(d, rgbStr(state.arcStartRgb))
     };
 
     // =========================================================================
@@ -1463,23 +1465,49 @@ function drawDialCentralReadout(ctx, cx, cy, R, vc) {
 
   ctx.save();
   ctx.setShadow(14 * u, "rgba(0, 0, 0, 0.88)", 0, 2 * u);
+  const batterySpec = vc.hasSpeed ? vc.speedBatteryFill : null;
   if (vc.hasSpeed && vc.showLeadingZeros && spdInt < 100) {
     const padded = ("000" + rawStr).slice(-3);
     const leadCount = 3 - rawStr.length;
     const dStyle = { size: spdFs, font: "din", weight: "heavy", align: "center", baseline: "middle", monoDigits: true };
     const slotW = Math.min(maxTextW / 3, Math.max(ctx.measureText("0", dStyle).width, ctx.measureText("8", dStyle).width));
     const startX = cx - slotW * 1.5;
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < leadCount; i++) {
       ctx.drawText(padded[i], startX + (i + 0.5) * slotW, spdY, {
         size: spdFs, font: "din", weight: "heavy", align: "center", baseline: "middle",
-        color: i < leadCount ? "rgba(235, 242, 240, 0.24)" : "#FFFFFF", monoDigits: true
+        color: "rgba(235, 242, 240, 0.24)", monoDigits: true, skipBatteryFill: true
       });
     }
+    const activeW = (3 - leadCount) * slotW;
+    const glyphH = spdFs * 0.72;
+    const unfilledCol = batterySpec ? resolveSpeedUnfilledColor("#FFFFFF", batterySpec.fillColor) : "#FFFFFF";
+    const drawActiveDigits = function (col) {
+      for (let i = leadCount; i < 3; i++) {
+        ctx.drawText(padded[i], startX + (i + 0.5) * slotW, spdY, {
+          size: spdFs, font: "din", weight: "heavy", align: "center", baseline: "middle",
+          color: col, monoDigits: true, skipBatteryFill: true
+        });
+      }
+    };
+    paintSpeedBatterySplit(
+      ctx,
+      {
+        x: startX + leadCount * slotW,
+        y: spdY - glyphH * 0.5,
+        w: activeW,
+        h: glyphH,
+        padX: Math.max(16, spdFs * 0.35),
+        padY: Math.max(6, spdFs * 0.18)
+      },
+      batterySpec,
+      function () { drawActiveDigits(unfilledCol); },
+      function (fillColor) { drawActiveDigits(fillColor); }
+    );
   } else {
-    ctx.drawText(rawStr, cx, spdY, {
+    drawSpeedBatteryText(ctx, rawStr, cx, spdY, {
       size: spdFs, font: "din", weight: "heavy", align: "center", baseline: "middle",
       color: vc.hasSpeed ? "#FFFFFF" : "#62736D", monoDigits: true, maxWidth: maxTextW
-    });
+    }, batterySpec);
   }
   ctx.clearShadow();
   ctx.restore();

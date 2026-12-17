@@ -2,6 +2,7 @@
 // @include shared/layout-fallback.js
 // @include shared/telemetry.js
 // @include shared/color.js
+// @include shared/speed-battery-fill.js
 
 // AKIRA 1988 · 曜红光轨 (com.zeewho.style.akira-88)
 // Spatial skeleton: Eccentric 240-deg open chronograph bezel + 3-layer crimson
@@ -338,7 +339,8 @@ ZeewhoTheme.register({
       showStatusBars: showStatusBars,
       speedFontScale: speedFontScale,
       barFontScale: barFontScale,
-      powerHistory: state.powerHistory || []
+      powerHistory: state.powerHistory || [],
+      speedBatteryFill: resolveSpeedBatteryFill(d, rgbStr(smoothBrightRgb))
     };
 
     // =========================================================================
@@ -851,7 +853,7 @@ function drawChronoBezel(ctx, cx, cy, r, d, vc, isCompactNav) {
   ctx.save();
   // Controlled setShadow #2: deep Space-Vision floating drop shadow
   ctx.setShadow(12 * u, "rgba(0, 0, 0, 0.92)", 0, 3 * u);
-  drawAkiraSpeed3(ctx, cx + r * 0.02, spdCy, digH, spdVal, vc.showLeadingZeros, vc.isPark, vc.isFault, u);
+  drawAkiraSpeed3(ctx, cx + r * 0.02, spdCy, digH, spdVal, vc.showLeadingZeros, vc.isPark, vc.isFault, u, vc.speedBatteryFill);
   ctx.clearShadow();
   ctx.restore();
 
@@ -2459,7 +2461,7 @@ function drawNoBarsFallbackStrip(ctx, rect, d, vc) {
 //    (Zero cross-platform font drift; slashed '0' drawn in two clean passes)
 // ============================================================================
 
-function drawAkiraSpeed3(ctx, cx, cy, h, speedVal, showLeadingZeros, isPark, isFault, u) {
+function drawAkiraSpeed3(ctx, cx, cy, h, speedVal, showLeadingZeros, isPark, isFault, u, batterySpec) {
   const charW = Math.round(h * 0.62);
   const gap = Math.round(h * 0.095);
   const totalW = charW * 3 + gap * 2;
@@ -2491,6 +2493,7 @@ function drawAkiraSpeed3(ctx, cx, cy, h, speedVal, showLeadingZeros, isPark, isF
   let drawCursor = showLeadingZeros ? startX : (cx - activeTotalW * 0.5 + charW * 0.5);
 
   const litCol = isFault ? ALERT_HEX : (isPark ? "#7A8494" : "#F8FAFE");
+  const unfilledCol = batterySpec ? resolveSpeedUnfilledColor(litCol, batterySpec.fillColor) : litCol;
   // Luxury smoked-glass extinguished VFD filament look for leading zeros
   const ghostFill = "rgba(18, 22, 30, 0.36)";
   const ghostStroke = "rgba(148, 168, 196, 0.24)";
@@ -2502,7 +2505,24 @@ function drawAkiraSpeed3(ctx, cx, cy, h, speedVal, showLeadingZeros, isPark, isF
     if (item.ghost) {
       drawAkiraGlyph(ctx, item.ch, drawCursor, cy, charW, h, ghostFill, ghostStroke, ghostLw);
     } else {
-      drawAkiraGlyph(ctx, item.ch, drawCursor, cy, charW, h, litCol);
+      paintSpeedBatterySplit(
+        ctx,
+        {
+          x: drawCursor - charW * 0.5,
+          y: cy - h * 0.5,
+          w: charW,
+          h: h,
+          padX: Math.max(8, charW * 0.16),
+          padY: Math.max(4, h * 0.08)
+        },
+        batterySpec || null,
+        function () {
+          drawAkiraGlyph(ctx, item.ch, drawCursor, cy, charW, h, unfilledCol);
+        },
+        function (fillColor) {
+          drawAkiraGlyph(ctx, item.ch, drawCursor, cy, charW, h, fillColor);
+        }
+      );
     }
     drawCursor += charW + gap;
   }

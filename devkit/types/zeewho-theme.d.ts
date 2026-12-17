@@ -190,6 +190,13 @@ declare interface ThemeImuData {
   readonly tiltHoldSec: number;
 }
 
+declare interface ThemeSpeedBatteryFill {
+  readonly enabled: boolean;
+  readonly soc?: number | null;
+  readonly fraction?: number | null;
+  readonly fillColor?: string | null;
+}
+
 declare interface ThemeFrameData {
   readonly time: {
     readonly nowSec: number;
@@ -283,6 +290,7 @@ declare interface ThemeFrameData {
   readonly bms?: ThemeBmsData | null;
   readonly imu?: ThemeImuData | null;
   readonly telemetry?: Record<string, number>;
+  readonly speedBatteryFill?: ThemeSpeedBatteryFill | null;
   readonly screen?: ThemeScreenInfo;
   readonly settings: Record<string, string | number | boolean>;
 }
@@ -302,6 +310,8 @@ declare interface ThemeTextStyle {
   strokeWidth?: number;
   maxWidth?: number;
   horizontal?: boolean;
+  /** 通知 ZeewhoApp 宿主引擎该文本已由主题自行处理电量色差，避免双重裁剪。 */
+  skipBatteryFill?: boolean;
 }
 
 declare interface ThemeImageOptions {

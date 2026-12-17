@@ -2,6 +2,7 @@
 // @include shared/layout-fallback.js
 // @include shared/telemetry.js
 // @include shared/color.js
+// @include shared/speed-battery-fill.js
 
 // EVA-01 · 初号机座舱 (com.zeewho.style.eva-01) — Round 6 VisionOS Frosted Glass × 4-Layer Cinema DoF
 // Spatial skeleton: Monumental Cross-Screen Hero Behind × Real-Time Optical Frosted Glass & Frameless 3D Speed In Front:
@@ -720,7 +721,8 @@ ZeewhoTheme.register({
       showStatusBars: showStatusBars,
       speedFontScale: speedFontScale,
       barFontScale: barFontScale,
-      powerHistory: state.powerHistory || []
+      powerHistory: state.powerHistory || [],
+      speedBatteryFill: resolveSpeedBatteryFill(d, rgbStr(neonRgb))
     };
 
     // =========================================================================
@@ -4785,9 +4787,24 @@ function drawEvaSpeed3(ctx, cx, cy, h, speedVal, vc, u, frameless3D) {
       }
 
       // Pass 1: Crisp ambient drop-shadow silhouette (Controlled setShadow #2; never combine clipPath + shadowBlur!)
+      const batterySpec = vc.speedBatteryFill || null;
+      const baseFaceHex = vc.isPark ? "#8A83A4" : "#F8F6FF";
+      const unfilledFaceCol = batterySpec
+        ? resolveSpeedUnfilledColor(baseFaceHex, batterySpec.fillColor)
+        : baseFaceHex;
+      const useGradientUnfilled = !batterySpec || unfilledFaceCol === baseFaceHex;
+
       ctx.save();
       ctx.setShadow((frameless3D ? 13 : 11) * sc, "rgba(0, 0, 0, 0.94)", frameless3D ? 1.5 * sc : 0, (frameless3D ? 4.0 : 3.0) * sc);
-      drawEvaGlyph(ctx, item.ch, drawCursor, cy, charW, h, vc.isPark ? "#8A83A4" : "#F2EEFF");
+      drawEvaGlyph(
+        ctx,
+        item.ch,
+        drawCursor,
+        cy,
+        charW,
+        h,
+        batterySpec ? "rgba(10, 8, 22, 0.92)" : (vc.isPark ? "#8A83A4" : "#F2EEFF")
+      );
       ctx.clearShadow();
       ctx.restore();
 
@@ -4795,15 +4812,43 @@ function drawEvaSpeed3(ctx, cx, cy, h, speedVal, vc, u, frameless3D) {
         drawEvaGlyph(ctx, item.ch, drawCursor - chromaOff, cy, charW, h, rgba(vc.purpleRgb, 0.46));
         drawEvaGlyph(ctx, item.ch, drawCursor + chromaOff, cy, charW, h, rgba(vc.neonRgb, 0.40));
       }
-      // Pass 2: Shadow-free vertical titanium enamel gradient face + crisp cold-silver sculpted rim edge!
-      if (vc.isFault) {
-        drawEvaGlyphGradient(ctx, item.ch, drawCursor, cy, charW, h, ["#FFFFFF", "#FFF2F4", "#FFDCE0"]);
-        drawEvaGlyph(ctx, item.ch, drawCursor, cy, charW, h, "rgba(0,0,0,0)", rgba(EVA_ALERT_RGB, 0.78), Math.max(1.1, 1.4 * sc));
-      } else if (!vc.isPark) {
-        drawEvaGlyphGradient(ctx, item.ch, drawCursor, cy, charW, h, ["#FFFFFF", "#F8F6FF", "#DDD5F6"]);
-        if (frameless3D) {
-          drawEvaGlyph(ctx, item.ch, drawCursor, cy, charW, h, "rgba(0,0,0,0)", "rgba(255, 255, 255, 0.52)", Math.max(0.95, 1.15 * sc));
+      // Pass 2: Shadow-free vertical titanium enamel gradient face + battery fill split + sculpted rim edge
+      const glyphBounds = {
+        x: drawCursor - charW * 0.5,
+        y: cy - h * 0.5,
+        w: charW,
+        h: h,
+        padX: Math.max(8, charW * 0.16),
+        padY: Math.max(4, h * 0.08)
+      };
+      paintSpeedBatterySplit(
+        ctx,
+        glyphBounds,
+        batterySpec,
+        function () {
+          if (vc.isFault) {
+            if (useGradientUnfilled) {
+              drawEvaGlyphGradient(ctx, item.ch, drawCursor, cy, charW, h, ["#FFFFFF", "#FFF2F4", "#FFDCE0"]);
+            } else {
+              drawEvaGlyph(ctx, item.ch, drawCursor, cy, charW, h, unfilledFaceCol);
+            }
+          } else if (vc.isPark) {
+            drawEvaGlyph(ctx, item.ch, drawCursor, cy, charW, h, unfilledFaceCol);
+          } else if (useGradientUnfilled) {
+            drawEvaGlyphGradient(ctx, item.ch, drawCursor, cy, charW, h, ["#FFFFFF", "#F8F6FF", "#DDD5F6"]);
+          } else {
+            drawEvaGlyph(ctx, item.ch, drawCursor, cy, charW, h, unfilledFaceCol);
+          }
+        },
+        function (fillColor) {
+          drawEvaGlyph(ctx, item.ch, drawCursor, cy, charW, h, fillColor);
         }
+      );
+
+      if (vc.isFault) {
+        drawEvaGlyph(ctx, item.ch, drawCursor, cy, charW, h, "rgba(0,0,0,0)", rgba(EVA_ALERT_RGB, 0.78), Math.max(1.1, 1.4 * sc));
+      } else if (!vc.isPark && frameless3D) {
+        drawEvaGlyph(ctx, item.ch, drawCursor, cy, charW, h, "rgba(0,0,0,0)", "rgba(255, 255, 255, 0.52)", Math.max(0.95, 1.15 * sc));
       }
     }
     drawCursor += charW + gap;
