@@ -1,6 +1,7 @@
 /// <reference path="../../devkit/types/zeewho-theme.d.ts" />
 // @include shared/layout-fallback.js
 // @include shared/telemetry.js
+// @include shared/speed-battery-fill.js
 
 const NIGHT_INK = {
   day: false, primary: "#FFFFFF", speed: "#FFFFFF", secondary: "#E6F0FA", muted: "#CAD5E2",
@@ -288,6 +289,7 @@ ZeewhoTheme.register({
       ctx.restore();
     }
 
+    const speedBatteryFill = resolveSpeedBatteryFill(d, ink.green);
     // 5. 主舞台中心内容（支持智驾主仪表 / 澎湃GT音乐 / 性能功率曲线，并在导航开启时无缝切换分屏）
     const nonNavAlpha = ZeewhoUtils.clamp(1 - state.navMix * 1.8, 0, 1);
     if (nonNavAlpha > 0.01) {
@@ -308,6 +310,7 @@ ZeewhoTheme.register({
           speedFontScale: speedFontScale,
           powerFontScale: powerFontScale,
           smoothPowerColor: smoothPowerColor,
+          speedBatteryFill: speedBatteryFill,
           baseAlpha: nonNavAlpha
         });
       } else {
@@ -328,6 +331,7 @@ ZeewhoTheme.register({
           modeLabel: modeLabel,
           powerUnit: powerUnit,
           smoothPowerColor: smoothPowerColor,
+          speedBatteryFill: speedBatteryFill,
           lowPulse: lowPulse,
           speedFontScale: speedFontScale,
           powerFontScale: powerFontScale,
@@ -356,6 +360,7 @@ ZeewhoTheme.register({
         modeKey: modeKey,
         powerUnit: powerUnit,
         smoothPowerColor: smoothPowerColor,
+        speedBatteryFill: speedBatteryFill,
         lowPulse: lowPulse,
         speedFontScale: speedFontScale,
         powerFontScale: powerFontScale,
@@ -1007,7 +1012,8 @@ function drawSu7DrivingHudStage(ctx, stageX, stageTop, stageW, stageH, d, state,
       align: "center",
       maxWidth: 202 * cScale,
       baseAlpha: driveAlpha,
-      clipHalfFactor: 0.54
+      clipHalfFactor: 0.54,
+      batteryFill: cfg.speedBatteryFill
     });
     ctx.clearShadow();
 
@@ -1711,6 +1717,7 @@ function drawPowerTelemetryCurveStage(ctx, stageX, stageTop, stageW, stageH, d, 
       align: "center",
       maxWidth: sideW - 28 * sc,
       baseAlpha: baseAlpha,
+      batteryFill: cfg.speedBatteryFill
     });
     ctx.drawText("km/h", sideX + (sideW - 12 * sc) * 0.5, spdBoxY + spdBoxH * 0.80, {
       size: Math.max(11, Math.round(13.5 * sc)),
@@ -1867,7 +1874,8 @@ function drawNavSplitHudStage(ctx, stageX, stageTop, stageW, stageH, d, state, c
     align: "center",
     maxWidth: leftPaneW * 0.90,
     baseAlpha: baseAlpha,
-    clipHalfFactor: 0.54
+    clipHalfFactor: 0.54,
+    batteryFill: cfg.speedBatteryFill
   });
   ctx.drawText("km/h", leftCx, midY + Math.round((-2 + 12 * nSpdSc) * sc), {
     size: Math.max(13, Math.round(17.5 * sc * (0.75 + 0.25 * nSpdSc))),
@@ -2298,7 +2306,8 @@ function drawWideText(ctx, text, x, y, stretchX, style) {
     weight: s.weight,
     align: s.align || "left",
     baseline: s.baseline || "middle",
-    monoDigits: s.monoDigits !== false
+    monoDigits: s.monoDigits !== false,
+    skipBatteryFill: Boolean(s.skipBatteryFill)
   };
   if (stretchX === 1) {
     ctx.drawText(text, x, y, drawStyle);
@@ -2899,18 +2908,64 @@ function drawRollingNumber(ctx, r, x, y, style, opts) {
   const align = o.align || s.align || "left";
   const baseAlpha = o.baseAlpha != null ? o.baseAlpha : 1;
   const fallbackText = o.fallbackText != null ? o.fallbackText : "--";
+  const batterySpec = o.batteryFill || null;
   if (!r || !r.valid || !r.animating) {
     const txt = r && r.valid ? formatRollerStaticText(r) : fallbackText;
+    const baseColor = s.color || "#FFFFFF";
     const staticStyle = {
       size: s.size,
-      color: s.color,
+      color: baseColor,
       font: s.font,
       weight: s.weight,
       align: align,
       baseline: s.baseline || "middle",
       monoDigits: true,
-      maxWidth: o.maxWidth
+      maxWidth: o.maxWidth,
+      skipBatteryFill: Boolean(batterySpec)
     };
+    const drawStaticWithColor = function (col) {
+      const colStyle = {
+        size: staticStyle.size,
+        color: col,
+        font: staticStyle.font,
+        weight: staticStyle.weight,
+        align: staticStyle.align,
+        baseline: staticStyle.baseline,
+        monoDigits: true,
+        maxWidth: staticStyle.maxWidth,
+        skipBatteryFill: true
+      };
+      if (stX !== 1 || o.maxWidth) {
+        return drawWideText(ctx, txt, x, y, stX, colStyle);
+      }
+      ctx.drawText(txt, x, y, colStyle);
+      return ctx.measureText(txt, colStyle).width;
+    };
+    if (batterySpec && r && r.valid) {
+      const fontSize = Number(s.size) || 24;
+      const rawW = ctx.measureText(txt, staticStyle).width * stX;
+      const renderedW = o.maxWidth ? Math.min(rawW, o.maxWidth) : rawW;
+      let leftX = x;
+      if (align === "center") leftX = x - renderedW * 0.5;
+      else if (align === "right") leftX = x - renderedW;
+      const glyphH = fontSize * 0.72;
+      const unfilledCol = resolveSpeedUnfilledColor(baseColor, batterySpec.fillColor);
+      paintSpeedBatterySplit(
+        ctx,
+        {
+          x: leftX,
+          y: y - glyphH * 0.5,
+          w: renderedW,
+          h: glyphH,
+          padX: Math.max(24, fontSize * 0.45),
+          padY: Math.max(8, fontSize * 0.22)
+        },
+        batterySpec,
+        function () { drawStaticWithColor(unfilledCol); },
+        function (fillColor) { drawStaticWithColor(fillColor); }
+      );
+      return renderedW;
+    }
     if (stX !== 1 || o.maxWidth) {
       return drawWideText(ctx, txt, x, y, stX, staticStyle);
     }
@@ -2920,15 +2975,7 @@ function drawRollingNumber(ctx, r, x, y, style, opts) {
 
   const layout = computeRollingLayout(ctx, r, s, stX, o.maxWidth, fallbackText);
   const fontSize = Number(s.size) || 24;
-  const charStyle = {
-    size: fontSize,
-    color: s.color || "#FFFFFF",
-    font: s.font,
-    weight: s.weight || "bold",
-    align: "center",
-    baseline: "middle",
-    monoDigits: true
-  };
+  const baseColor = s.color || "#FFFFFF";
 
   let leftX = x;
   if (align === "center") {
@@ -2945,99 +2992,132 @@ function drawRollingNumber(ctx, r, x, y, style, opts) {
     ctx.clipRect(leftX - clipPadX, y - clipHalfH, layout.renderedW + clipPadX * 2, clipHalfH * 2, 0);
   }
 
-  let curX = leftX;
   const travel = fontSize * 0.72;
+  const renderRollingSlots = function (slotColor) {
+    const charStyle = {
+      size: fontSize,
+      color: slotColor,
+      font: s.font,
+      weight: s.weight || "bold",
+      align: "center",
+      baseline: "middle",
+      monoDigits: true,
+      skipBatteryFill: Boolean(batterySpec)
+    };
+    let curX = leftX;
 
-  // 负号滑入槽
-  if (r.signPres > 0.004) {
-    const sw = layout.slotSignW * r.signPres;
-    const signAlpha = Math.pow(r.signPres, 1.2);
-    const signScale = 0.78 + 0.22 * r.signPres;
-    drawRollingGlyph(
-      ctx,
-      "-",
-      curX + sw * 0.5,
-      y,
-      (1 - r.signPres) * fontSize * 0.16,
-      layout.effStretchX * signScale,
-      signScale,
-      signAlpha,
-      baseAlpha,
-      charStyle
-    );
-    curX += sw;
-  }
-
-  // 高位 -> 低位逐槽绘制 3D 圆柱滚动滚轮
-  for (let p = layout.highest; p >= 0; p--) {
-    const slot = r.slots[p];
-    const pres = slot.pres;
-    const sw = layout.slotDigitW * pres;
-    if (pres > 0.004) {
-      const slotCx = curX + sw * 0.5;
-      const radix = getSlotRadix(p, r.wrapMod);
-      const lo = Math.floor(slot.pos);
-      const frac = slot.pos - lo;
-      const presScaleX = 0.84 + 0.16 * pres;
-      const presScaleY = 0.82 + 0.18 * pres;
-      const presAlpha = Math.pow(pres, 1.2);
-
-      if (frac < 0.0025 || frac > 0.9975) {
-        const snapped = frac > 0.5 ? (lo + 1) : lo;
-        const digitChar = String(((snapped % radix) + radix) % radix);
-        drawRollingGlyph(
-          ctx,
-          digitChar,
-          slotCx,
-          y,
-          0,
-          layout.effStretchX * presScaleX,
-          presScaleY,
-          presAlpha,
-          baseAlpha,
-          charStyle
-        );
-      } else {
-        const dLo = String(((lo % radix) + radix) % radix);
-        const dHi = String((((lo + 1) % radix) + radix) % radix);
-
-        // 离开数字（数值增加时向上滚出，减少时从上方滚入；3D 柱面透视压扁 + 边缘自然消隐零硬切）
-        const pLo = -frac;
-        const absLo = frac;
-        const aLo = Math.pow(Math.cos(absLo * Math.PI * 0.5), 2.15) * presAlpha;
-        const syLo = (1 - 0.36 * absLo * absLo) * presScaleY;
-        const sxLo = (1 - 0.10 * absLo * absLo) * presScaleX;
-        const yLo = pLo * travel;
-
-        // 进入数字（数值增加时从下方滚入，减少时向下滚出）
-        const pHi = 1 - frac;
-        const absHi = 1 - frac;
-        const aHi = Math.pow(Math.cos(absHi * Math.PI * 0.5), 2.15) * presAlpha;
-        const syHi = (1 - 0.36 * absHi * absHi) * presScaleY;
-        const sxHi = (1 - 0.10 * absHi * absHi) * presScaleX;
-        const yHi = pHi * travel;
-
-        // 急加速/急减速时的微弱方向运动残影（仅高速滚动时浮现，赋予 120Hz 视觉丝滑感）
-        if (r.motionEcho && Math.abs(slot.vel) > 3.2) {
-          const echoStrength = ZeewhoUtils.smoothstep((Math.abs(slot.vel) - 3.2) / 6.5);
-          const echoShift = ZeewhoUtils.clamp(slot.vel * 0.014, -0.13, 0.13) * travel;
-          if (aLo >= aHi) {
-            drawRollingGlyph(ctx, dLo, slotCx, y, yLo + echoShift, layout.effStretchX * sxLo, syLo, aLo * 0.13 * echoStrength, baseAlpha, charStyle);
-          } else {
-            drawRollingGlyph(ctx, dHi, slotCx, y, yHi + echoShift, layout.effStretchX * sxHi, syHi, aHi * 0.13 * echoStrength, baseAlpha, charStyle);
-          }
-        }
-
-        drawRollingGlyph(ctx, dLo, slotCx, y, yLo, layout.effStretchX * sxLo, syLo, aLo, baseAlpha, charStyle);
-        drawRollingGlyph(ctx, dHi, slotCx, y, yHi, layout.effStretchX * sxHi, syHi, aHi, baseAlpha, charStyle);
-      }
+    // 负号滑入槽
+    if (r.signPres > 0.004) {
+      const sw = layout.slotSignW * r.signPres;
+      const signAlpha = Math.pow(r.signPres, 1.2);
+      const signScale = 0.78 + 0.22 * r.signPres;
+      drawRollingGlyph(
+        ctx,
+        "-",
+        curX + sw * 0.5,
+        y,
+        (1 - r.signPres) * fontSize * 0.16,
+        layout.effStretchX * signScale,
+        signScale,
+        signAlpha,
+        baseAlpha,
+        charStyle
+      );
       curX += sw;
     }
 
-    if (r.decimals > 0 && p === r.decimals) {
-      drawRollingGlyph(ctx, ".", curX + layout.slotDotW * 0.5, y, 0, layout.effStretchX, 1, 1, baseAlpha, charStyle);
-      curX += layout.slotDotW;
+    // 高位 -> 低位逐槽绘制 3D 圆柱滚动滚轮
+    for (let p = layout.highest; p >= 0; p--) {
+      const slot = r.slots[p];
+      const pres = slot.pres;
+      const sw = layout.slotDigitW * pres;
+      if (pres > 0.004) {
+        const slotCx = curX + sw * 0.5;
+        const radix = getSlotRadix(p, r.wrapMod);
+        const lo = Math.floor(slot.pos);
+        const frac = slot.pos - lo;
+        const presScaleX = 0.84 + 0.16 * pres;
+        const presScaleY = 0.82 + 0.18 * pres;
+        const presAlpha = Math.pow(pres, 1.2);
+
+        if (frac < 0.0025 || frac > 0.9975) {
+          const snapped = frac > 0.5 ? (lo + 1) : lo;
+          const digitChar = String(((snapped % radix) + radix) % radix);
+          drawRollingGlyph(
+            ctx,
+            digitChar,
+            slotCx,
+            y,
+            0,
+            layout.effStretchX * presScaleX,
+            presScaleY,
+            presAlpha,
+            baseAlpha,
+            charStyle
+          );
+        } else {
+          const dLo = String(((lo % radix) + radix) % radix);
+          const dHi = String((((lo + 1) % radix) + radix) % radix);
+
+          // 离开数字（数值增加时向上滚出，减少时从上方滚入；3D 柱面透视压扁 + 边缘自然消隐零硬切）
+          const pLo = -frac;
+          const absLo = frac;
+          const aLo = Math.pow(Math.cos(absLo * Math.PI * 0.5), 2.15) * presAlpha;
+          const syLo = (1 - 0.36 * absLo * absLo) * presScaleY;
+          const sxLo = (1 - 0.10 * absLo * absLo) * presScaleX;
+          const yLo = pLo * travel;
+
+          // 进入数字（数值增加时从下方滚入，减少时向下滚出）
+          const pHi = 1 - frac;
+          const absHi = 1 - frac;
+          const aHi = Math.pow(Math.cos(absHi * Math.PI * 0.5), 2.15) * presAlpha;
+          const syHi = (1 - 0.36 * absHi * absHi) * presScaleY;
+          const sxHi = (1 - 0.10 * absHi * absHi) * presScaleX;
+          const yHi = pHi * travel;
+
+          // 急加速/急减速时的微弱方向运动残影（仅高速滚动时浮现，赋予 120Hz 视觉丝滑感）
+          if (r.motionEcho && Math.abs(slot.vel) > 3.2) {
+            const echoStrength = ZeewhoUtils.smoothstep((Math.abs(slot.vel) - 3.2) / 6.5);
+            const echoShift = ZeewhoUtils.clamp(slot.vel * 0.014, -0.13, 0.13) * travel;
+            if (aLo >= aHi) {
+              drawRollingGlyph(ctx, dLo, slotCx, y, yLo + echoShift, layout.effStretchX * sxLo, syLo, aLo * 0.13 * echoStrength, baseAlpha, charStyle);
+            } else {
+              drawRollingGlyph(ctx, dHi, slotCx, y, yHi + echoShift, layout.effStretchX * sxHi, syHi, aHi * 0.13 * echoStrength, baseAlpha, charStyle);
+            }
+          }
+
+          drawRollingGlyph(ctx, dLo, slotCx, y, yLo, layout.effStretchX * sxLo, syLo, aLo, baseAlpha, charStyle);
+          drawRollingGlyph(ctx, dHi, slotCx, y, yHi, layout.effStretchX * sxHi, syHi, aHi, baseAlpha, charStyle);
+        }
+        curX += sw;
+      }
+
+      if (r.decimals > 0 && p === r.decimals) {
+        drawRollingGlyph(ctx, ".", curX + layout.slotDotW * 0.5, y, 0, layout.effStretchX, 1, 1, baseAlpha, charStyle);
+        curX += layout.slotDotW;
+      }
     }
+  };
+
+  if (batterySpec) {
+    const glyphH = fontSize * 0.72;
+    const unfilledCol = resolveSpeedUnfilledColor(baseColor, batterySpec.fillColor);
+    paintSpeedBatterySplit(
+      ctx,
+      {
+        x: leftX,
+        y: y - glyphH * 0.5,
+        w: layout.renderedW,
+        h: glyphH,
+        padX: Math.max(24, fontSize * 0.45),
+        padY: Math.max(8, fontSize * 0.22)
+      },
+      batterySpec,
+      function () { renderRollingSlots(unfilledCol); },
+      function (fillColor) { renderRollingSlots(fillColor); }
+    );
+  } else {
+    renderRollingSlots(baseColor);
   }
 
   if (shouldClip) {

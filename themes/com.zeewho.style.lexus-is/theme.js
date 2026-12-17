@@ -2,6 +2,7 @@
 // @include shared/layout-fallback.js
 // @include shared/telemetry.js
 // @include shared/color.js
+// @include shared/speed-battery-fill.js
 
 const IS_START_DEG = 138;
 const IS_SWEEP_DEG = 264;
@@ -385,7 +386,8 @@ ZeewhoTheme.register({
       speedFontScale: speedFontScale,
       barFontScale: barFontScale,
       navMix: state.navMix,
-      slideSheen: state.slideSheen
+      slideSheen: state.slideSheen,
+      speedBatteryFill: resolveSpeedBatteryFill(d, rgbStr(liveRingRgb))
     };
 
     // =========================================================================
@@ -2187,7 +2189,7 @@ function drawCentralSuspendedCore(ctx, cx, cy, R, d, vc) {
   }
 
   const spdY = cy - R * 0.025;
-  ctx.drawText(spdStr, cx, spdY, {
+  drawSpeedBatteryText(ctx, spdStr, cx, spdY, {
     size: spdFs,
     font: "din",
     weight: "heavy",
@@ -2197,7 +2199,7 @@ function drawCentralSuspendedCore(ctx, cx, cy, R, d, vc) {
     glowColor: vc.hasSpeed ? rgba(vc.ringRgb, vc.isSport ? 0.28 : 0.20) : null,
     monoDigits: true,
     maxWidth: maxCoreTextW
-  });
+  }, vc.hasSpeed ? vc.speedBatteryFill : null);
 
   // --- Unit Caption ("km/h") ---
   const unitY = cy + R * 0.168;
