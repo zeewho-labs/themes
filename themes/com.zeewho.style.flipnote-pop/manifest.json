@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.style.flipnote-pop",
+  "name": "翻页波普 · 快乐小狗",
+  "shortTag": "翻页波普",
+  "version": "1.0.0",
+  "minApiVersion": 1,
+  "author": "zeewho-labs",
+  "authorUrl": "https://github.com/zeewho-labs/themes",
+  "description": "致敬 Flipnote 翻页动画的复古 1-bit 网点波普骑行仪表：暗墨防眩光漫画分镜座舱、随车速飞驰的透视弯道公路与像素棕榈树、闪电耳快乐小狗动态奔跑与加速残影、高对比电量填充大车速、双向功率波形、独立双轮胎压与无损高德导航分屏。",
+  "preview": "preview.png",
+  "appearance": "dark",
+  "tags": [
+    "pixel",
+    "racing",
+    "navigation"
+  ],
+  "layoutMode": "responsive",
+  "referenceSize": {
+    "width": 1024,
+    "height": 600
+  },
+  "capabilities": {
+    "supportsNavigation": true,
+    "usesMapBackdrop": true,
+    "continuousDynamic": true,
+    "usesImu": true,
+    "preferredFps": 60
+  },
+  "settings": [
+    {
+      "key": "rideMode",
+      "type": "select",
+      "label": "骑行模式",
+      "options": [
+        "车辆同步",
+        "运动",
+        "街道",
+        "经济"
+      ],
+      "default": "车辆同步"
+    },
+    {
+      "key": "palette",
+      "type": "select",
+      "label": "配色",
+      "options": [
+        "模式联动",
+        "落日波普",
+        "电光钴蓝",
+        "赤红过载"
+      ],
+      "default": "模式联动"
+    },
+    {
+      "key": "powerUnit",
+      "type": "select",
+      "label": "功率单位",
+      "options": [
+        "自适应",
+        "W",
+        "kW"
+      ],
+      "default": "自适应"
+    },
+    {
+      "key": "dogView",
+      "type": "select",
+      "label": "像素小狗",
+      "options": [
+        "动态切换",
+        "贴屏互动",
+        "公路奔跑",
+        "隐藏"
+      ],
+      "default": "动态切换"
+    },
+    {
+      "key": "showDither",
+      "type": "bool",
+      "label": "显示网点纹理",
+      "default": true
+    },
+    {
+      "key": "showLeadingZeros",
+      "type": "bool",
+      "label": "显示前导零",
+      "default": false
+    },
+    {
+      "key": "showTirePressure",
+      "type": "bool",
+      "label": "显示胎压",
+      "default": true
+    },
+    {
+      "key": "showStatusBars",
+      "type": "bool",
+      "label": "显示顶底状态栏",
+      "default": true
+    },
+    {
+      "key": "speedFontScale",
+      "type": "number",
+      "label": "车速字号 (%)",
+      "min": 75,
+      "max": 135,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "barFontScale",
+      "type": "number",
+      "label": "顶底栏字号 (%)",
+      "min": 80,
+      "max": 130,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "showScreenInfo",
+      "type": "bool",
+      "label": "显示屏幕信息",
+      "default": false
+    }
+  ],
+  "bubble": {
+    "id": "com.zeewho.bubble.flipnote-pop",
+    "name": "翻页波普 · 快乐小狗",
+    "image": "bubble/bubble.9.png",
+    "titleColor": "#FFD43B",
+    "bodyColor": "#F8FAFC",
+    "backgroundOpacity": 0.95,
+    "showProgressBar": true
+  }
+}
