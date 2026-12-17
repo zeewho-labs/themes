@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.bubble.flipnote-pop",
+  "name": "翻页波普 · 快乐小狗",
+  "version": "1.0.0",
+  "author": "zeewho-labs",
+  "themeId": "com.zeewho.style.flipnote-pop",
+  "description": "暗墨白边漫画硬投影、1-bit 棋盘网点角标与三色波普顶条点9图气泡，适配翻页波普主题。",
+  "image": "bubble.9.png",
+  "titleColor": "#FFD43B",
+  "bodyColor": "#F8FAFC",
+  "backgroundOpacity": 0.95,
+  "showProgressBar": true
+}
