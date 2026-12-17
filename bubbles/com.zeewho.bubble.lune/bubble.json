@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.bubble.lune",
+  "name": "鲸绮 · 深海月辉",
+  "version": "1.0.0",
+  "author": "zeewho-labs",
+  "themeId": "com.zeewho.style.lune",
+  "description": "深海鲸蓝底板与月白星辉柔光点9图气泡，适配鲸绮主题。",
+  "image": "bubble.9.png",
+  "titleColor": "#A5F3FC",
+  "bodyColor": "#F0FDFA",
+  "backgroundOpacity": 0.92,
+  "showProgressBar": true
+}

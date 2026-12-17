@@ -10,9 +10,16 @@
   "description": "复刻雷克萨斯 IS F SPORT 传承自 LFA 的立体拉丝钛合金机械表环仪表：精密滚花斜面金属表圈、悬浮发光指针、三模式冰蓝/冷白/炽红光晕、双翼弧形电量与功率回充条，以及高德导航触发的机械表环平滑右移分屏。",
   "preview": "preview.png",
   "appearance": "dark",
-  "tags": ["mechanical", "racing", "navigation"],
+  "tags": [
+    "mechanical",
+    "racing",
+    "navigation"
+  ],
   "layoutMode": "responsive",
-  "referenceSize": { "width": 1024, "height": 600 },
+  "referenceSize": {
+    "width": 1024,
+    "height": 600
+  },
   "capabilities": {
     "supportsNavigation": true,
     "usesMapBackdrop": true,
@@ -25,28 +32,45 @@
       "key": "rideMode",
       "type": "select",
       "label": "骑行模式",
-      "options": ["车辆同步", "运动", "街道", "经济"],
+      "options": [
+        "车辆同步",
+        "运动",
+        "街道",
+        "经济"
+      ],
       "default": "车辆同步"
     },
     {
       "key": "dialMetric",
       "type": "select",
       "label": "表环指针",
-      "options": ["车速", "功率", "转速"],
+      "options": [
+        "车速",
+        "功率",
+        "转速"
+      ],
       "default": "车速"
     },
     {
       "key": "metalFinish",
       "type": "select",
       "label": "表环材质",
-      "options": ["拉丝钛银", "曜石枪灰", "香槟铂金"],
+      "options": [
+        "拉丝钛银",
+        "曜石枪灰",
+        "香槟铂金"
+      ],
       "default": "拉丝钛银"
     },
     {
       "key": "powerUnit",
       "type": "select",
       "label": "功率单位",
-      "options": ["自适应", "W", "kW"],
+      "options": [
+        "自适应",
+        "W",
+        "kW"
+      ],
       "default": "自适应"
     },
     {
@@ -94,5 +118,14 @@
       "label": "显示屏幕信息",
       "default": false
     }
-  ]
+  ],
+  "bubble": {
+    "id": "com.zeewho.bubble.lexus-is",
+    "name": "IS 机械表 · 拉丝钛银",
+    "image": "bubble/bubble.9.png",
+    "titleColor": "#93C5FD",
+    "bodyColor": "#F1F5F9",
+    "backgroundOpacity": 0.93,
+    "showProgressBar": true
+  }
 }

@@ -10,9 +10,16 @@
   "description": "基于传统三区电摩仪表架构演进的全画幅自适应猪猪侠联名主题：中央五灵锁高对比时速环表、左右对称电量续航与双向功率翼舱、独立双轮胎压监测、高德导航分屏及屏幕分辨率比例显示。",
   "preview": "preview.png",
   "appearance": "dark",
-  "tags": ["racing", "mechanical", "navigation"],
+  "tags": [
+    "racing",
+    "mechanical",
+    "navigation"
+  ],
   "layoutMode": "responsive",
-  "referenceSize": { "width": 1024, "height": 600 },
+  "referenceSize": {
+    "width": 1024,
+    "height": 600
+  },
   "capabilities": {
     "supportsNavigation": true,
     "usesMapBackdrop": true,
@@ -21,10 +28,44 @@
     "preferredFps": 15
   },
   "settings": [
-    { "key": "heroRed", "type": "color", "label": "主色", "default": "#E61E2A" },
-    { "key": "goldColor", "type": "color", "label": "辅色", "default": "#FFD000" },
-    { "key": "callsign", "type": "text", "label": "联名铭牌", "default": "GG BOND · FIVE ELEMENTS" },
-    { "key": "showTire", "type": "bool", "label": "显示胎压", "default": true },
-    { "key": "showScreenInfo", "type": "bool", "label": "显示屏幕信息", "default": false }
-  ]
+    {
+      "key": "heroRed",
+      "type": "color",
+      "label": "主色",
+      "default": "#E61E2A"
+    },
+    {
+      "key": "goldColor",
+      "type": "color",
+      "label": "辅色",
+      "default": "#FFD000"
+    },
+    {
+      "key": "callsign",
+      "type": "text",
+      "label": "联名铭牌",
+      "default": "GG BOND · FIVE ELEMENTS"
+    },
+    {
+      "key": "showTire",
+      "type": "bool",
+      "label": "显示胎压",
+      "default": true
+    },
+    {
+      "key": "showScreenInfo",
+      "type": "bool",
+      "label": "显示屏幕信息",
+      "default": false
+    }
+  ],
+  "bubble": {
+    "id": "com.zeewho.bubble.ggbond",
+    "name": "猪猪侠 · 五灵气泡",
+    "image": "bubble/bubble.9.png",
+    "titleColor": "#FEF08A",
+    "bodyColor": "#FFFFFF",
+    "backgroundOpacity": 0.95,
+    "showProgressBar": true
+  }
 }

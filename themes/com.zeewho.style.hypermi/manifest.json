@@ -10,9 +10,16 @@
   "description": "1:1复刻小米SU7翻转仪表与九号五寸屏澎湃车机UI：珍珠白日间与纯黑夜间座舱、可关闭的数字跳动特效、对称动态变色氛围光柱、双向零点无极水平功率条、双侧弧形滚动速度标尺、SU7 Ultra黄金点阵氮气动效及高德导航无缝嵌入。",
   "preview": "preview.png",
   "appearance": "dark",
-  "tags": ["scifi", "racing", "navigation"],
+  "tags": [
+    "scifi",
+    "racing",
+    "navigation"
+  ],
   "layoutMode": "responsive",
-  "referenceSize": { "width": 1024, "height": 600 },
+  "referenceSize": {
+    "width": 1024,
+    "height": 600
+  },
   "capabilities": {
     "supportsNavigation": true,
     "usesMapBackdrop": true,
@@ -25,7 +32,14 @@
       "key": "centerView",
       "type": "select",
       "label": "座舱主视图",
-      "options": ["智驾主仪表", "智驾主仪表 · 日间", "澎湃GT音乐", "澎湃GT音乐 · 日间", "性能功率曲线", "性能功率曲线 · 日间"],
+      "options": [
+        "智驾主仪表",
+        "智驾主仪表 · 日间",
+        "澎湃GT音乐",
+        "澎湃GT音乐 · 日间",
+        "性能功率曲线",
+        "性能功率曲线 · 日间"
+      ],
       "default": "智驾主仪表"
     },
     {
@@ -38,21 +52,36 @@
       "key": "driveStyle",
       "type": "select",
       "label": "骑行模式",
-      "options": ["车辆同步", "运动 · 烈焰红", "街道 · 海湾蓝", "经济 · 极光绿"],
+      "options": [
+        "车辆同步",
+        "运动 · 烈焰红",
+        "街道 · 海湾蓝",
+        "经济 · 极光绿"
+      ],
       "default": "车辆同步"
     },
     {
       "key": "ambientGlow",
       "type": "select",
       "label": "氛围光晕",
-      "options": ["模式联动", "烈焰红", "海湾蓝", "极光绿", "关闭"],
+      "options": [
+        "模式联动",
+        "烈焰红",
+        "海湾蓝",
+        "极光绿",
+        "关闭"
+      ],
       "default": "模式联动"
     },
     {
       "key": "nitroFx",
       "type": "select",
       "label": "氮气动效",
-      "options": ["SU7 Ultra 点阵", "SU7 星芒流光", "关闭"],
+      "options": [
+        "SU7 Ultra 点阵",
+        "SU7 星芒流光",
+        "关闭"
+      ],
       "default": "SU7 Ultra 点阵"
     },
     {
@@ -68,14 +97,23 @@
       "key": "powerUnit",
       "type": "select",
       "label": "功率单位",
-      "options": ["自适应", "W", "kW"],
+      "options": [
+        "自适应",
+        "W",
+        "kW"
+      ],
       "default": "自适应"
     },
     {
       "key": "cockpitLayout",
       "type": "select",
       "label": "座舱布局",
-      "options": ["状态栏与灯柱", "仅状态栏", "仅灯柱", "精简"],
+      "options": [
+        "状态栏与灯柱",
+        "仅状态栏",
+        "仅灯柱",
+        "精简"
+      ],
       "default": "状态栏与灯柱"
     },
     {
@@ -111,5 +149,14 @@
       "label": "显示屏幕信息",
       "default": false
     }
-  ]
+  ],
+  "bubble": {
+    "id": "com.zeewho.bubble.hypermi",
+    "name": "澎湃座舱 · 海湾极光",
+    "image": "bubble/bubble.9.png",
+    "titleColor": "#BAE6FD",
+    "bodyColor": "#F8FAFC",
+    "backgroundOpacity": 0.92,
+    "showProgressBar": true
+  }
 }

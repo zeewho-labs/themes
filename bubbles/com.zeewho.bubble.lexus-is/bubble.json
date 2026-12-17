@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.bubble.lexus-is",
+  "name": "IS 机械表 · 拉丝钛银",
+  "version": "1.0.0",
+  "author": "zeewho-labs",
+  "themeId": "com.zeewho.style.lexus-is",
+  "description": "冷钛合金双框配 F SPORT 冰蓝高光点9图气泡，适配雷克萨斯 IS 主题。",
+  "image": "bubble.9.png",
+  "titleColor": "#93C5FD",
+  "bodyColor": "#F1F5F9",
+  "backgroundOpacity": 0.93,
+  "showProgressBar": true
+}

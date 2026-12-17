@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.bubble.hypermi",
+  "name": "澎湃座舱 · 海湾极光",
+  "version": "1.0.0",
+  "author": "zeewho-labs",
+  "themeId": "com.zeewho.style.hypermi",
+  "description": "海湾蓝青流光玻璃圆润点9图气泡，适配澎湃座舱主题。",
+  "image": "bubble.9.png",
+  "titleColor": "#BAE6FD",
+  "bodyColor": "#F8FAFC",
+  "backgroundOpacity": 0.92,
+  "showProgressBar": true
+}

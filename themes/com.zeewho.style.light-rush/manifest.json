@@ -9,9 +9,16 @@
   "description": "竞速仪表采用宽体斜杠数字、四排矩阵速度带与全画幅透视光轨。车速越过变色点，紫色光轨切换炽红能量涌浪；回充时显示反向青绿光带。",
   "preview": "preview.png",
   "appearance": "dark",
-  "tags": ["racing", "scifi", "navigation"],
+  "tags": [
+    "racing",
+    "scifi",
+    "navigation"
+  ],
   "layoutMode": "responsive",
-  "referenceSize": { "width": 1024, "height": 600 },
+  "referenceSize": {
+    "width": 1024,
+    "height": 600
+  },
   "capabilities": {
     "supportsNavigation": true,
     "usesMapBackdrop": true,
@@ -20,11 +27,61 @@
     "preferredFps": 24
   },
   "settings": [
-    { "key": "shiftKmh", "type": "number", "label": "变色车速 (km/h)", "min": 20, "max": 120, "step": 5, "default": 35 },
-    { "key": "powerUnit", "type": "select", "label": "功率单位", "options": ["自适应", "W", "kW"], "default": "kW" },
-    { "key": "speedFontScale", "type": "number", "label": "车速字号 (%)", "min": 80, "max": 115, "step": 5, "default": 100 },
-    { "key": "showLeadingZero", "type": "bool", "label": "显示前导零", "default": true },
-    { "key": "showTrails", "type": "bool", "label": "显示动态光轨", "default": true },
-    { "key": "showScreenInfo", "type": "bool", "label": "显示屏幕信息", "default": false }
-  ]
+    {
+      "key": "shiftKmh",
+      "type": "number",
+      "label": "变色车速 (km/h)",
+      "min": 20,
+      "max": 120,
+      "step": 5,
+      "default": 35
+    },
+    {
+      "key": "powerUnit",
+      "type": "select",
+      "label": "功率单位",
+      "options": [
+        "自适应",
+        "W",
+        "kW"
+      ],
+      "default": "kW"
+    },
+    {
+      "key": "speedFontScale",
+      "type": "number",
+      "label": "车速字号 (%)",
+      "min": 80,
+      "max": 115,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "showLeadingZero",
+      "type": "bool",
+      "label": "显示前导零",
+      "default": true
+    },
+    {
+      "key": "showTrails",
+      "type": "bool",
+      "label": "显示动态光轨",
+      "default": true
+    },
+    {
+      "key": "showScreenInfo",
+      "type": "bool",
+      "label": "显示屏幕信息",
+      "default": false
+    }
+  ],
+  "bubble": {
+    "id": "com.zeewho.bubble.light-rush",
+    "name": "极速光轨 · 霓虹紫焰",
+    "image": "bubble/bubble.9.png",
+    "titleColor": "#F0ABFC",
+    "bodyColor": "#FDF4FF",
+    "backgroundOpacity": 0.93,
+    "showProgressBar": true
+  }
 }

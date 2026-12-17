@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.bubble.eva-01",
+  "name": "初号机 · 战术装甲",
+  "version": "1.0.0",
+  "author": "zeewho-labs",
+  "themeId": "com.zeewho.style.eva-01",
+  "description": "初号机暗紫装甲切角框配荧光绿折角高光，适配 EVA-01 主题。",
+  "image": "bubble.9.png",
+  "titleColor": "#86EFAC",
+  "bodyColor": "#F5F3FF",
+  "backgroundOpacity": 0.94,
+  "showProgressBar": true
+}
