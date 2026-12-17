@@ -324,6 +324,39 @@
       cursor: pointer;
     }
 
+    .hw-toggle-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+      padding-top: 10px;
+      border-top: 1px solid #E9EDF2;
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+
+    .hw-toggle-title {
+      font-weight: 600;
+      color: var(--ink);
+      margin-right: 4px;
+    }
+
+    .hw-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .hw-check input[type="checkbox"] {
+      margin: 0;
+      width: 14px;
+      height: 14px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
     /* 右侧信息与参数面板 */
     .inspector {
       background: var(--panel);
@@ -737,6 +770,8 @@
             <button class="btn" type="button" data-preset="lowbat">低电告警</button>
             <button class="btn" type="button" data-preset="gps">纯 GPS</button>
             <button class="btn" type="button" data-preset="idle">驻车待机</button>
+            <button class="btn" type="button" data-preset="ext_only">外设直连</button>
+            <button class="btn" type="button" data-preset="fault_alarm">故障告警</button>
           </div>
 
           <div class="slider-grid">
@@ -761,6 +796,19 @@
               </div>
               <input id="slSoc" type="range" min="0" max="100" value="78" aria-label="剩余电量" />
             </div>
+          </div>
+
+          <div class="hw-toggle-bar" role="group" aria-label="硬件透传模拟开关">
+            <span class="hw-toggle-title">硬件透传</span>
+            <label class="hw-check"><input id="chkBle" type="checkbox" checked />蓝牙</label>
+            <label class="hw-check"><input id="chkObd" type="checkbox" checked />OBD</label>
+            <label class="hw-check"><input id="chkCtrl" type="checkbox" checked />控制器</label>
+            <label class="hw-check"><input id="chkBms" type="checkbox" checked />保护板</label>
+            <label class="hw-check"><input id="chkImu" type="checkbox" checked />陀螺仪</label>
+            <label class="hw-check"><input id="chkFault" type="checkbox" />故障</label>
+            <label class="hw-check"><input id="chkBmsAlarm" type="checkbox" />BMS告警</label>
+            <label class="hw-check"><input id="chkBrake" type="checkbox" />刹车</label>
+            <label class="hw-check"><input id="chkLock" type="checkbox" />龙头锁</label>
           </div>
         </div>
       </div>
@@ -878,6 +926,14 @@
       redLightSec: 18,
       greenLight: false,
       bleConnected: true,
+      obdOnline: true,
+      ctrlOnline: true,
+      bmsOnline: true,
+      imuActive: true,
+      ctrlFault: false,
+      bmsAlarm: false,
+      isBraking: false,
+      steeringLock: false,
       speedHistory: [12, 22, 31, 38, 44, 48, 52, 49, 46, 48],
     };
 
@@ -1347,6 +1403,111 @@
       const ble = sim.bleConnected;
       const pw = pixelW || canvasEl.width;
       const ph = pixelH || canvasEl.height;
+      const obdOn = Boolean(sim.obdOnline);
+      const ctrlOn = Boolean(sim.ctrlOnline);
+      const bmsOn = Boolean(sim.bmsOnline);
+      const imuOn = Boolean(sim.imuActive);
+      const anyHw = ble || obdOn || ctrlOn || bmsOn;
+      const hasFault = Boolean(sim.ctrlFault);
+      const hasBmsAlarm = Boolean(sim.bmsAlarm);
+      const isBraking = Boolean(sim.isBraking || (ctrlOn && sim.powerW < -120));
+      const faultDesc = hasFault ? "过流保护" : null;
+      const gearVal = normalizeGear(sim.gear);
+      const modeVal = normalizeRideMode(sim.mode);
+      const modeLbl = RIDE_MODE_LABELS[modeVal];
+      const currentA = sim.powerW / sim.voltage;
+      const throttleVal = Math.min(100, Math.round(speed * 1.1));
+      const rpmVal = Math.round(speed * 18);
+      const rangeVal = Math.round(sim.soc * 0.72);
+      const longG = Math.sin(simPhase * 1.4) * 0.28;
+      const leanVal = Math.sin(simPhase * 0.9) * 16;
+      const accelGVal = Math.hypot(longG, Math.sin(simPhase * 0.9) * 0.24);
+      const gyroDpsVal = Math.abs(Math.cos(simPhase * 0.9) * 28);
+      const cellBaseV = Number((sim.voltage / 20).toFixed(3));
+      const cellMaxV = Number((cellBaseV + (hasBmsAlarm ? 0.042 : 0.007)).toFixed(3));
+      const cellMinV = Number((cellBaseV - (hasBmsAlarm ? 0.042 : 0.007)).toFixed(3));
+      const vdiffVal = hasBmsAlarm ? 0.084 : 0.014;
+      const mosTempVal = hasBmsAlarm ? 68 : 37;
+      const remAh = Number((sim.soc * 0.32).toFixed(1));
+      const cellsArr = Array.from({ length: 20 }, (_, i) => Number((cellBaseV + Math.sin(i * 0.7) * 0.006).toFixed(3)));
+      const imuObj = imuOn ? {
+        active: true, hasReading: true,
+        accelX: Number((Math.sin(simPhase * 0.9) * 2.3).toFixed(2)),
+        accelY: Number((longG * 9.81).toFixed(2)), accelZ: 0.12,
+        accelG: Number(accelGVal.toFixed(2)), accelPeakG: Number(Math.max(accelGVal, 0.48).toFixed(2)),
+        gyroX: Number((Math.cos(simPhase * 0.9) * 18).toFixed(1)),
+        gyroY: Number((Math.sin(simPhase * 1.2) * 8).toFixed(1)),
+        gyroZ: Number((Math.sin(simPhase * 0.7) * 12).toFixed(1)),
+        gyroDps: Number(gyroDpsVal.toFixed(1)), gyroPeakDps: Number(Math.max(gyroDpsVal, 34).toFixed(1)),
+        leanDeg: Number(leanVal.toFixed(1)), leanAbsDeg: Number(Math.abs(leanVal).toFixed(1)),
+        tiltDeltaDeg: Number(Math.abs(leanVal).toFixed(1)), tiltPeakDeg: Number(Math.max(Math.abs(leanVal), 18.5).toFixed(1)),
+        tiltHoldSec: 0
+      } : null;
+      const obdObj = obdOn ? {
+        online: true, motorOnline: true, batteryOnline: true, dashOnline: true, rangeOnline: true,
+        speedKmh: speed, dashSpeedKmh: speed, rpm: rpmVal, throttle: throttleVal,
+        motorTempC: hasFault ? 86 : 48, subTempC: 41, busVoltageV: sim.voltage, busCurrentA: currentA, busPowerW: sim.powerW,
+        driveMode: modeVal, driveGear: gearVal, rawGearByte: gearVal === "P" ? 0 : (gearVal === "R" ? 2 : 1),
+        runState: gearVal === "P" ? 3 : 5, assistGear: 0, isCruise: false, dtcHex: hasFault ? "00040012" : "00000000",
+        soc: sim.soc, availableSoc: sim.soc, batteryVoltageV: sim.voltage, batteryCurrentA: currentA, batteryTempC: hasBmsAlarm ? 52 : 32,
+        isCharging: false, eba: 0, eae: 0, soeWh: Math.round(sim.soc * 23), rangeKm: rangeVal,
+        totalDistanceKm: 1286, tripRaw: 126, faultByte: hasFault ? 4 : 0, lightDriveByte: 1,
+        steeringLock: Boolean(sim.steeringLock), vehicleLock: false, seatLock: false
+      } : null;
+      const ctrlObj = ctrlOn ? {
+        online: true, brandId: "fardriver", speedKmh: speed, rpm: rpmVal, erpm: rpmVal * 16,
+        voltageV: sim.voltage, batteryCurrentA: currentA, phaseCurrentA: Number((Math.abs(currentA) * 1.85).toFixed(1)),
+        powerW: sim.powerW, controllerTempC: hasFault ? 72 : 41, motorTempC: hasFault ? 86 : 48, throttle: throttleVal,
+        dutyCycle: Math.min(98, Math.round(speed * 0.92)), isBraking, isCruise: false,
+        driveGear: gearVal, modeLabel: modeLbl, modeKey: modeVal, runState: gearVal === "P" ? 3 : 5,
+        soc: sim.soc, rangeKm: rangeVal, odometerKm: 1286, tripDistanceKm: 12.6,
+        faultBits: hasFault ? 16 : 0, faultCode: hasFault ? "E04" : null, faultDescription: faultDesc, hasFault,
+        detectedPolePairs: 16, detectedWheelCircumferenceMm: 1480, detectedGearRatio: 1
+      } : null;
+      const bmsObj = bmsOn ? {
+        online: true, brandId: "ant", soc: sim.soc, soh: 98, voltageV: sim.voltage, currentA: currentA, powerW: sim.powerW,
+        tempC: hasBmsAlarm ? 52 : 32, minTempC: 29, mosTempC: mosTempVal, vdiffV: vdiffVal, cellMaxV, cellMinV, cellCount: 20,
+        cells: cellsArr, temperatures: [hasBmsAlarm ? 52 : 32, 31, 30, 29], capacityAh: 32, remainingAh: remAh, cycleCount: 64,
+        protectionBits: hasBmsAlarm ? 1 : 0, warningBits: hasBmsAlarm ? 1 : 0, alarmBits: hasBmsAlarm ? 1 : 0, hasAlarm: hasBmsAlarm,
+        stateCode: sim.powerW < -20 ? 2 : (speed > 0.5 ? 4 : 1),
+        stateLabel: sim.powerW < -20 ? "充电" : (speed > 0.5 ? "放电" : "待机")
+      } : null;
+      const telemetryMap = { speed, peakSpeed: Math.max(64, speed), speedDrop: 0 };
+      if (imuObj) {
+        Object.assign(telemetryMap, {
+          "imu.accelG": imuObj.accelG, "imu.accelPeakG": imuObj.accelPeakG, "imu.gyroDps": imuObj.gyroDps,
+          "imu.gyroPeakDps": imuObj.gyroPeakDps, "imu.leanDeg": imuObj.leanDeg, "imu.leanAbsDeg": imuObj.leanAbsDeg,
+          "imu.tiltDeltaDeg": imuObj.tiltDeltaDeg, "imu.tiltPeakDeg": imuObj.tiltPeakDeg, "imu.tiltHoldSec": imuObj.tiltHoldSec,
+          "imu.gyroX": imuObj.gyroX, "imu.gyroY": imuObj.gyroY, "imu.gyroZ": imuObj.gyroZ,
+          "imu.accelX": imuObj.accelX, "imu.accelY": imuObj.accelY, "imu.accelZ": imuObj.accelZ
+        });
+      }
+      if (anyHw) {
+        Object.assign(telemetryMap, { power: sim.powerW, soc: sim.soc, voltage: sim.voltage, current: currentA, range: rangeVal });
+      }
+      if (obdObj) {
+        Object.assign(telemetryMap, {
+          "obd.speed": speed, "obd.rpm": rpmVal, "obd.motorTemp": obdObj.motorTempC, "obd.subTemp": 41,
+          "obd.voltage": sim.voltage, "obd.current": currentA, "obd.power": sim.powerW,
+          "obd.throttle": throttleVal, "obd.soc": sim.soc, "obd.batteryTemp": obdObj.batteryTempC, "obd.range": rangeVal,
+          "obd.frontTireBar": 2.4, "obd.rearTireBar": 2.6, "obd.frontTireTemp": 27, "obd.rearTireTemp": 31
+        });
+      }
+      if (ctrlObj) {
+        Object.assign(telemetryMap, {
+          "ctrl.speed": speed, "ctrl.rpm": rpmVal, "ctrl.voltage": sim.voltage, "ctrl.current": currentA,
+          "ctrl.phaseCurrent": ctrlObj.phaseCurrentA, "ctrl.power": sim.powerW, "ctrl.temp": ctrlObj.controllerTempC,
+          "ctrl.motorTemp": ctrlObj.motorTempC, "ctrl.throttle": throttleVal, "ctrl.duty": ctrlObj.dutyCycle,
+          "ctrl.soc": sim.soc, "ctrl.braking": isBraking ? 1 : 0, "ctrl.hasFault": hasFault ? 1 : 0
+        });
+      }
+      if (bmsObj) {
+        Object.assign(telemetryMap, {
+          "bms.soc": sim.soc, "bms.voltage": sim.voltage, "bms.current": currentA, "bms.power": sim.powerW,
+          "bms.temp": bmsObj.tempC, "bms.mosTemp": mosTempVal, "bms.vdiff": vdiffVal, "bms.cellMax": cellMaxV,
+          "bms.cellMin": cellMinV, "bms.soh": 98, "bms.hasAlarm": hasBmsAlarm ? 1 : 0
+        });
+      }
       return {
         time: {
           nowSec, dt, epochMs: d.getTime(),
@@ -1361,26 +1522,29 @@
           maxKmh: Math.max(64, speed), avgKmh: 36.4, maxScaleKmh: 100, history: sim.speedHistory
         },
         drive: {
-          gear: ble ? normalizeGear(sim.gear) : null,
-          mode: ble ? normalizeRideMode(sim.mode) : null,
-          modeLabel: ble ? RIDE_MODE_LABELS[normalizeRideMode(sim.mode)] : null,
+          gear: ble ? gearVal : null,
+          mode: ble ? modeVal : null,
+          modeLabel: ble ? modeLbl : null,
           runState: ble ? (sim.runState || (speed > 0 ? "行驶" : "驻车")) : null,
-          isCruise: false, isFault: false,
-          longitudinalG: Math.sin(simPhase * 1.4) * 0.28,
-          leanDeg: Math.sin(simPhase * 0.9) * 16,
-          throttlePct: ble ? Math.min(100, Math.round(speed * 1.1)) : null,
-          rpm: ble ? Math.round(speed * 18) : null,
-          motorTempC: ble ? 48 : null, controllerTempC: ble ? 41 : null
+          isCruise: false, isFault: ble ? hasFault : false, faultText: ble ? faultDesc : null,
+          longitudinalG: imuOn ? longG : 0,
+          leanDeg: imuOn ? leanVal : null,
+          throttlePct: ble ? throttleVal : null,
+          rpm: ble ? rpmVal : null,
+          motorTempC: ble ? (hasFault ? 86 : 48) : null, controllerTempC: ble ? (hasFault ? 72 : 41) : null
         },
         battery: {
           soc: ble ? sim.soc : null, voltage: ble ? sim.voltage : null,
-          current: ble ? sim.powerW / sim.voltage : null,
+          current: ble ? currentA : null,
           powerW: ble ? sim.powerW : null, busPowerW: ble ? sim.powerW : null,
           peakPowerW: 3200, peakRegenW: -820,
-          tempC: ble ? 32 : null, vdiffV: ble ? 0.014 : null, nominalV: ble ? 72 : null,
-          isCharging: false, source: ble ? "smart_bms" : "none", energyWh: 420
+          tempC: ble ? (hasBmsAlarm ? 52 : 32) : null, mosTempC: (ble && bmsOn) ? mosTempVal : null,
+          vdiffV: ble ? vdiffVal : null, cellMaxV: (ble && bmsOn) ? cellMaxV : null, cellMinV: (ble && bmsOn) ? cellMinV : null, cellCount: (ble && bmsOn) ? 20 : null,
+          soh: (ble && bmsOn) ? 98 : null, remainingAh: (ble && bmsOn) ? remAh : null, capacityAh: (ble && bmsOn) ? 32 : null, cycleCount: (ble && bmsOn) ? 64 : null,
+          hasAlarm: (ble || bmsOn) ? hasBmsAlarm : false, brandId: (ble && bmsOn) ? "ant" : null, nominalV: ble ? 72 : null,
+          isCharging: false, source: bmsOn ? "smart_bms" : (ble ? "vehicle_ble" : "none"), energyWh: ble ? Math.round(sim.soc * 23) : null
         },
-        trip: { rangeKm: ble ? Math.round(sim.soc * 0.72) : null, odometerKm: ble ? 1286 : null, distanceKm: 12.6, durationSec: 1245 },
+        trip: { rangeKm: ble ? rangeVal : null, odometerKm: ble ? 1286 : null, distanceKm: 12.6, durationSec: 1245 },
         tire: { frontBar: ble ? 2.4 : null, rearBar: ble ? 2.6 : null, frontTempC: ble ? 27 : null, rearTempC: ble ? 31 : null },
         gps: { hasFix: true, accuracyM: 3.2, headingDeg: 128, altitudeM: 42 },
         nav: sim.navActive ? {
@@ -1390,6 +1554,11 @@
           destination: "王府井", redLightSec: sim.redLightSec, greenLight: sim.greenLight, trafficLightDir: 1
         } : null,
         device: { phoneBatteryPct: 86, phoneCharging: false, bleConnected: ble, vehicleName: "ZEEHO AE5" },
+        obd: obdObj,
+        controller: ctrlObj,
+        bms: bmsObj,
+        imu: imuObj,
+        telemetry: telemetryMap,
         screen: {
           width: logicalW, height: logicalH, pixelWidth: pw, pixelHeight: ph,
           aspectRatio: ph > 0 ? pw / ph : 0, aspectText: ZeewhoUtils.formatAspectRatio(pw, ph),
@@ -1417,9 +1586,31 @@
         range: [d.trip.rangeKm != null ? d.trip.rangeKm + " km" : "-- km", "续航"],
         tire_pressure: [d.tire.frontBar != null ? `${d.tire.frontBar}/${d.tire.rearBar} bar` : "-- bar", "胎压"],
         phone_battery: [d.device.phoneBatteryPct + "%", "手机"],
+        bms_mos_temp: [d.battery.mosTempC != null ? `${Math.round(d.battery.mosTempC)}°C` : "--°C", "MOS温"],
+        bms_cell_max: [d.battery.cellMaxV != null ? `${d.battery.cellMaxV.toFixed(3)}V` : "--V", "最高单体"],
+        bms_cell_min: [d.battery.cellMinV != null ? `${d.battery.cellMinV.toFixed(3)}V` : "--V", "最低单体"],
+        bms_cell_count: [d.battery.cellCount != null ? `${d.battery.cellCount}S` : "--S", "电池串数"],
+        bms_soh: [d.battery.soh != null ? `${Math.round(d.battery.soh)}%` : "--%", "健康度"],
+        bms_remaining_ah: [d.battery.remainingAh != null ? `${d.battery.remainingAh.toFixed(1)}Ah` : "--Ah", "剩余容量"],
+        bms_cycle_count: [d.battery.cycleCount != null ? `${d.battery.cycleCount}次` : "--次", "循环次数"],
+        bms_alarm_state: [d.battery.hasAlarm ? "告警" : "正常", "保护板"],
+        imu_accel_g: [d.imu && d.imu.hasReading ? `${d.imu.accelG.toFixed(2)}G` : "--G", "加速度"],
+        imu_gyro_dps: [d.imu && d.imu.hasReading ? `${Math.round(d.imu.gyroDps)}°/s` : "--°/s", "角速度"],
+        imu_tilt_delta: [d.imu && d.imu.hasReading ? `${d.imu.tiltDeltaDeg.toFixed(1)}°` : "--°", "侧倾角"],
+        lean_angle: [d.drive.leanDeg != null ? `${Math.round(d.drive.leanDeg)}°` : "--°", "倾角"],
+        obd_soe_wh: [d.obd && d.obd.soeWh != null ? `${Math.round(d.obd.soeWh)}Wh` : "--Wh", "剩余能量"],
+        obd_dtc: [d.obd && d.obd.dtcHex && !/^0+$/.test(d.obd.dtcHex) ? d.obd.dtcHex : "无", "故障码"],
+        obd_lock_state: [d.obd && (d.obd.steeringLock || d.obd.vehicleLock || d.obd.seatLock) ? "已锁" : "解锁", "锁具"],
+        ctrl_erpm: [d.controller && d.controller.erpm != null ? `${Math.round(d.controller.erpm)}` : "--", "ERPM"],
+        ctrl_fault_text: [d.drive.faultText || (d.controller && d.controller.faultDescription) || "正常", "控制器"]
       };
       (layout.items || []).forEach(item => {
-        const [val, defLabel] = valMap[item.field] || ["--", item.field];
+        let pair = valMap[item.field];
+        if (!pair && item.field === "telemetry_var" && item.telemetryKey) {
+          const rawVal = d.telemetry && item.telemetryKey in d.telemetry ? d.telemetry[item.telemetryKey] : null;
+          pair = [rawVal != null ? String(rawVal) : "--", item.telemetryKey];
+        }
+        const [val, defLabel] = pair || ["--", item.field];
         const text = item.showLabel ? `${item.customTitle || defLabel}  ${val}` : val;
         const fs = (item.fontSize || 16) * scale;
         const x = item.posX * W, y = item.posY * H;
@@ -1448,6 +1639,15 @@
       document.getElementById("valPower").textContent = `${sim.powerW} W`;
       document.getElementById("slSoc").value = sim.soc;
       document.getElementById("valSoc").textContent = `${sim.soc}%`;
+      document.getElementById("chkBle").checked = sim.bleConnected;
+      document.getElementById("chkObd").checked = sim.obdOnline;
+      document.getElementById("chkCtrl").checked = sim.ctrlOnline;
+      document.getElementById("chkBms").checked = sim.bmsOnline;
+      document.getElementById("chkImu").checked = sim.imuActive;
+      document.getElementById("chkFault").checked = sim.ctrlFault;
+      document.getElementById("chkBmsAlarm").checked = sim.bmsAlarm;
+      document.getElementById("chkBrake").checked = sim.isBraking;
+      document.getElementById("chkLock").checked = sim.steeringLock;
       const simBtn = document.getElementById("toggleSimBtn");
       simBtn.classList.toggle("is-on", autoSim);
       simBtn.textContent = autoSim ? "动态模拟：开" : "动态模拟：关";
@@ -1771,19 +1971,47 @@
       syncTelemetryUI();
     };
 
+    [
+      ["chkBle", "bleConnected"],
+      ["chkObd", "obdOnline"],
+      ["chkCtrl", "ctrlOnline"],
+      ["chkBms", "bmsOnline"],
+      ["chkImu", "imuActive"],
+      ["chkFault", "ctrlFault"],
+      ["chkBmsAlarm", "bmsAlarm"],
+      ["chkBrake", "isBraking"],
+      ["chkLock", "steeringLock"]
+    ].forEach(([id, key]) => {
+      document.getElementById(id).onchange = e => {
+        activePreset = "";
+        sim[key] = e.target.checked;
+        syncTelemetryUI();
+      };
+    });
+
     document.querySelectorAll("[data-preset]").forEach(btn => {
       btn.onclick = () => {
         autoSim = false;
         const p = btn.getAttribute("data-preset");
         activePreset = p;
         sim.gear = "D";
+        sim.ctrlFault = false;
+        sim.bmsAlarm = false;
+        sim.isBraking = false;
+        sim.steeringLock = false;
+        sim.obdOnline = true;
+        sim.ctrlOnline = true;
+        sim.bmsOnline = true;
+        sim.imuActive = true;
         if (p === "idle") { sim.speed = 0; sim.powerW = 0; sim.soc = 88; sim.gear = "P"; sim.bleConnected = true; sim.navActive = false; }
         if (p === "cruise") { sim.speed = 46; sim.powerW = 1350; sim.soc = 78; sim.bleConnected = true; sim.navActive = false; }
         if (p === "boost") { sim.speed = 86; sim.powerW = 5400; sim.soc = 64; sim.bleConnected = true; sim.navActive = false; }
         if (p === "regen") { sim.speed = 34; sim.powerW = -950; sim.soc = 71; sim.bleConnected = true; sim.navActive = false; }
         if (p === "lowbat") { sim.speed = 24; sim.powerW = 680; sim.soc = 12; sim.bleConnected = true; sim.navActive = false; }
-        if (p === "gps") { sim.speed = 52; sim.powerW = 0; sim.soc = 80; sim.bleConnected = false; sim.navActive = false; }
+        if (p === "gps") { sim.speed = 52; sim.powerW = 0; sim.soc = 80; sim.bleConnected = false; sim.obdOnline = false; sim.ctrlOnline = false; sim.bmsOnline = false; sim.imuActive = false; sim.navActive = false; }
         if (p === "nav") { sim.speed = 42; sim.powerW = 1400; sim.soc = 82; sim.bleConnected = true; sim.navActive = true; sim.redLightSec = 18; sim.greenLight = false; }
+        if (p === "ext_only") { sim.speed = 44; sim.powerW = 1750; sim.soc = 66; sim.mode = "street"; sim.bleConnected = false; sim.obdOnline = false; sim.ctrlOnline = true; sim.bmsOnline = true; sim.imuActive = true; sim.navActive = false; }
+        if (p === "fault_alarm") { sim.speed = 18; sim.powerW = -620; sim.soc = 16; sim.mode = "sport"; sim.bleConnected = true; sim.ctrlFault = true; sim.bmsAlarm = true; sim.isBraking = true; sim.navActive = false; }
         syncTelemetryUI();
       };
     });

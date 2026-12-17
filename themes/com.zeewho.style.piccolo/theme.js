@@ -89,6 +89,9 @@ ZeewhoTheme.register({
   },
 
   onRender(ctx, d, state) {
+    const hw = resolveHardwareTelemetry(d);
+    d = enrichTelemetryFrame(d, hw);
+
     const L = resolveLayoutAPI();
     const m = L.metrics(d, state, { refW: 1024, refH: 600 });
     const safe = m.safe;
@@ -290,6 +293,7 @@ ZeewhoTheme.register({
       L: L,
       m: m,
       u: u,
+      hw: hw,
       safe: safe,
       fullRect: fullRect,
       body: body,
@@ -1419,18 +1423,27 @@ function drawPlatinumLaserNeedle(ctx, cx, cy, R, vc) {
 function drawDialCentralReadout(ctx, cx, cy, R, vc) {
   const u = vc.u;
 
-  // 故障 / 定速巡航紧凑顶部提示（仅激活时展示）
-  if (vc.isFault || vc.isCruise) {
-    const tagTxt = vc.isFault ? "FAULT · 故障" : "CRUISE · 巡航";
-    const tagCol = vc.isFault ? rgba(FAULT_RGB, vc.faultPulse) : rgbStr(CRUISE_RGB);
+  // 故障 / BMS告警 / 制动 / 定速巡航 / IMU 倾角紧凑顶部提示
+  const hw = vc.hw;
+  const alertTxt = formatHardwareAlertText(hw, "FAULT · 故障", 14);
+  if (alertTxt || vc.isCruise || (hw && hw.isBraking)) {
+    const tagTxt = alertTxt || (hw && hw.isBraking ? "BRAKE · 制动" : "CRUISE · 巡航");
+    const tagCol = alertTxt ? rgba(FAULT_RGB, vc.faultPulse) : (hw && hw.isBraking ? "#FF9F43" : rgbStr(CRUISE_RGB));
     const ty = cy - R * 0.43;
-    const bw = Math.max(66, R * 0.44);
+    const bw = Math.max(72, R * 0.50);
     const bh = Math.max(17, R * 0.115);
     ctx.fillRect(cx - bw * 0.5, ty - bh * 0.5, bw, bh, "rgba(8, 16, 15, 0.84)", bh * 0.5);
     ctx.strokeRect(cx - bw * 0.5, ty - bh * 0.5, bw, bh, tagCol, 1.0, bh * 0.5);
     ctx.drawText(tagTxt, cx, ty, {
-      size: Math.max(8.5, Math.round(R * 0.058)), font: "din", weight: "heavy",
-      align: "center", baseline: "middle", color: tagCol
+      size: Math.max(8.5, Math.round(R * 0.056)), font: "din", weight: "heavy",
+      align: "center", baseline: "middle", color: tagCol, maxWidth: bw - 10 * u
+    });
+  } else if (hw && hw.imuActive && hw.leanDeg != null) {
+    const imuBrief = formatHardwareImuSummary(hw);
+    const imuTag = imuBrief.leanDirText + " · " + imuBrief.gText;
+    ctx.drawText(imuTag, cx, cy - R * 0.43, {
+      size: Math.max(8.5, Math.round(R * 0.056)), font: "din", weight: "bold",
+      align: "center", baseline: "middle", color: rgba(PLATINUM_GOLD.bright, 0.72), monoDigits: true
     });
   }
 
@@ -1892,17 +1905,23 @@ function drawRightLowerWing(ctx, rect, d, vc, alpha) {
       color: rgba(PLATINUM_GOLD.bright, 0.86)
     });
 
+    const hw = vc.hw;
     const rowFs = Math.max(12.5, Math.round(ZeewhoUtils.clamp(rect.h * 0.115, 12.5 * u, 18 * u)));
     const motStr = isFiniteNum(drv.motorTempC) ? (Math.round(Number(drv.motorTempC)) + "°C") : "--";
     const ctrlStr = isFiniteNum(drv.controllerTempC) ? (Math.round(Number(drv.controllerTempC)) + "°C") : "--";
-    const batStr = isFiniteNum(bat.tempC) ? (Math.round(Number(bat.tempC)) + "°C") : "--";
-    const rpmStr = isFiniteNum(drv.rpm) ? (Math.round(Number(drv.rpm)) + " rpm") : "--";
+    const batStr = hw && hw.mosTempC != null
+      ? (Math.round(hw.mosTempC) + "°C")
+      : (isFiniteNum(bat.tempC) ? (Math.round(Number(bat.tempC)) + "°C") : "--");
+    const batLbl = hw && hw.mosTempC != null ? "MOS " : "电池 ";
+    const rpmStr = hw && hw.phaseCurrentA != null
+      ? ("相 " + Math.round(hw.phaseCurrentA) + "A")
+      : (isFiniteNum(drv.rpm) ? (Math.round(Number(drv.rpm)) + " rpm") : "--");
 
     const r1Y = rect.y + rect.h * 0.46;
     const r2Y = rect.y + rect.h * 0.76;
     ctx.drawText("电机 " + motStr, ix, r1Y, { size: rowFs, font: "din", weight: "bold", align: "left", baseline: "middle", color: "#EDF4F2", monoDigits: true, maxWidth: iw * 0.50 });
     ctx.drawText("电控 " + ctrlStr, ir, r1Y, { size: rowFs, font: "din", weight: "bold", align: "right", baseline: "middle", color: "#C6D5D0", monoDigits: true, maxWidth: iw * 0.48 });
-    ctx.drawText("电池 " + batStr, ix, r2Y, { size: rowFs, font: "din", weight: "bold", align: "left", baseline: "middle", color: "#C6D5D0", monoDigits: true, maxWidth: iw * 0.48 });
+    ctx.drawText(batLbl + batStr, ix, r2Y, { size: rowFs, font: "din", weight: "bold", align: "left", baseline: "middle", color: "#C6D5D0", monoDigits: true, maxWidth: iw * 0.48 });
     ctx.drawText(rpmStr, ir, r2Y, { size: rowFs, font: "din", weight: "bold", align: "right", baseline: "middle", color: rgba(PLATINUM_GOLD.bright, 0.90), monoDigits: true, maxWidth: iw * 0.50 });
   }
 }
@@ -2115,7 +2134,8 @@ function drawTopStatusBar(ctx, bar, d, vc) {
   drawSignalEmblem(ctx, curX + 7 * u, cy, 6.5 * u, vc.bleOn, srcRaw);
   curX += Math.round(18 * u);
 
-  const connTxt = vc.bleOn ? "BLE" : (srcRaw === "GPS" ? "GPS" : "OFFLINE");
+  const hw = vc.hw;
+  const connTxt = vc.bleOn ? formatHardwareSourceLabel(hw, 2) : (srcRaw === "GPS" ? "GPS" : "OFFLINE");
   const connCol = vc.bleOn ? "#36F2A2" : (srcRaw === "GPS" ? "#66BFFF" : "#778880");
   const connStyle = { size: subFs, font: "din", weight: "bold", align: "left", baseline: "middle", color: connCol };
   ctx.drawText(connTxt, curX, cy, connStyle);
@@ -2167,8 +2187,10 @@ function drawTopStatusBar(ctx, bar, d, vc) {
   drawPhoneBatteryIcon(ctx, batX, cy - batH * 0.5, batW, batH, phonePct, Boolean(dev.phoneCharging), u);
 
   const pills = [];
-  if (vc.isFault) pills.push({ label: "故障告警", col: "#FF4353", alpha: vc.faultPulse });
-  if (vc.isCruise) pills.push({ label: "定速巡航", col: "#46E8C8", alpha: 1.0 });
+  const topAlertTxt = formatHardwareAlertText(hw, "故障告警", 10);
+  if (topAlertTxt) pills.push({ label: topAlertTxt, col: "#FF4353", alpha: vc.faultPulse });
+  if (hw && hw.anyLock && vc.rawSpeed < 0.5 && pills.length < 2) pills.push({ label: hw.lockText, col: "#D9E4E0", alpha: 0.95 });
+  if (vc.isCruise && pills.length < 2) pills.push({ label: "定速巡航", col: "#46E8C8", alpha: 1.0 });
   if (vc.isLowSoc && pills.length < 2) pills.push({ label: "低电量", col: "#FF453A", alpha: vc.lowPulse });
 
   if (pills.length > 0) {
@@ -2259,16 +2281,19 @@ function drawBottomHealthBar(ctx, bar, d, badgeReserveW, vc) {
   const hasOdo = isFiniteNum(trip.odometerKm);
   const odoVal = hasOdo ? (Math.round(Number(trip.odometerKm)) + " km") : "-- km";
 
+  const hw = vc.hw;
   const hasMot = isFiniteNum(drv.motorTempC);
   const hasBat = isFiniteNum(bat.tempC);
-  const motStr = hasMot ? (Math.round(Number(drv.motorTempC)) + "°C") : "--°C";
-  const batStr = hasBat ? (Math.round(Number(bat.tempC)) + "°C") : "--°C";
-  const tempWarn = (hasMot && Number(drv.motorTempC) >= 75) || (hasBat && Number(bat.tempC) >= 50);
-  const tempVal = motStr + " / " + batStr;
+  const hasMos = Boolean(hw && hw.mosTempC != null);
+  const motStr = hasMot ? (Math.round(Number(drv.motorTempC)) + "°") : "--°";
+  const batStr = hasBat ? (Math.round(Number(bat.tempC)) + "°") : "--°";
+  const tempWarn = (hasMot && Number(drv.motorTempC) >= 75) || (hasBat && Number(bat.tempC) >= 50) || (hasMos && hw.mosTempC >= 65);
+  const tempVal = hasMos ? (motStr + "/" + batStr + "/" + Math.round(hw.mosTempC) + "°") : (motStr + " / " + batStr);
 
   const vdiff = resolveVdiffStatus(bat.vdiffV);
-  const vdiffVal = vdiff ? vdiff.text : "-- mV";
-  const vdiffCol = vdiff ? vdiff.color : "#62736D";
+  const bmsAlarm = Boolean(hw && hw.bmsAlarm);
+  const vdiffVal = bmsAlarm ? "BMS 告警" : (vdiff ? vdiff.text : "-- mV");
+  const vdiffCol = bmsAlarm ? "#FF4353" : (vdiff ? vdiff.color : "#62736D");
 
   const hasHead = isFiniteNum(gps.headingDeg);
   const headDeg = hasHead ? Math.round(((Number(gps.headingDeg) % 360) + 360) % 360) : null;

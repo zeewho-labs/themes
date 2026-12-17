@@ -179,7 +179,8 @@ function drawSpear(c, x1, y1, x2, y2, halfW, outerColor, coreColor) {
 
 // 3D 透视光轨公路 + 双侧全亮光幕 + 全向超光速射线
 function highway(c, w, s) {
-  const vx = w * 0.50;
+  const bankShift = ZeewhoUtils.clamp((s.lean || 0) / 35, -1, 1) * w * 0.042;
+  const vx = w * 0.50 + bankShift;
   const vy = 342;
   const spanY = 600 - vy;
   const t = s.phase;
@@ -419,44 +420,49 @@ function frame(c, w, heat) {
   }
 }
 
-function header(c, w, data) {
+function header(c, w, data, hw) {
   const time = data.time || {}, drive = data.drive || {}, battery = data.battery || {};
   const gps = data.gps || {}, dev = data.device || {};
   const src = (data.speed || {}).source;
   const gear = ['P', 'D', 'R'].indexOf(drive.gear) >= 0 ? drive.gear : '--';
-  const status = drive.isFault ? '故障' : drive.isCruise ? '定速巡航' : battery.isCharging ? '充电中' :
-    gear === 'D' ? 'READY' : gear === 'P' ? '驻车' : gear === 'R' ? '倒车' : src === 'gps' ? 'GPS' : '--';
-  const color = drive.isFault ? ALERT : gear === 'R' ? '#FFD079' : gear === '--' ? MUTED : '#3CFF78';
+  const alertTxt = formatHardwareAlertText(hw, '故障', 10);
+  const status = alertTxt || (hw && hw.isBraking ? '制动' : drive.isCruise ? '定速巡航' : battery.isCharging ? '充电中' :
+    (hw && hw.anyLock && (data.speed || {}).kmh < 0.5 ? hw.lockText :
+      gear === 'D' ? 'READY' : gear === 'P' ? '驻车' : gear === 'R' ? '倒车' : src === 'gps' ? 'GPS' : '--'));
+  const hasAlert = Boolean(alertTxt);
+  const color = hasAlert ? ALERT : (hw && hw.isBraking) ? '#FF9F43' : gear === 'R' ? '#FFD079' : gear === '--' ? MUTED : '#3CFF78';
 
-  // 左侧：时间 + 连接源 + 手机电量 + 实时航向
+  // 左侧：时间 + 硬件透传链路源 + 手机电量 + 实时航向
   label(c, time.hhmm || '--', 28, 27, 25, PURE, 92);
-  label(c, src === 'vehicle' ? 'BLE' : src === 'gps' ? 'GPS' : '--', 114, 28, 14, dev.bleConnected ? '#E6EEFF' : MUTED, 44);
+  const srcLabel = formatHardwareSourceLabel(hw, 2);
+  label(c, srcLabel, 108, 28, 13.5, (hw && hw.anyHardware) ? '#E6EEFF' : MUTED, 62);
 
   // 手机电量微标
   const phColor = MUTED;
-  c.strokeRect(166, 20, 9.5, 15, phColor, 1.4, 2);
-  c.drawLine(169.5, 32.5, 172, 32.5, phColor, 1.3);
-  label(c, fixed(dev.phoneBatteryPct) + '%', 181, 28, 14.5, phColor, 48);
+  c.strokeRect(174, 20, 9.5, 15, phColor, 1.4, 2);
+  c.drawLine(177.5, 32.5, 180, 32.5, phColor, 1.3);
+  label(c, fixed(dev.phoneBatteryPct) + '%', 189, 28, 14.5, phColor, 48);
 
   // 航向微标
   const heading = gps.headingDeg;
   c.save();
-  c.translate(242, 27);
+  c.translate(248, 27);
   c.rotate(Number.isFinite(heading) ? heading : 0);
   polygon(c, [0, -7.5, 5.5, 6, 0, 3, -5.5, 6], gps.hasFix ? '#E6EEFF' : '#6E768A');
   c.restore();
-  label(c, Number.isFinite(heading) ? formatCompassDirection(heading, 'zh') : '--', 255, 28, 14.5, gps.hasFix ? '#E6EEFF' : MUTED, 46);
+  label(c, Number.isFinite(heading) ? formatCompassDirection(heading, 'zh') : '--', 261, 28, 14.5, gps.hasFix ? '#E6EEFF' : MUTED, 46);
 
-  // 中央档位与就绪状态
+  // 中央档位与就绪/故障状态
   c.setShadow(12, color + '77', 0, 0);
-  const centerText = gear === 'D' && status === 'READY' ? 'D  READY' : gear + '  ' + status;
-  label(c, centerText, w * 0.5, 27, 26, color, 250, 'center', 'heavy');
+  const centerText = hasAlert ? status : (gear === 'D' && status === 'READY' ? 'D  READY' : gear + '  ' + status);
+  label(c, centerText, w * 0.5, 27, hasAlert ? 22 : 26, color, 260, 'center', 'heavy');
   c.clearShadow();
 
-  // 右侧：电芯压差 + 发光霓虹绿电池胶囊 + 宽体百分比
+  // 右侧：电芯压差 / BMS 状态 + 发光霓虹绿电池胶囊 + 宽体百分比
   const diff = resolveVdiffStatus(battery.vdiffV);
-  const diffColor = diff && diff.warn ? ALERT : MUTED;
-  label(c, diff ? diff.text : '--', w - 172, 28, 14.5, diffColor, 82, 'right');
+  const diffColor = (hw && hw.bmsAlarm) || (diff && diff.warn) ? ALERT : MUTED;
+  const diffText = (hw && hw.bmsAlarm) ? 'BMS告警' : (diff ? diff.text : '--');
+  label(c, diffText, w - 172, 28, 14.5, diffColor, 86, 'right');
 
   const soc = battery.soc;
   const low = soc != null && soc <= 15;
@@ -739,14 +745,19 @@ function energy(c, x, width, battery, unit, state) {
     }
   }
 
-  // SOC / 电压 / 峰值功率遥测行
+  // SOC / 电压 / 峰值功率（含 BMS SOH 或 IMU 倾角紧凑副显）
   const small = Math.min(21, width / 32);
   const textColor = low ? ALERT : PURE;
   c.setShadow(8, '#000000EE', 0, 1);
   const socW = lettering(c, 'SOC', x, 446, small, textColor, width * 0.13, false, 13);
   const numW = lettering(c, fixed(soc), x + socW + 12, 446, small, textColor, width * 0.13, false, 15);
   label(c, '%', x + socW + numW + 15, 448 + small * 0.60, small * 0.78, textColor, 22);
-  label(c, fixed(battery.voltage, 1) + ' V', x + width * 0.42, 456, 22, PURE, width * 0.24, 'center');
+  const hw = state.hw;
+  const voltMain = fixed(battery.voltage, 1) + ' V';
+  const extraMid = hw && hw.imuActive && hw.leanDeg != null
+    ? voltMain + '  ·  ' + formatHardwareImuSummary(hw).leanDirText
+    : (hw && hw.soh != null ? voltMain + '  ·  SOH ' + Math.round(hw.soh) + '%' : voltMain);
+  label(c, extraMid, x + width * 0.45, 456, 20, PURE, width * 0.34, 'center');
 
   const peak = regen ? battery.peakRegenW : battery.peakPowerW;
   const peakValue = battery.powerW == null || !Number.isFinite(peak) ? null :
@@ -787,7 +798,11 @@ function footer(c, w, data) {
         lettering(c, fixed(v, 1), pos + 26, fy + 40, 22, bad ? ALERT : PURE, space * 0.44 - 32, false, 16);
       });
     } else if (i === 4) {
-      label(c, fixed(drive.motorTempC) + ' / ' + fixed(bat.tempC), x, fy + 52, 25, PURE, space - 4);
+      const hw = data._hw;
+      const tempTxt = hw && hw.mosTempC != null
+        ? (fixed(drive.motorTempC) + '/' + fixed(bat.tempC) + '/' + Math.round(hw.mosTempC))
+        : (fixed(drive.motorTempC) + ' / ' + fixed(bat.tempC));
+      label(c, tempTxt, x, fy + 52, hw && hw.mosTempC != null ? 21 : 25, PURE, space - 4);
     } else {
       lettering(c, values[i], x, fy + 39, 24, PURE, space - 30, false, 16);
     }
@@ -803,6 +818,10 @@ ZeewhoTheme.register({
     state.shiftBurst = 0;
   },
   onRender(c, data, state) {
+    const hw = resolveHardwareTelemetry(data);
+    data = enrichTelemetryFrame(data, hw);
+    state.hw = hw;
+
     const layout = resolveLayoutAPI(), m = layout.metrics(data, state);
     const settings = data.settings || {}, drive = data.drive || {}, battery = data.battery || {};
     const kmh = (data.speed || {}).kmh, speed = Math.abs(kmh || 0);
@@ -819,6 +838,7 @@ ZeewhoTheme.register({
     state.heat = ZeewhoUtils.damp(state.heat == null ? (isHot ? 1 : 0) : state.heat, isHot ? 1 : 0, 10, dt);
     state.regen = ZeewhoUtils.damp(state.regen == null ? (isRegen ? 1 : 0) : state.regen, isRegen ? 1 : 0, 9, dt);
     state.ratio = ZeewhoUtils.damp(state.ratio == null ? ratio : state.ratio, ratio, 14, dt);
+    state.lean = ZeewhoUtils.damp(state.lean == null ? (hw.leanDeg || 0) : state.lean, hw.leanDeg || 0, 8, dt);
     state.motion = ZeewhoUtils.damp(state.motion == null ? Math.min(1.85, 0.24 + speed / 38) : state.motion, Math.min(1.85, 0.24 + speed / 38), 7, dt);
     state.shiftBurst = ZeewhoUtils.damp(state.shiftBurst || 0, 0, 4.5, dt);
     state.nav = ZeewhoUtils.damp(state.nav || 0, nav ? 1 : 0, 12, dt);
@@ -858,7 +878,7 @@ ZeewhoTheme.register({
     c.restore();
 
     frame(c, w, state.heat);
-    header(c, w, data);
+    header(c, w, data, hw);
     speedometer(c, x, right - x, kmh, settings, drive, state.heat);
     footer(c, w, data);
     c.restore();

@@ -52,6 +52,9 @@ ZeewhoTheme.register({
   },
 
   onRender(ctx, d, state) {
+    const hw = resolveHardwareTelemetry(d);
+    d = enrichTelemetryFrame(d, hw);
+
     const L = resolveLayoutAPI();
     const m = L.metrics(d, state, { refW: 1024, refH: 600 });
     const W = m.w;
@@ -367,6 +370,7 @@ ZeewhoTheme.register({
     if (showStatusBars) {
       drawVideoTopStatusBar(ctx, stageX, topBarY, stageW, topBarH, d, state, {
         u: u,
+        hw: hw,
         bleOn: bleOn,
         hasSoc: hasSoc,
         socRatio: socRatio,
@@ -783,9 +787,11 @@ function drawVideoTopStatusBar(ctx, x, y, w, h, d, state, cfg) {
     curX += drawVideoStackedTag(ctx, curX, midY + 1 * tScale, "ABS", "--", tScale, inkAlpha(0.40)) + 8 * tScale;
   }
 
-  // 低电量告警醒目红标（保留安全边距不撞中央标签）
-  if (cfg.isLowSoc && curX + 44 * tScale < x + w * 0.42) {
-    const lowText = "低电";
+  // 低电量 / BMS 告警醒目红标（保留安全边距不撞中央标签）
+  const hw = cfg.hw;
+  const bmsAlarm = Boolean(hw && hw.bmsAlarm);
+  if ((cfg.isLowSoc || bmsAlarm) && curX + 44 * tScale < x + w * 0.42) {
+    const lowText = bmsAlarm ? "BMS告警" : "低电";
     const lowStyle = {
       size: Math.max(10.5, Math.round(12.5 * tScale)),
       weight: "bold",
@@ -802,7 +808,7 @@ function drawVideoTopStatusBar(ctx, x, y, w, h, d, state, cfg) {
     ctx.restore();
   }
 
-  // --- 正中央：READY / CRUISE / FAULT / GPS（GT 音乐视图下常驻醒目车速+档位保障安全） ---
+  // --- 正中央：READY / CRUISE / FAULT / BRAKE / GPS（GT 音乐视图下常驻醒目车速+档位保障安全） ---
   if (cfg.centerView === "澎湃GT音乐" && !cfg.navActive) {
     const gearTxt = cfg.isFault ? "!" : (cfg.rawGear || (cfg.bleOn ? "--" : "G"));
     const suffixTxt = ` km/h · ${gearTxt}`;
@@ -829,26 +835,37 @@ function drawVideoTopStatusBar(ctx, x, y, w, h, d, state, cfg) {
       baseAlpha: 1
     });
     ctx.drawText(suffixTxt, startX + spdW, midY + 1 * tScale, hudStyle);
-  } else if (!cfg.isPark) {
+  } else if (!cfg.isPark || (hw && (hw.hasAlert || hw.anyLock))) {
+    const topAlert = formatHardwareAlertText(hw, "FAULT", 10);
     let centerTag = "READY";
     let centerCol = ink.green;
-    if (cfg.isFault) {
-      centerTag = "FAULT";
+    if (topAlert) {
+      centerTag = topAlert;
       centerCol = ink.red;
+    } else if (cfg.isPark && hw && hw.anyLock) {
+      centerTag = hw.lockText;
+      centerCol = ink.secondary;
+    } else if (hw && hw.isBraking) {
+      centerTag = "BRAKE";
+      centerCol = "#FF9F43";
     } else if (cfg.isCruise) {
       centerTag = "CRUISE";
       centerCol = ink.blue;
     } else if (!cfg.bleOn) {
       centerTag = "GPS";
       centerCol = ink.blue;
+    } else if (hw && hw.imuActive && hw.leanDeg != null && Math.abs(hw.leanDeg) >= 3) {
+      centerTag = "READY · " + formatHardwareImuSummary(hw).leanDirText;
+      centerCol = ink.green;
     }
     ctx.drawText(centerTag, x + w * 0.5, midY + 1 * tScale, {
-      size: Math.max(15, Math.round(21 * tScale)),
+      size: Math.max(14, Math.round((topAlert ? 18 : 21) * tScale)),
       weight: "bold",
       align: "center",
       baseline: "middle",
       color: centerCol,
-      kern: 1.4 * tScale
+      kern: topAlert ? 0.4 * tScale : 1.4 * tScale,
+      maxWidth: w * 0.28
     });
   }
 

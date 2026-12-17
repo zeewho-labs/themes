@@ -78,7 +78,8 @@
         "supportsNavigation": { "type": "boolean" },
         "usesMapBackdrop": { "type": "boolean" },
         "continuousDynamic": { "type": "boolean" },
-        "preferredFps": { "type": "integer", "minimum": 2, "maximum": 20 }
+        "usesImu": { "type": "boolean" },
+        "preferredFps": { "type": "integer", "minimum": 2, "maximum": 120 }
       }
     },
     "fonts": {
