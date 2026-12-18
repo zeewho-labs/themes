@@ -505,6 +505,7 @@
           <option value="1920x720">超宽屏 (1920x720 · 8:3)</option>
         </select>
         <button id="toggleSimBtn" class="primary">自动骑行模拟: 开</button>
+        <button id="toggleSfxBtn" class="primary">音效: 开</button>
         <button id="resetStateBtn">重置 State</button>
         <button id="exportPngBtn">导出 preview.png</button>
       </div>
@@ -520,6 +521,7 @@
       <span id="statKind">kind: -</span>
       <span id="statFps">fps: -</span>
       <span id="statRender">render: - ms</span>
+      <span id="statSfx">sfx: -</span>
       <span id="statToken">watch: -</span>
     </div>
   </main>
@@ -971,6 +973,149 @@
       return v;
     }
 
+    // ------------------------------------------------------------------------
+    // Studio 状态音效引擎（Web Audio API + 冷却防抖 + 浏览器手势解锁）
+    // ------------------------------------------------------------------------
+    let sfxEnabled = true;
+    let audioCtx = null;
+    const soundBufferCache = new Map();
+    const soundActiveSources = new Map();
+    const soundLastPlayedAt = new Map();
+    let soundManifestMap = {};
+    let sfxUnlocked = false;
+    let sfxPendingKey = null;
+
+    function ensureAudioCtx() {
+      if (headlessMode) return null;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) {
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function unlockAudioOnGesture() {
+      if (headlessMode || sfxUnlocked) return;
+      const ac = ensureAudioCtx();
+      if (ac) {
+        sfxUnlocked = true;
+        if (sfxPendingKey && sfxEnabled) {
+          const pending = sfxPendingKey;
+          sfxPendingKey = null;
+          playStudioSound(pending.key, pending.opts);
+        }
+      }
+    }
+    window.addEventListener("pointerdown", unlockAudioOnGesture, { passive: true });
+    window.addEventListener("keydown", unlockAudioOnGesture, { passive: true });
+
+    function resolveSoundRelPath(keyOrPath) {
+      if (!keyOrPath) return null;
+      const k = String(keyOrPath);
+      if (soundManifestMap && typeof soundManifestMap[k] === "string") {
+        return soundManifestMap[k];
+      }
+      return k;
+    }
+
+    async function loadSoundBuffer(relPath) {
+      const cacheKey = relPath + "@" + currentToken;
+      if (soundBufferCache.has(cacheKey)) {
+        return soundBufferCache.get(cacheKey);
+      }
+      const url = "./theme/" + encodeURI(relPath) + "?t=" + encodeURIComponent(currentToken);
+      const promise = fetch(url)
+        .then(r => {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.arrayBuffer();
+        })
+        .then(buf => {
+          const ac = ensureAudioCtx();
+          if (!ac) return null;
+          return ac.decodeAudioData(buf.slice(0));
+        })
+        .catch(() => null);
+      soundBufferCache.set(cacheKey, promise);
+      return promise;
+    }
+
+    function preloadThemeSounds(manifest) {
+      soundManifestMap = (manifest && manifest.sounds && typeof manifest.sounds === "object")
+        ? Object.assign({}, manifest.sounds)
+        : {};
+      soundLastPlayedAt.clear();
+      const keys = Object.keys(soundManifestMap);
+      const el = document.getElementById("statSfx");
+      if (el) {
+        el.textContent = keys.length ? `sfx: ${keys.length} 就绪` : "sfx: -";
+      }
+      if (headlessMode || !keys.length) return;
+      keys.forEach(k => { loadSoundBuffer(soundManifestMap[k]); });
+    }
+
+    function stopStudioSound(keyOrPath) {
+      if (!keyOrPath) {
+        soundActiveSources.forEach(src => { try { src.stop(); } catch (_) {} });
+        soundActiveSources.clear();
+        return;
+      }
+      const rel = resolveSoundRelPath(keyOrPath);
+      const active = soundActiveSources.get(rel);
+      if (active) {
+        try { active.stop(); } catch (_) {}
+        soundActiveSources.delete(rel);
+      }
+    }
+
+    function playStudioSound(keyOrPath, opts) {
+      if (headlessMode || !sfxEnabled || !keyOrPath) return;
+      const rel = resolveSoundRelPath(keyOrPath);
+      if (!rel) return;
+      const o = opts || {};
+      const cooldown = Math.max(0, Number(o.cooldownMs != null ? o.cooldownMs : 350));
+      const nowMs = performance.now();
+      const prevMs = soundLastPlayedAt.get(rel) || 0;
+      if (cooldown > 0 && (nowMs - prevMs) < cooldown) return;
+      soundLastPlayedAt.set(rel, nowMs);
+
+      const ac = ensureAudioCtx();
+      if (!ac) return;
+      if (ac.state === "suspended") {
+        sfxPendingKey = { key: keyOrPath, opts: o };
+        const el = document.getElementById("statSfx");
+        if (el) el.textContent = `sfx: ${keyOrPath} (点击页面解锁)`;
+        return;
+      }
+
+      const vol = ZeewhoUtils.clamp(o.volume != null ? Number(o.volume) : 0.85, 0, 1);
+      if (vol <= 0.001) return;
+
+      const el = document.getElementById("statSfx");
+      if (el) el.textContent = `sfx: ${keyOrPath}`;
+
+      loadSoundBuffer(rel).then(buffer => {
+        if (!buffer || !sfxEnabled || headlessMode) return;
+        if (o.interrupt !== false) {
+          stopStudioSound(rel);
+        }
+        const src = ac.createBufferSource();
+        src.buffer = buffer;
+        const gain = ac.createGain();
+        gain.gain.value = vol;
+        src.connect(gain);
+        gain.connect(ac.destination);
+        soundActiveSources.set(rel, src);
+        src.onended = () => {
+          if (soundActiveSources.get(rel) === src) soundActiveSources.delete(rel);
+        };
+        src.start(0);
+      });
+    }
+
     function drawSimulatedNavViewport(x, y, w, h, opts, data) {
       if (!data.nav || !data.nav.active) return;
       const o = opts || {};
@@ -1199,7 +1344,13 @@
         drawNavViewport(x, y, w, h, opts) {
           drawSimulatedNavViewport(x, y, w, h, opts, frameData);
         },
-        drawBaseTheme() {}
+        drawBaseTheme() {},
+        playSound(keyOrPath, opts) {
+          playStudioSound(keyOrPath, opts);
+        },
+        stopSound(keyOrPath) {
+          stopStudioSound(keyOrPath);
+        }
       };
     }
 
@@ -1710,6 +1861,7 @@
 
       rebuildSettingsUI(m);
       await loadFonts(m);
+      preloadThemeSounds(m);
 
       registeredTheme = null;
       declarativeLayout = null;
@@ -1843,6 +1995,21 @@
       autoSim = !autoSim;
       e.target.textContent = "自动骑行模拟: " + (autoSim ? "开" : "关");
       e.target.className = autoSim ? "primary" : "";
+    };
+    document.getElementById("toggleSfxBtn").onclick = e => {
+      sfxEnabled = !sfxEnabled;
+      e.target.textContent = "音效: " + (sfxEnabled ? "开" : "关");
+      e.target.className = sfxEnabled ? "primary" : "";
+      if (!sfxEnabled) {
+        stopStudioSound();
+        const el = document.getElementById("statSfx");
+        if (el) el.textContent = "sfx: 静音";
+      } else {
+        ensureAudioCtx();
+        const keys = Object.keys(soundManifestMap);
+        const el = document.getElementById("statSfx");
+        if (el) el.textContent = keys.length ? `sfx: ${keys.length} 就绪` : "sfx: -";
+      }
     };
     document.getElementById("resetStateBtn").onclick = () => {
       themeState = {};

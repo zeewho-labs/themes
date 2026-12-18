@@ -346,6 +346,12 @@ declare interface ThemeBaseThemeOptions {
   transparent?: boolean;
 }
 
+declare interface ThemeSoundOptions {
+  volume?: number;
+  cooldownMs?: number;
+  interrupt?: boolean;
+}
+
 declare type ThemeLineCap = "butt" | "round" | "square";
 declare type ThemeLineJoin = "miter" | "round" | "bevel";
 
@@ -393,6 +399,8 @@ declare interface ThemeCanvasContext {
   drawMedia(assetPath: string, x: number, y: number, w: number, h: number, opts?: ThemeMediaOptions): void;
   drawNavViewport(x: number, y: number, w: number, h: number, opts?: ThemeNavViewportOptions): void;
   drawBaseTheme(themeId: string, opts?: ThemeBaseThemeOptions): void;
+  playSound?(keyOrPath: string, opts?: ThemeSoundOptions): void;
+  stopSound?(keyOrPath?: string): void;
 }
 
 declare interface ThemeLifecycle<S extends Record<string, any> = Record<string, any>> {
