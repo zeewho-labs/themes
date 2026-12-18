@@ -19,6 +19,21 @@
       "themeId": "com.zeewho.style.akira-88"
     },
     {
+      "id": "com.zeewho.bubble.angewomon",
+      "name": "天女兽 · 玫瑰圣羽",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "深空玫瑰金切角双框、洁白八翼角饰、神圣粉绸底辉与光明八芒微星点9图气泡，适配天女兽主题。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/bubbles/com.zeewho.bubble.angewomon/bubble.9.png",
+      "sha256": "4d71eebbcc38a7ceed1ae2385b78efd9abcfbb072b950aeaf2f95fc4a2b90d51",
+      "sizeBytes": 4627,
+      "titleColor": "#FFD8E8",
+      "bodyColor": "#FFF7FB",
+      "backgroundOpacity": 0.95,
+      "showProgressBar": true,
+      "themeId": "com.zeewho.style.angewomon"
+    },
+    {
       "id": "com.zeewho.bubble.eva-01",
       "name": "初号机 · 战术装甲",
       "version": "1.0.0",

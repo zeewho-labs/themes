@@ -5,13 +5,14 @@
 - 在线实时试驾：[ZEEWHO 仪表在线预览站点](https://zeewho-labs.github.io/themes/)
 - 返回首页：[README.md](README.md)
 - 官方订阅源：[`feed.json`](https://raw.githubusercontent.com/zeewho-labs/themes/main/feed.json)
-- 当前收录主题：**10** 款
+- 当前收录主题：**11** 款
 
 ## 主题总览
 
 | 主题 | 标签 | 版本 | 布局模式 | 导航支持 | 作者 | 下载包 |
 | --- | --- | :---: | :---: | :---: | --- | --- |
 | [阿基拉 1988 · 曜红光轨](#theme-com-zeewho-style-akira-88) | `AKIRA 88` | `v1.0.2` | `responsive` | 支持 | zeewho-labs | [ZIP (880.7 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.akira-88.zip) |
+| [天女兽 · 光明景深圣域](#theme-com-zeewho-style-angewomon) | `天女兽` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (1.89 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.angewomon.zip) |
 | [EVA-01 · 初号机座舱](#theme-com-zeewho-style-eva-01) | `EVA-01` | `v1.0.3` | `responsive` | 支持 | zeewho-labs | [ZIP (3.49 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.eva-01.zip) |
 | [翻页波普 · 快乐小狗](#theme-com-zeewho-style-flipnote-pop) | `翻页波普` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (281.5 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.flipnote-pop.zip) |
 | [猪猪侠 · 五灵超星](#theme-com-zeewho-style-ggbond) | `猪猪侠` | `v1.2.5` | `responsive` | 支持 | zeewho-labs | [ZIP (456.7 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip) |
@@ -55,6 +56,43 @@
 | 显示顶底状态栏 | `showStatusBars` | `bool` | `true` |
 | 车速字号 (%) | `speedFontScale` | `number` | `100` |
 | 顶底栏字号 (%) | `barFontScale` | `number` | `100` |
+| 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
+
+</details>
+
+---
+
+<a id="theme-com-zeewho-style-angewomon"></a>
+## 天女兽 · 光明景深圣域
+
+- **ID**：`com.zeewho.style.angewomon` ｜ **版本**：`v1.0.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`60 FPS` ｜ **标签**：`天女兽` `科幻` `竞速` `导航`
+- **源码与下载**：[查看源码](themes/com.zeewho.style.angewomon/) ｜ [下载主题包（1.89 MB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.angewomon.zip)
+
+> 数码宝贝八翼天女兽六层 Depth Effect 景深融合座舱。人物、数据与神圣特效合二为一：巨幅电量填充车速立于天女兽八翼与银盔后方形成真实景深遮挡；3D 倾斜神圣光环与动态粉金丝带波形直接映射实时车速、电量与功率；急加速切换「神圣弓箭」爆发姿态，前景虚化光羽掠过镜头，支持独立双轮胎压与无损高德导航分屏。
+
+![天女兽 · 光明景深圣域 - 城市巡航（1024×600）](previews/com.zeewho.style.angewomon/cruise.png)
+
+| 导航分屏（1024×600） | 高功率加速（1024×600） | 多屏自适配 · 动能回充（848×480） |
+| :---: | :---: | :---: |
+| ![天女兽 · 光明景深圣域 - 导航分屏（1024×600）](previews/com.zeewho.style.angewomon/nav.png) | ![天女兽 · 光明景深圣域 - 高功率加速（1024×600）](previews/com.zeewho.style.angewomon/boost.png) | ![天女兽 · 光明景深圣域 - 多屏自适配 · 动能回充（848×480）](previews/com.zeewho.style.angewomon/compact_regen.png) |
+
+<details>
+<summary>可调参数（12 项）</summary>
+
+| 参数名 | Key | 类型 | 默认值 |
+| --- | --- | :---: | --- |
+| 骑行模式 | `rideMode` | `select` | `"车辆同步"` |
+| 主色 | `accentColor` | `color` | `"#FF72B6"` |
+| 辅色 | `goldColor` | `color` | `"#F5CA78"` |
+| 功率单位 | `powerUnit` | `select` | `"自适应"` |
+| 景深强度 (%) | `depthIntensity` | `number` | `100` |
+| 显示神圣光环 | `showHolyRings` | `bool` | `true` |
+| 显示前景虚化光羽 | `showBokeh` | `bool` | `true` |
+| 音效音量 (%) | `soundVolume` | `number` | `85` |
+| 显示胎压 | `showTirePressure` | `bool` | `true` |
+| 显示顶底状态栏 | `showStatusBars` | `bool` | `true` |
+| 车速字号 (%) | `speedFontScale` | `number` | `100` |
 | 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
 
 </details>

@@ -17,6 +17,19 @@
       "bubbleId": "com.zeewho.bubble.akira-88"
     },
     {
+      "id": "com.zeewho.style.angewomon",
+      "name": "天女兽 · 光明景深圣域",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "数码宝贝八翼天女兽六层 Depth Effect 景深融合座舱。人物、数据与神圣特效合二为一：巨幅电量填充车速立于天女兽八翼与银盔后方形成真实景深遮挡；3D 倾斜神圣光环与动态粉金丝带波形直接映射实时车速、电量与功率；急加速切换「神圣弓箭」爆发姿态，前景虚化光羽掠过镜头，支持独立双轮胎压与无损高德导航分屏。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.angewomon.zip",
+      "sha256": "42170732b23b590fa2cad6828855363dd9cd2ed8c3ddafde835e3eb9d58c1c0a",
+      "sizeBytes": 1977828,
+      "shortTag": "天女兽",
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.angewomon/preview.png",
+      "bubbleId": "com.zeewho.bubble.angewomon"
+    },
+    {
       "id": "com.zeewho.style.eva-01",
       "name": "EVA-01 · 初号机座舱",
       "version": "1.0.3",
@@ -149,6 +162,21 @@
       "backgroundOpacity": 0.94,
       "showProgressBar": true,
       "themeId": "com.zeewho.style.akira-88"
+    },
+    {
+      "id": "com.zeewho.bubble.angewomon",
+      "name": "天女兽 · 玫瑰圣羽",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "深空玫瑰金切角双框、洁白八翼角饰、神圣粉绸底辉与光明八芒微星点9图气泡，适配天女兽主题。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/bubbles/com.zeewho.bubble.angewomon/bubble.9.png",
+      "sha256": "4d71eebbcc38a7ceed1ae2385b78efd9abcfbb072b950aeaf2f95fc4a2b90d51",
+      "sizeBytes": 4627,
+      "titleColor": "#FFD8E8",
+      "bodyColor": "#FFF7FB",
+      "backgroundOpacity": 0.95,
+      "showProgressBar": true,
+      "themeId": "com.zeewho.style.angewomon"
     },
     {
       "id": "com.zeewho.bubble.eva-01",
