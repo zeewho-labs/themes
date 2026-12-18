@@ -14,6 +14,7 @@
 
 const ASSET_HERO = "assets/angewomon-hero.png";
 const ASSET_ARROW = "assets/angewomon-arrow.png";
+const ASSET_BOSS = "assets/myotismon-boss.png";
 
 function stepSpring(pos, vel, target, stiffness, damping, dt) {
   const safeDt = ZeewhoUtils.clamp(dt, 0.001, 0.04);
@@ -955,6 +956,636 @@ function updateAndDrawWingSurgeFrontFX(ctx, cx, cy, imgSize, maxX, dt, now, phys
 }
 
 // ============================================================================
+// Z-Layer 3.6: 无限火力极速拉弓连射引擎（攻速随车速狂飙 + 动态绷弦震颤 + 神圣光箭弹幕）
+// 锚点均对齐 angewomon-arrow.png 归一化中心坐标（中心为 0,0，半边长为 0.5）
+// ============================================================================
+
+const BOW_ANCHORS = {
+  topTipX: 0.085,
+  topTipY: -0.415,
+  botTipX: 0.118,
+  botTipY: 0.135,
+  restMidX: 0.056,
+  restMidY: -0.142,
+  pullHandX: -0.072,
+  pullHandY: -0.146,
+  gripX: 0.220,
+  gripY: -0.182,
+  muzzleX: 0.365,
+  muzzleY: -0.200,
+  tipX: 0.445,
+  tipY: -0.212,
+  baseAngleRad: -0.131 // 约 -7.5°，严格贴合立绘箭杆仰角
+};
+
+function transformBowLocalPoint(lx, ly, cx, cy, size, rotDeg, sx, sy) {
+  const px = lx * size * sx;
+  const py = ly * size * sy;
+  const rad = (rotDeg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  return {
+    x: cx + px * cos - py * sin,
+    y: cy + px * sin + py * cos
+  };
+}
+
+function spawnRapidBowVolley(state, originX, originY, baseAngleRad, frenzy, u, arrowSize) {
+  if (!state.bowShots) state.bowShots = [];
+  if (!state.bowRings) state.bowRings = [];
+
+  const shots = state.bowShots;
+  const rings = state.bowRings;
+  let seq = ((state.bowShotSeq || 0) + 1) % 9973;
+  state.bowShotSeq = seq;
+
+  // 放弦瞬间 3D 椭圆音爆冲击环（上限 12 个）
+  if (rings.length >= 12) rings.shift();
+  rings.push({
+    x: originX,
+    y: originY,
+    angle: baseAngleRad,
+    age: 0,
+    life: 0.22 - Math.min(0.08, frenzy * 0.06),
+    r0: (11 + frenzy * 7) * u,
+    r1: (44 + frenzy * 30) * u,
+    frost: frenzy > 0.72 && (seq % 2 === 0)
+  });
+
+  // 寒冰 Q「游侠的专注」式多箭连发：低速单箭 -> 中速 2~3 连珠 -> 高速 4~5 箭密集箭雨
+  let count = 1;
+  if (frenzy >= 0.78) {
+    count = (seq % 3 === 0) ? 5 : 4;
+  } else if (frenzy >= 0.50) {
+    count = 3;
+  } else if (frenzy >= 0.26) {
+    count = 2;
+  }
+
+  const maxShots = 56;
+  const perpX = -Math.sin(baseAngleRad);
+  const perpY = Math.cos(baseAngleRad);
+  const fwdX = Math.cos(baseAngleRad);
+  const fwdY = Math.sin(baseAngleRad);
+
+  for (let i = 0; i < count; i++) {
+    if (shots.length >= maxShots) shots.shift();
+    const lane = count === 1 ? 0 : (i - (count - 1) * 0.5);
+    const h1 = (((seq * 37 + i * 53) % 100) / 100) - 0.5;
+    const h2 = ((seq * 71 + i * 29) % 100) / 100;
+    const spreadRad = lane * (0.044 + frenzy * 0.022) + h1 * (0.014 + frenzy * 0.012);
+    const ang = baseAngleRad + spreadRad;
+    // 修长神圣长箭破空飞射，精准轰击右侧暗黑 Boss！
+    const speedPx = (560 + frenzy * 440 + (Math.abs(lane) < 0.26 ? 70 : 0) + h2 * 70) * u;
+    const latOff = lane * (11 + frenzy * 5.5) * u + h1 * 4.0 * u;
+    const backOff = Math.abs(lane) * (18 + frenzy * 8) * u;
+    const isMain = (Math.abs(lane) < 0.26);
+    const isFrostAccent = frenzy > 0.62 && !isMain && ((seq + i) % 2 === 0);
+
+    shots.push({
+      x: originX + perpX * latOff - fwdX * backOff,
+      y: originY + perpY * latOff - fwdY * backOff,
+      vx: Math.cos(ang) * speedPx,
+      vy: Math.sin(ang) * speedPx,
+      angle: ang,
+      // 超修长光箭箭身与锋利长矛式箭簇（彻底告别短小箭头！）
+      len: (isMain ? 182 : 138) * u + frenzy * (isMain ? 68 : 48) * u,
+      thick: (isMain ? 5.6 : 3.6) * u,
+      headLen: (isMain ? 48 : 34) * u,
+      headW: (isMain ? 11.4 : 7.6) * u,
+      age: 0,
+      life: 1.05 + h2 * 0.14,
+      isMain: isMain,
+      isFrost: isFrostAccent,
+      warm: (seq + i) % 2 === 0
+    });
+  }
+}
+
+function drawHolyArrowProjectile(ctx, s, pal, u, alpha) {
+  if (alpha <= 0.02) return;
+  const glowRgb = s.isFrost ? [116, 226, 255] : (s.isMain ? pal.roseRgb : (s.warm ? pal.goldRgb : pal.roseRgb));
+  const accentRgb = s.isFrost ? [210, 248, 255] : (s.isMain ? pal.goldRgb : pal.roseRgb);
+
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  ctx.rotate((s.angle * 180) / Math.PI);
+
+  // 1) 超修长高能光箭长杆与破空尾焰（贯穿式极光长杆 + 炽白光芯）
+  const tailLen = s.len;
+  ctx.fillLinearGradient(
+    -tailLen, -s.thick * 1.9, tailLen, s.thick * 3.8,
+    -tailLen, 0, 0, 0,
+    [rgba(glowRgb, 0), rgba(glowRgb, 0.34 * alpha), rgba(accentRgb, 0.72 * alpha)],
+    [0, 0.45, 1]
+  );
+  ctx.fillLinearGradient(
+    -tailLen * 0.94, -s.thick * 0.62, tailLen * 0.94, s.thick * 1.24,
+    -tailLen * 0.94, 0, 0, 0,
+    [rgba(accentRgb, 0), rgba(accentRgb, 0.86 * alpha), rgba([255, 255, 255], 0.98 * alpha)],
+    [0, 0.35, 1]
+  );
+  ctx.drawLine(-tailLen * 0.84, 0, s.headLen * 0.45, 0, rgba([255, 255, 255], 0.98 * alpha), Math.max(1.8, s.thick * 0.46), "round");
+
+  // 2) 主神圣光箭随身携带双道破空小金环（复刻神圣长箭标志特征！）
+  if (s.isMain) {
+    for (let r = 0; r < 2; r++) {
+      ctx.save();
+      ctx.translate(-s.headLen * (0.28 + r * 0.56), 0);
+      ctx.scale(0.30, 1.0);
+      ctx.strokeCircle(0, 0, s.headW * (1.35 - r * 0.24), rgba(r === 0 ? pal.goldRgb : pal.roseRgb, (0.86 - r * 0.22) * alpha), Math.max(1.5, 2.2 * u));
+      ctx.restore();
+    }
+  }
+
+  // 3) 超修长锋利神圣菱形长矛箭簇（4:1 锐利光刃 + 炽白实体箭尖）
+  const hl = s.headLen;
+  const hw = s.headW;
+  ctx.drawRadialGlow(hl * 0.22, 0, hw * 2.4, rgba(glowRgb, 0.58 * alpha), "rgba(0,0,0,0)");
+  ctx.beginPath();
+  ctx.moveTo(hl * 0.92, 0);
+  ctx.lineTo(-hl * 0.28, -hw);
+  ctx.lineTo(-hl * 0.06, 0);
+  ctx.lineTo(-hl * 0.28, hw);
+  ctx.closePath();
+  ctx.fillPath(rgba(glowRgb, 0.94 * alpha));
+
+  ctx.beginPath();
+  ctx.moveTo(hl * 0.82, 0);
+  ctx.lineTo(-hl * 0.16, -hw * 0.52);
+  ctx.lineTo(-hl * 0.02, 0);
+  ctx.lineTo(-hl * 0.16, hw * 0.52);
+  ctx.closePath();
+  ctx.fillPath(rgba([255, 254, 250], 0.99 * alpha));
+
+  // 4) 修长箭尾三层光羽 V 翼
+  const fx = -tailLen * 0.70;
+  const fw = hw * 0.95;
+  ctx.drawLine(fx + 22 * u, 0, fx - 12 * u, -fw, rgba(accentRgb, 0.84 * alpha), Math.max(1.5, 2.2 * u), "round");
+  ctx.drawLine(fx + 22 * u, 0, fx - 12 * u, fw, rgba(accentRgb, 0.84 * alpha), Math.max(1.5, 2.2 * u), "round");
+  ctx.drawLine(fx + 8 * u, 0, fx - 24 * u, -fw * 0.82, rgba(glowRgb, 0.62 * alpha), Math.max(1.2, 1.7 * u), "round");
+  ctx.drawLine(fx + 8 * u, 0, fx - 24 * u, fw * 0.82, rgba(glowRgb, 0.62 * alpha), Math.max(1.2, 1.7 * u), "round");
+
+  ctx.restore();
+}
+
+// ============================================================================
+// Z-Layer 3.7: 右侧暗黑数码 Boss + 受击光爆 + 实时功率暴击跳字系统
+// ============================================================================
+
+function triggerBossHit(state, hitX, hitY, shot, model, u) {
+  if (!state.bossImpacts) state.bossImpacts = [];
+  if (!state.critPopups) state.critPopups = [];
+  let seq = ((state.critSeq || 0) + 1) % 9973;
+  state.critSeq = seq;
+
+  // 1) Boss 受击状态、击退震颤与掉血逻辑（空血炸裂后秒刷下一只暗黑魔影）
+  state.bossHitFlash = 1.0;
+  state.bossKnockX = Math.min(18 * u, (state.bossKnockX || 0) + (shot.isMain ? 10 : 6) * u);
+  state.bossShakePhase = (state.bossShakePhase || 0) + 2.3;
+  state.bossCritPulse = 1.0;
+
+  const rawCritPower = model.hasPower
+    ? Math.max(0, Math.round(Math.abs(model.smoothPower)))
+    : Math.max(120, Math.round(model.smoothSpeed * 42));
+  const critVal = rawCritPower > 0 ? rawCritPower : Math.max(120, Math.round(model.smoothSpeed * 38));
+  const isMegaCrit = shot.isMain || critVal >= 2600 || (model.phys.bowFrenzy >= 0.68);
+  // 血量按实时功率动态削减：46 km/h 巡航稳打约 25s，86 km/h 满功率狂暴 2~4 秒爆发 KO 并进入 8 秒清爽胜利期！
+  const maxHp = state.bossMaxHp || 120000;
+  const dmg = Math.max(260, critVal * (shot.isMain ? 0.52 : 0.28));
+  let hp = (state.bossHp != null ? state.bossHp : maxHp) - dmg;
+  if (hp <= 0) {
+    state.bossKoCount = (state.bossKoCount || 0) + 1;
+    state.bossRespawnFlash = 1.0;
+    state.bossKoBannerFx = 1.0;
+    state.bossPresent = false;
+    state.bossLingerTimer = 0;
+    state.bossCooldownTimer = 8.0; // 战后 8 秒清爽期，之后达速再次裂隙降临！
+    hp = 0;
+  }
+  state.bossHp = hp;
+
+  // 2) 受击十字圣光爆裂特效（上限 16 个）
+  const impacts = state.bossImpacts;
+  if (impacts.length >= 16) impacts.shift();
+  impacts.push({
+    x: hitX,
+    y: hitY,
+    age: 0,
+    life: 0.24,
+    r: (shot.isMain ? 28 : 19) * u,
+    rot: ((seq * 47) % 180) - 90,
+    frost: shot.isFrost,
+    mega: isMegaCrit
+  });
+
+  // 3) 游戏式暴击伤害飘字（节流限池 + 清爽散开，绝不糊脸盖住暗影魔王！）
+  const popups = state.critPopups;
+  const nowSec = (model.now != null ? model.now : 0);
+  const minPopupGap = model.phys.bowFrenzy >= 0.6 ? 0.095 : 0.14;
+  if (shot.isMain || (nowSec - (state.lastCritPopupAt || 0)) >= minPopupGap) {
+    state.lastCritPopupAt = nowSec;
+    if (popups.length >= 8) popups.shift();
+    const laneIdx = seq % 5;
+    const h1 = (((seq * 37) % 100) / 100) - 0.5;
+    const h2 = (((seq * 73 + 17) % 100) / 100) - 0.5;
+    const dispVal = shot.isMain ? critVal : Math.max(1, Math.round(critVal * (0.97 + (h2 + 0.5) * 0.06)));
+    // 轮换落点扇区，避免多条暴击字堆叠在一起
+    const slotOffX = (laneIdx - 2) * 26 * u + h1 * 12 * u;
+    const slotOffY = ((laneIdx % 2 === 0) ? -22 : 8) * u + h2 * 14 * u;
+    popups.push({
+      x: hitX - 18 * u + slotOffX,
+      y: hitY + slotOffY,
+      vx: (-48 + (laneIdx - 2) * 18) * u,
+      vy: (-86 - (laneIdx % 3) * 24) * u,
+      text: dispVal + "!",
+      age: 0,
+      life: isMegaCrit ? 0.50 : 0.42,
+      mega: isMegaCrit,
+      frost: shot.isFrost
+    });
+  }
+}
+
+function drawDarkBossEnemy(ctx, bossX, bossY, bossR, dt, now, model, state, pal, u) {
+  // 平滑衰减受击闪光、击退、暗影降临裂隙与重生冲击波
+  state.bossHitFlash = ZeewhoUtils.damp(state.bossHitFlash || 0, 0, 15, dt);
+  state.bossKnockX = ZeewhoUtils.damp(state.bossKnockX || 0, 0, 14, dt);
+  state.bossRespawnFlash = ZeewhoUtils.damp(state.bossRespawnFlash || 0, 0, 4.2, dt);
+  state.bossKoBannerFx = ZeewhoUtils.damp(state.bossKoBannerFx || 0, 0, 2.4, dt);
+  state.bossPortalFx = ZeewhoUtils.damp(state.bossPortalFx || 0, 0, 3.2, dt);
+  state.bossCritPulse = ZeewhoUtils.damp(state.bossCritPulse || 0, 0, 9.0, dt);
+
+  const appear = ZeewhoUtils.smoothstep(ZeewhoUtils.clamp(state.bossAppearMix || 0, 0, 1));
+  const koFx = state.bossKoBannerFx || 0;
+  if (appear <= 0.02 && koFx <= 0.03) return;
+
+  const hit = state.bossHitFlash;
+  const knock = state.bossKnockX;
+  const respawn = state.bossRespawnFlash;
+  const portal = state.bossPortalFx;
+  const hover = Math.sin(now * 2.8) * 5.5 * u;
+  const shakeY = hit > 0.04 ? Math.sin(now * 88 + (state.bossShakePhase || 0)) * hit * 7.5 * u : 0;
+  // 降临入场：从右侧暗影裂隙滑入并放大现身！
+  const enterOffX = (1 - appear) * 48 * u;
+  const enterScale = ZeewhoUtils.lerp(0.68, 1.0, appear);
+  const cx = bossX + knock + enterOffX;
+  const cy = bossY + hover + shakeY;
+  const r = bossR;
+  const spriteSz = r * 3.15 * enterScale;
+
+  const hpMax = state.bossMaxHp || 24000;
+  const hpNow = state.bossHp != null ? state.bossHp : hpMax;
+  const hpRatio = ZeewhoUtils.clamp(hpNow / hpMax, 0, 1);
+  state.bossHpDisplay = ZeewhoUtils.damp(state.bossHpDisplay != null ? state.bossHpDisplay : hpRatio, hpRatio, 12, dt);
+  const hpLag = ZeewhoUtils.damp(state.bossHpLag != null ? state.bossHpLag : hpRatio, hpRatio, 3.6, dt);
+  state.bossHpLag = hpLag;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // 1) 暗黑吸血魔兽背后猩红紫气场 + 暗影降临传送裂隙双环 + KO 重生爆裂环
+  ctx.drawRadialGlow(0, 0, r * 2.05, hit > 0.25 ? rgba(pal.roseRgb, 0.36 * hit * appear) : rgba([138, 28, 198], 0.30 * appear), "rgba(0,0,0,0)");
+  ctx.drawRadialGlow(0, 0, r * 1.25, hit > 0.20 ? rgba([255, 236, 246], 0.42 * hit * appear) : rgba([220, 24, 78], 0.24 * appear), "rgba(0,0,0,0)");
+  if (portal > 0.03) {
+    const pr = r * (0.55 + (1 - portal) * 1.85);
+    ctx.save();
+    ctx.scale(0.56, 1.0);
+    ctx.strokeCircle(0, 0, pr, rgba([224, 52, 132], portal * 0.90), Math.max(2.2, 5.0 * u * portal));
+    ctx.strokeCircle(0, 0, pr * 0.78, rgba([168, 86, 255], portal * 0.78), Math.max(1.6, 3.2 * u * portal));
+    ctx.restore();
+  }
+  if (respawn > 0.04) {
+    const rr = r * (0.76 + (1 - respawn) * 1.65);
+    ctx.strokeCircle(0, 0, rr, rgba([255, 78, 148], respawn * 0.88), Math.max(2, 4.5 * u * respawn));
+    ctx.strokeCircle(0, 0, rr * 0.78, rgba([186, 98, 255], respawn * 0.76), Math.max(1.4, 2.8 * u * respawn));
+  }
+
+  // 2) 巨幅吸血魔兽精细日漫立绘（受击后仰 + 挤压回弹 + 残影 + 圣光受击叠亮！）
+  const breathScale = 1.0 + Math.sin(now * 2.8 + 0.6) * 0.018;
+  const hitRot = Math.sin(now * 2.1) * 1.5 + hit * 8.8;
+  const hitSx = breathScale * (1 - hit * 0.072);
+  const hitSy = breathScale * (1 + hit * 0.052);
+  const respawnScale = respawn > 0.02 ? (1.0 - respawn * 0.10) : 1.0;
+
+  if (hit > 0.20) {
+    ctx.drawImage(ASSET_BOSS, 10 * u * hit, -2.5 * u * hit, spriteSz * respawnScale, spriteSz * respawnScale, {
+      rotationDeg: hitRot + 5.0 * hit,
+      scaleX: hitSx * 1.03,
+      scaleY: hitSy,
+      alpha: hit * 0.34 * appear
+    });
+  }
+
+  ctx.setShadow(20 * u, hit > 0.30 ? rgba([255, 200, 230], 0.74 * hit * appear) : rgba([182, 32, 138], 0.52 * appear), 0, 0);
+  ctx.drawImage(ASSET_BOSS, 0, 0, spriteSz * respawnScale, spriteSz * respawnScale, {
+    rotationDeg: hitRot,
+    scaleX: hitSx,
+    scaleY: hitSy,
+    alpha: 0.98 * appear
+  });
+  ctx.clearShadow();
+
+  if (hit > 0.14) {
+    ctx.drawImage(ASSET_BOSS, 0, 0, spriteSz * respawnScale, spriteSz * respawnScale, {
+      rotationDeg: hitRot,
+      scaleX: hitSx,
+      scaleY: hitSy,
+      alpha: hit * 0.68 * appear,
+      additive: true
+    });
+  }
+
+  // 3) 紧凑血条与 KO 计数（向左偏 46*u 落于左翼上方空区，彻底避开右上角峰值暴击与转速文字！）
+  if (appear > 0.05) {
+    const barW = Math.max(88 * u, r * 1.24);
+    const barH = 6.8 * u;
+    const barCx = -46 * u;
+    const barX = barCx - barW * 0.5;
+    const barY = -spriteSz * 0.46;
+    ctx.fillRect(barX - 1.5 * u, barY - 1.5 * u, barW + 3 * u, barH + 3 * u, rgba([10, 5, 22], 0.90 * appear), 4 * u);
+    ctx.strokeRect(barX - 1.5 * u, barY - 1.5 * u, barW + 3 * u, barH + 3 * u, rgba([255, 76, 140], 0.64 * appear), 1.0 * u, 4 * u);
+    if (hpLag > 0.01) {
+      ctx.fillRect(barX, barY, barW * hpLag, barH, rgba([255, 214, 130], 0.84 * appear), 3 * u);
+    }
+    if (state.bossHpDisplay > 0.01) {
+      ctx.fillLinearGradient(
+        barX, barY, barW * state.bossHpDisplay, barH,
+        barX, barY, barX + barW, barY,
+        [rgba([230, 28, 93], appear), rgba([255, 92, 168], appear), rgba([184, 75, 255], appear)],
+        [0, 0.55, 1],
+        3 * u
+      );
+    }
+    const koCount = state.bossKoCount || 0;
+    const bossTitle = koCount > 0 ? ("吸血魔兽 · KO " + koCount) : "吸血魔兽 · BOSS";
+    ctx.drawText(bossTitle, barCx, barY - 11 * u, {
+      size: Math.max(10, 11 * u), font: "din", weight: "heavy", align: "center", baseline: "middle", monoDigits: true,
+      color: hit > 0.35 ? rgba([255, 255, 255], appear) : rgba([255, 164, 204], appear)
+    });
+  }
+
+  // 4) KO 击杀瞬间金色净光弹幕字（吸血魔兽炸散消退时短暂闪耀「KO!」）
+  if (koFx > 0.04) {
+    const koScale = 0.85 + (1 - koFx) * 0.42;
+    const koY = -r * 0.25 - (1 - koFx) * 28 * u;
+    ctx.setShadow(14 * u, rgba([255, 92, 168], 0.85 * koFx), 0, 0);
+    ctx.drawText("KO!", 0, koY, {
+      size: 36 * u * koScale, font: "din", weight: "heavy", align: "center", baseline: "middle", skew: -0.12,
+      color: rgba([255, 232, 132], Math.min(1, koFx * 1.4))
+    });
+    ctx.clearShadow();
+  }
+
+  ctx.restore();
+
+  // 8) 绘制所有受击十字光爆裂纹与火花
+  const impacts = state.bossImpacts || [];
+  for (let i = impacts.length - 1; i >= 0; i--) {
+    const im = impacts[i];
+    im.age += dt;
+    if (im.age >= im.life) {
+      impacts.splice(i, 1);
+      continue;
+    }
+    const p = im.age / im.life;
+    const ease = 1 - Math.pow(1 - p, 2.2);
+    const a = (1 - p) * 0.95;
+    const colRgb = im.frost ? [136, 232, 255] : (im.mega ? [255, 206, 96] : pal.roseRgb);
+    const rr = im.r * (0.45 + ease * 1.15);
+
+    ctx.save();
+    ctx.translate(im.x, im.y);
+    ctx.rotate(im.rot);
+    ctx.drawRadialGlow(0, 0, rr * 1.15, rgba(colRgb, 0.58 * a), "rgba(0,0,0,0)");
+    ctx.strokeCircle(0, 0, rr * 0.78, rgba(colRgb, 0.85 * a), Math.max(1.4, (2.8 - p * 1.6) * u));
+    // 十字受击裂痕光刃
+    ctx.drawLine(-rr * 1.25, 0, rr * 1.25, 0, rgba([255, 255, 255], a), Math.max(1.5, (3.2 - p * 1.8) * u), "round");
+    ctx.drawLine(0, -rr * 0.95, 0, rr * 0.95, rgba(colRgb, a), Math.max(1.2, (2.4 - p * 1.4) * u), "round");
+    ctx.restore();
+  }
+}
+
+function updateAndDrawCritPopups(ctx, dt, state, pal, u) {
+  const popups = state.critPopups || [];
+  for (let i = popups.length - 1; i >= 0; i--) {
+    const p = popups[i];
+    p.age += dt;
+    if (p.age >= p.life) {
+      popups.splice(i, 1);
+      continue;
+    }
+    const drag = Math.exp(-3.2 * dt);
+    p.vx *= drag;
+    p.vy *= drag;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+
+    const t = p.age / p.life;
+    // 弹出弹性缩放（前 14% 极速弹大 1.38x -> 稳落 1.0x）
+    const popScale = t < 0.14
+      ? ZeewhoUtils.lerp(0.72, 1.36, t / 0.14)
+      : (t < 0.28 ? ZeewhoUtils.lerp(1.36, 1.0, (t - 0.14) / 0.14) : 1.0);
+    const alpha = t < 0.08 ? (t / 0.08) : (t > 0.62 ? ZeewhoUtils.clamp(1 - (t - 0.62) / 0.38, 0, 1) : 1);
+    if (alpha <= 0.02) continue;
+
+    const baseSz = (p.mega ? 22 : 16) * u * popScale;
+    const fillCol = p.frost
+      ? rgba([146, 238, 255], alpha)
+      : (p.mega ? rgba([255, 212, 84], alpha) : rgba([255, 118, 178], alpha));
+    const glowCol = p.frost
+      ? rgba([64, 198, 255], 0.72 * alpha)
+      : (p.mega ? rgba([255, 48, 88], 0.85 * alpha) : rgba([255, 62, 146], 0.68 * alpha));
+
+    ctx.save();
+    // 深色描边底衬，保证暴击数字在任何流光之上 100% 锐利！
+    ctx.setShadow(8 * u, glowCol, 0, 0);
+    ctx.drawText(p.text, p.x + 1.5 * u, p.y + 1.5 * u, {
+      size: baseSz, font: "din", weight: "heavy", align: "center", baseline: "middle", monoDigits: true,
+      skew: -0.10, color: rgba([14, 4, 24], 0.88 * alpha)
+    });
+    ctx.drawText(p.text, p.x, p.y, {
+      size: baseSz, font: "din", weight: "heavy", align: "center", baseline: "middle", monoDigits: true,
+      skew: -0.10, color: fillCol
+    });
+    ctx.clearShadow();
+    ctx.restore();
+  }
+}
+
+function updateAndDrawRapidBowFX(ctx, pose, bossTarget, fxMaxX, safeRight, inNav, dt, now, model, phys, state, pal, u) {
+  const bowMix = phys.bowActiveMix;
+  const frenzy = phys.bowFrenzy;
+  const tension = phys.bowDrawTension;
+  const recoil = phys.bowRecoil;
+  const vib = phys.bowStringVib;
+  const rotRad = (pose.rotDeg * Math.PI) / 180;
+  let worldAngle = BOW_ANCHORS.baseAngleRad + rotRad;
+
+  // 1) 在立绘精确局部空间内绘制动态紧绷/余振弓弦 + 右手蓄力光核 + 箭身充能光束
+  if (bowMix > 0.08 && pose.alpha > 0.08) {
+    const a = bowMix * pose.alpha;
+    const sz = pose.size;
+    const topX = BOW_ANCHORS.topTipX * sz;
+    const topY = BOW_ANCHORS.topTipY * sz;
+    const botX = BOW_ANCHORS.botTipX * sz;
+    const botY = BOW_ANCHORS.botTipY * sz;
+
+    // 拉弓蓄力越满弦越向后拉深；放弦瞬间弹回静息线并高频剧烈震颤！
+    const overPull = 1.0 + frenzy * 0.24;
+    const pullLerp = ZeewhoUtils.clamp(tension * overPull, 0, 1.24);
+    const stringShake = Math.sin(now * (78 + frenzy * 52)) * vib * (0.044 + frenzy * 0.022) * sz;
+    const midX = ZeewhoUtils.lerp(BOW_ANCHORS.restMidX * sz, BOW_ANCHORS.pullHandX * sz, pullLerp) + stringShake;
+    const midY = ZeewhoUtils.lerp(BOW_ANCHORS.restMidY * sz, BOW_ANCHORS.pullHandY * sz, pullLerp) + stringShake * 0.14;
+    const tipX = BOW_ANCHORS.tipX * sz;
+    const tipY = BOW_ANCHORS.tipY * sz;
+    const gripX = BOW_ANCHORS.gripX * sz;
+    const gripY = BOW_ANCHORS.gripY * sz;
+
+    ctx.save();
+    ctx.translate(pose.cx, pose.cy);
+    ctx.rotate(pose.rotDeg);
+    ctx.scale(pose.sx, pose.sy);
+
+    // 1a) 高速狂热重影弦（余振双弦残影，强化鬼畜拉弓手速感！）
+    if (vib > 0.10 || frenzy > 0.45) {
+      const ghostOff = (vib > 0.10 ? -stringShake * 1.15 : (tension - 0.5) * 0.045 * sz);
+      ctx.beginPath();
+      ctx.moveTo(topX, topY);
+      ctx.lineTo(midX + ghostOff, midY);
+      ctx.lineTo(botX, botY);
+      ctx.strokePath(rgba(pal.roseRgb, (0.28 + frenzy * 0.26) * a), Math.max(1.8, 3.0 * u), "round", "round");
+    }
+
+    // 1b) 主动态神圣光弦（精致双层玫瑰粉辉光 + 高亮金白弦丝）
+    ctx.beginPath();
+    ctx.moveTo(topX, topY);
+    ctx.lineTo(midX, midY);
+    ctx.lineTo(botX, botY);
+    ctx.strokePath(rgba(pal.roseRgb, (0.24 + tension * 0.30 + vib * 0.28) * a), Math.max(2.6, (3.8 + frenzy * 1.8) * u), "round", "round");
+    ctx.strokePath(rgba(pal.goldRgb, (0.64 + tension * 0.30) * a), Math.max(1.1, 1.6 * u), "round", "round");
+    ctx.strokePath(rgba([255, 254, 248], (0.70 + tension * 0.28) * a), Math.max(0.7, 1.0 * u), "round", "round");
+
+    // 1c) 蓄力光箭能量束（从拉弦点沿箭身贯穿至箭尖，随拉满急剧点亮）
+    const charge = ZeewhoUtils.clamp(tension * 0.92 + recoil * 0.65, 0, 1.2);
+    if (charge > 0.08) {
+      const boltStartX = ZeewhoUtils.lerp(gripX, midX, Math.min(1, tension * 1.15));
+      const boltStartY = ZeewhoUtils.lerp(gripY, midY, Math.min(1, tension * 1.15));
+      const boltEndX = tipX + recoil * 0.055 * sz;
+      const boltEndY = tipY - recoil * 0.008 * sz;
+
+      ctx.drawLine(boltStartX, boltStartY, boltEndX, boltEndY, rgba(pal.roseRgb, 0.34 * charge * a), Math.max(4.5, (7.5 + frenzy * 3.5) * u), "round");
+      ctx.drawLine(boltStartX, boltStartY, boltEndX, boltEndY, rgba(pal.goldRgb, 0.76 * charge * a), Math.max(1.8, 2.8 * u), "round");
+      ctx.drawLine(boltStartX, boltStartY, boltEndX, boltEndY, rgba([255, 255, 255], 0.94 * charge * a), Math.max(0.9, 1.3 * u), "round");
+
+      // 右手捏弦蓄力星核
+      const handGlowR = (10 + tension * 14 + frenzy * 8) * u;
+      ctx.drawRadialGlow(midX, midY, handGlowR, rgba(pal.goldRgb, 0.62 * tension * a), "rgba(0,0,0,0)");
+      drawDiamondSparkle(ctx, midX, midY, (4.2 + tension * 5.0 + frenzy * 2.5) * u, [255, 250, 232], 0.92 * tension * a);
+
+      // 箭尖即将释放 / 放箭瞬闪十字钻芒
+      const muzzleFlash = Math.max(tension * 0.72, recoil * 1.15);
+      const tipGlowR = (16 + muzzleFlash * 22 + frenzy * 12) * u;
+      ctx.drawRadialGlow(tipX, tipY, tipGlowR, rgba(frenzy > 0.72 ? [150, 232, 255] : pal.roseRgb, 0.56 * muzzleFlash * a), "rgba(0,0,0,0)");
+      drawDiamondSparkle(ctx, tipX, tipY, (6.5 + muzzleFlash * 8.5 + frenzy * 3.5) * u, [255, 252, 242], Math.min(1, muzzleFlash * a));
+    }
+
+    ctx.restore();
+  }
+
+  // 2) 若本帧跨过放弦节点，立刻在精确世界箭尖发射口生成一簇超长神圣光箭（自动瞄准右侧 Boss！）
+  const firePending = state.bowFirePending || 0;
+  state.bowFirePending = 0;
+  if (firePending > 0 && bowMix > 0.25 && pose.alpha > 0.20) {
+    const tipWorld = transformBowLocalPoint(
+      BOW_ANCHORS.muzzleX, BOW_ANCHORS.muzzleY,
+      pose.cx, pose.cy, pose.size, pose.rotDeg, pose.sx, pose.sy
+    );
+    if (bossTarget && !inNav && state.bossPresent && (state.bossAppearMix || 0) > 0.25) {
+      worldAngle = Math.atan2(bossTarget.y - tipWorld.y, bossTarget.x - tipWorld.x);
+    }
+    for (let k = 0; k < firePending; k++) {
+      spawnRapidBowVolley(state, tipWorld.x, tipWorld.y, worldAngle, frenzy, u, pose.size);
+    }
+  }
+
+  // 3) 若非导航分屏且吸血魔兽处于在场/消散过渡中，绘制巨幅吸血魔兽（否则离屏预热解码）
+  if (bossTarget && !inNav && ((state.bossAppearMix || 0) > 0.02 || (state.bossKoBannerFx || 0) > 0.03)) {
+    drawDarkBossEnemy(ctx, bossTarget.x, bossTarget.y, bossTarget.r, dt, now, model, state, pal, u);
+  } else {
+    ctx.drawImage(ASSET_BOSS, -9999, -9999, 2, 2, { alpha: 0.01 });
+  }
+
+  // 4) 更新并绘制放弦 3D 椭圆音爆冲击环
+  const rings = state.bowRings || [];
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const r = rings[i];
+    r.age += dt;
+    if (r.age >= r.life) {
+      rings.splice(i, 1);
+      continue;
+    }
+    const p = r.age / r.life;
+    const ease = 1 - Math.pow(1 - p, 2.2);
+    const rad = ZeewhoUtils.lerp(r.r0, r.r1, ease);
+    const travel = ease * (32 + frenzy * 22) * u;
+    const rx = r.x + Math.cos(r.angle) * travel;
+    const ry = r.y + Math.sin(r.angle) * travel;
+    if (rx > fxMaxX - 10 * u) continue;
+    const alpha = (1 - p) * (0.76 + frenzy * 0.22);
+    const ringRgb = r.frost ? [144, 228, 255] : (i % 2 === 0 ? pal.goldRgb : pal.roseRgb);
+
+    ctx.save();
+    ctx.translate(rx, ry);
+    ctx.rotate((r.angle * 180) / Math.PI);
+    ctx.scale(0.32, 1.0);
+    ctx.strokeCircle(0, 0, rad, rgba(ringRgb, alpha), Math.max(1.2, (2.6 - p * 1.4) * u));
+    ctx.restore();
+  }
+
+  // 5) 更新并绘制超长神圣光箭弹幕：命中右侧 Boss 瞬间炸开受击光爆并疯狂跳出暴击伤害数字！
+  const shots = state.bowShots || [];
+  const killX = inNav ? (fxMaxX + 24 * u) : (safeRight + 160 * u);
+  for (let i = shots.length - 1; i >= 0; i--) {
+    const s = shots[i];
+    s.age += dt;
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+
+    // 命中右侧吸血魔兽判定（仅当吸血魔兽存活在场时触发；KO 冷静期内光箭自由破空射穿右半屏！）
+    if (bossTarget && !inNav && state.bossPresent && (state.bossAppearMix || 0) > 0.25) {
+      const dx = s.x - bossTarget.x;
+      const dy = s.y - bossTarget.y;
+      if (dx >= -bossTarget.r * 0.55 && (dx * dx + dy * dy <= (bossTarget.r * 1.28) * (bossTarget.r * 1.28) || s.x >= bossTarget.x + bossTarget.r * 0.10)) {
+        triggerBossHit(state, Math.min(s.x, bossTarget.x - bossTarget.r * 0.10), ZeewhoUtils.clamp(s.y, bossTarget.y - bossTarget.r * 0.65, bossTarget.y + bossTarget.r * 0.65), s, model, u);
+        shots.splice(i, 1);
+        continue;
+      }
+    }
+
+    if (s.age >= s.life || s.x - s.len > killX) {
+      shots.splice(i, 1);
+      continue;
+    }
+    const lifeEnv = Math.min(1, s.age / 0.02) * (1 - Math.pow(s.age / s.life, 3.2));
+    let edgeFade = 1;
+    if (inNav) {
+      const navFadeStart = fxMaxX - 48 * u;
+      if (s.x > navFadeStart) {
+        edgeFade = ZeewhoUtils.clamp(1 - (s.x - navFadeStart) / (44 * u), 0, 1);
+      }
+    }
+    const alpha = ZeewhoUtils.clamp(lifeEnv * edgeFade * 0.98, 0, 0.98);
+    drawHolyArrowProjectile(ctx, s, pal, u, alpha);
+  }
+
+  // 6) 绘制满屏暴击伤害飘字（叠在 Boss 与箭雨之上，打击感爆炸！）
+  if (!inNav) {
+    updateAndDrawCritPopups(ctx, dt, state, pal, u);
+  }
+}
+
+// ============================================================================
 // Z-Layer 4: 浮光星轨遥测节点（无方框！轻盈锚定在八翼外缘、神圣光环与丝带波峰上！）
 // ============================================================================
 
@@ -1014,41 +1645,54 @@ function drawFusedOrbitalTelemetry(ctx, safe, stageTop, skyH, heroCx, heroCy, ri
     size: Math.max(11.5, 13.5 * u), font: "din", weight: "bold", align: "left", baseline: "middle", monoDigits: true, color: pal.textSecondary
   });
 
-  // --- 2. 右上羽翼节点：实时功率（与丝带功率波联动！）+ 峰值 ---
-  const pwrCol = model.isRegen ? pal.regen : (Math.abs(model.smoothPower) >= 3500 ? pal.danger : pal.roseBright);
-  ctx.drawRadialGlow(rightX - 75 * u, upperY + 12 * u, 118 * u, pal.scrim, "rgba(0,0,0,0)");
-  ctx.drawArc(heroCx, heroCy, Math.max(ringR * 1.38, (rightX - heroCx) - 18 * u), 338, 382, rgba(hexToRgb(pwrCol), 0.22), Math.max(1.2, 1.5 * u), "round");
-  drawLightTether(ctx, rightX - 148 * u, upperY + 26 * u, heroCx + ringR * 0.72, heroCy + 14 * u, pwrCol, u);
+  // --- 2. 右上羽翼节点：暴击伤害（实时功率直接映射暴击值！）+ 峰值暴击 ---
+  const rightUpperY = stageTop + skyH * 0.21;
+  const critPulse = model.phys.bossCritPulse || 0;
+  const pwrCol = model.isRegen ? pal.regen : (Math.abs(model.smoothPower) >= 3000 ? "#FFD24C" : "#FF62A8");
+  const critGlowRgb = model.isRegen ? hexToRgb(pal.regen) : [255, 78, 128];
+  ctx.drawRadialGlow(rightX - 75 * u, rightUpperY + 12 * u, (118 + critPulse * 24) * u, pal.scrim, "rgba(0,0,0,0)");
+  if (!model.isRegen && critPulse > 0.05) {
+    ctx.drawRadialGlow(rightX - 66 * u, rightUpperY + 12 * u, (74 + critPulse * 28) * u, rgba(critGlowRgb, 0.28 * critPulse), "rgba(0,0,0,0)");
+  }
+  ctx.drawArc(heroCx, heroCy, Math.max(ringR * 1.38, (rightX - heroCx) - 18 * u), 336, 376, rgba(hexToRgb(pwrCol), 0.24), Math.max(1.2, 1.5 * u), "round");
+  drawLightTether(ctx, rightX - 148 * u, rightUpperY + 24 * u, heroCx + ringR * 0.72, heroCy + 6 * u, pwrCol, u);
 
-  ctx.drawText("实时功率 · " + (model.isRegen ? "REGEN" : "OUT"), rightX, upperY - 24 * u, {
-    size: Math.max(10.5, 12 * u), font: "system", weight: "bold", align: "right", baseline: "middle", color: model.isRegen ? pal.regen : pal.textMuted
+  // 暴击标题 + 锋利暴击四角星徽
+  const critLabel = model.isRegen ? "能量回充 · REGEN" : "暴击伤害 · CRIT";
+  if (!model.isRegen) {
+    const lblW = ctx.measureText(critLabel, { size: Math.max(10.5, 12 * u), font: "system", weight: "bold" }).width;
+    drawDiamondSparkle(ctx, rightX - lblW - 10 * u, rightUpperY - 24 * u, (5.0 + critPulse * 3.2) * u, [255, 214, 96], 0.92);
+  }
+  ctx.drawText(critLabel, rightX, rightUpperY - 24 * u, {
+    size: Math.max(10.5, 12 * u), font: "system", weight: "bold", align: "right", baseline: "middle", color: model.isRegen ? pal.regen : "#FFB8D8"
   });
   const pwrParts = model.hasPower
     ? formatPowerParts(model.smoothPower, model.powerUnit, { autoKwThresholdW: 10000, kwDecimals: 1 })
     : { num: "--", unit: parsePowerUnitMode(model.powerUnit) === "kw" ? "kW" : "W", full: "-- W" };
-  ctx.drawText(pwrParts.num, rightX - 28 * u, upperY + 12 * u, {
-    size: Math.max(34, 46 * u), font: "din", weight: "heavy", align: "right", baseline: "middle", monoDigits: true, color: pwrCol
+  ctx.drawText(pwrParts.num, rightX - 28 * u, rightUpperY + 12 * u, {
+    size: Math.max(34, 46 * u), font: "din", weight: "heavy", align: "right", baseline: "middle", monoDigits: true,
+    color: pwrCol, glowColor: !model.isRegen ? rgba([255, 56, 108], 0.42 + critPulse * 0.42) : undefined
   });
-  ctx.drawText(pwrParts.unit, rightX, upperY + 18 * u, {
+  ctx.drawText(pwrParts.unit, rightX, rightUpperY + 18 * u, {
     size: Math.max(13, 16 * u), font: "din", weight: "bold", align: "right", baseline: "middle", color: pal.textSecondary
   });
 
-  // 峰值输出 & 峰值回充
+  // 峰值暴击 & 峰值回充 & 转速（精简行距，给中右暗影魔王留出宽敞战场！）
   const peakOut = model.peakPowerW > 0
     ? formatPowerParts(model.peakPowerW, model.powerUnit, { autoKwThresholdW: 10000, kwDecimals: 1 }).full
     : "--";
   const peakReg = model.peakRegenW > 0
     ? formatPowerParts(model.peakRegenW, model.powerUnit, { autoKwThresholdW: 10000, kwDecimals: 1 }).full
     : "--";
-  ctx.drawText("峰值输出 " + peakOut, rightX, upperY + 56 * u, {
-    size: Math.max(12, 14.5 * u), font: "din", weight: "bold", align: "right", baseline: "middle", monoDigits: true, color: pal.textPrimary
+  ctx.drawText("峰值暴击 " + peakOut, rightX, rightUpperY + 50 * u, {
+    size: Math.max(11.5, 13.5 * u), font: "din", weight: "bold", align: "right", baseline: "middle", monoDigits: true, color: pal.textPrimary
   });
-  ctx.drawText("峰值回充 " + peakReg, rightX, upperY + 80 * u, {
-    size: Math.max(11.5, 13.5 * u), font: "din", weight: "bold", align: "right", baseline: "middle", monoDigits: true, color: pal.regen
+  ctx.drawText("峰值回充 " + peakReg, rightX, rightUpperY + 70 * u, {
+    size: Math.max(11, 12.5 * u), font: "din", weight: "bold", align: "right", baseline: "middle", monoDigits: true, color: pal.regen
   });
   if (model.rpm != null) {
-    ctx.drawText("转速 " + Math.round(model.rpm) + " RPM", rightX, upperY + 102 * u, {
-      size: Math.max(10.5, 12 * u), font: "din", weight: "bold", align: "right", baseline: "middle", monoDigits: true, color: pal.gold
+    ctx.drawText("转速 " + Math.round(model.rpm) + " RPM", rightX, rightUpperY + 89 * u, {
+      size: Math.max(10, 11.5 * u), font: "din", weight: "bold", align: "right", baseline: "middle", monoDigits: true, color: pal.gold
     });
   }
 
@@ -1080,8 +1724,8 @@ function drawFusedOrbitalTelemetry(ctx, safe, stageTop, skyH, heroCx, heroCy, ri
     });
   }
 
-  // --- 4. 右下丝带节点：本次里程 + 时长 + 均速 ---
-  ctx.drawRadialGlow(rightX - 75 * u, lowerY + 12 * u, 96 * u, pal.scrim, "rgba(0,0,0,0)");
+  // 4. 右下丝带节点：本次里程 + 时长 + 均速（加大暗雾托底确保盖在巨幅吸血魔兽前方 100% 锐利可读）
+  ctx.drawRadialGlow(rightX - 68 * u, lowerY + 12 * u, 118 * u, "rgba(8, 4, 20, 0.86)", "rgba(0,0,0,0)");
   ctx.drawText("本次里程 · TRIP", rightX, lowerY - 18 * u, {
     size: Math.max(10, 11.5 * u), font: "system", weight: "bold", align: "right", baseline: "middle", color: pal.textMuted
   });
@@ -1115,6 +1759,9 @@ function drawFusedOrbitalTelemetry(ctx, safe, stageTop, skyH, heroCx, heroCy, ri
   } else if (model.isPark) {
     stText = "圣域驻车";
     stCol = pal.goldBright;
+  } else if (model.phys.bowActiveMix > 0.50 && model.phys.bowAps >= 4.0) {
+    stText = "连射 " + model.phys.bowAps.toFixed(1) + "/s";
+    stCol = model.phys.bowFrenzy >= 0.72 ? "#9CEBFF" : pal.roseBright;
   } else if (model.phys.boostMix > 0.42) {
     stText = "神圣弓箭 · BOOST";
     stCol = pal.roseBright;
@@ -1410,6 +2057,24 @@ function dispatchStateSounds(ctx, state, s, volume) {
     }
   }
 
+  // 吸血魔兽霸气降临出场专属中文配音（18s 冷却，每次遭遇战有仪式感又不复读吵耳）
+  if (vol > 0.01 && s.bossSpawned && !s.navActive) {
+    ctx.playSound("boss_appear", { volume: vol * 0.98, cooldownMs: 18000, interrupt: false });
+  }
+
+  // 无限火力极速拉弓连射专属同步音效：每次放弦瞬间与箭矢齐发，速度越快冷却越短（最低 78ms），并轮切音色防疲劳与防破音
+  if (vol > 0.01 && s.bowFired > 0 && s.bowActiveMix > 0.35 && !s.isPark && !s.isRegen && !s.isBrakingNow) {
+    const fz = ZeewhoUtils.clamp(s.bowFrenzy || 0, 0, 1.25);
+    const aps = Math.max(1.2, s.bowAps || 1.2);
+    state.sfxBowIdx = ((state.sfxBowIdx || 0) + 1) % 6;
+    const useRapid = fz >= 0.70 ? (state.sfxBowIdx % 3 !== 0) : (fz >= 0.40 ? (state.sfxBowIdx % 2 === 0) : false);
+    const sfxKey = useRapid ? "bow_rapid" : "bow_shot";
+    const dynamicCd = Math.round(ZeewhoUtils.clamp(920 / aps, 78, 520));
+    // 高速多发叠加时自动控制单发增益，清脆带感又不刺耳
+    const shotVol = vol * (useRapid ? (0.36 + Math.min(1, fz) * 0.16) : (0.44 + Math.min(1, fz) * 0.14));
+    ctx.playSound(sfxKey, { volume: shotVol, cooldownMs: dynamicCd, interrupt: false });
+  }
+
   state.sfxPrevGear = s.gear;
   state.sfxPrevMode = s.modeKey;
   state.sfxPrevPark = s.isPark;
@@ -1437,6 +2102,34 @@ ZeewhoTheme.register({
       state.smoothSoc = 0;
       state.navMix = 0;
       state.boostMix = 0;
+      state.bowActiveMix = 0;
+      state.bowPhase = 0.28;
+      state.bowFrenzy = 0;
+      state.bowRecoil = 0;
+      state.bowStringVib = 0;
+      state.bowShots = [];
+      state.bowRings = [];
+      state.bowShotSeq = 0;
+      state.bowAps = 0;
+      state.bowFirePending = 0;
+      state.bossMaxHp = 120000;
+      state.bossHp = 120000;
+      state.bossHpDisplay = 1;
+      state.bossHpLag = 1;
+      state.bossHitFlash = 0;
+      state.bossKnockX = 0;
+      state.bossRespawnFlash = 0;
+      state.bossKoBannerFx = 0;
+      state.bossPortalFx = 0;
+      state.bossPresent = false;
+      state.bossAppearMix = 0;
+      state.bossLingerTimer = 0;
+      state.bossCooldownTimer = 0;
+      state.bossCritPulse = 0;
+      state.bossKoCount = 0;
+      state.bossImpacts = [];
+      state.critPopups = [];
+      state.critSeq = 0;
       state.wingSurge = 0;
       state.wingBurstPhase = 0;
       state.wingFeathers = [];
@@ -1474,6 +2167,7 @@ ZeewhoTheme.register({
     const powerUnit = String(settings.powerUnit || "自适应");
     const depthScale = resolveScalePercent(settings.depthIntensity, 0.40, 1.40);
     const showHolyRings = settings.showHolyRings !== false;
+    const showRapidBow = settings.showRapidBow !== false;
     const showBokeh = settings.showBokeh !== false;
     const soundVolume = ZeewhoUtils.clamp((settings.soundVolume != null ? Number(settings.soundVolume) : 85) / 100, 0, 1);
     const showLeadingZeros = false;
@@ -1571,6 +2265,86 @@ ZeewhoTheme.register({
     state.smoothSoc = rawSoc != null ? ZeewhoUtils.damp(state.smoothSoc, rawSoc, 8, dt) : 0;
     state.navMix = ZeewhoUtils.damp(state.navMix, navActive ? 1 : 0, 10, dt);
     state.boostMix = ZeewhoUtils.damp(state.boostMix, isBoostNow ? 1 : 0, 5.5, dt);
+
+    // 无限火力式极速拉弓连射状态机：20 km/h 起抬弓点射，车速越快攻速呈指数狂飙！
+    const isRapidBowNow = showRapidBow && !isRegen && !isPark && !isBrakingNow && (rawSpeed >= 18 || rawPower >= 2200);
+    state.bowActiveMix = ZeewhoUtils.damp(state.bowActiveMix || 0, isRapidBowNow ? 1 : 0, isRapidBowNow ? 9.5 : 5.0, dt);
+    const speedFrenzy = ZeewhoUtils.clamp((state.smoothSpeed - 18) / 82, 0, 1.25);
+    const powerFrenzy = hasPower ? ZeewhoUtils.clamp((state.smoothPower - 2200) / 3800, 0, 0.25) : 0;
+    const targetFrenzy = isRapidBowNow ? ZeewhoUtils.clamp(speedFrenzy + powerFrenzy * 0.40, 0, 1.25) : 0;
+    state.bowFrenzy = ZeewhoUtils.damp(state.bowFrenzy || 0, targetFrenzy, 7.5, dt);
+
+    const bowAps = isRapidBowNow
+      ? (1.35 + Math.pow(Math.max(0, state.bowFrenzy), 1.38) * 9.8)
+      : (state.bowActiveMix > 0.05 ? 1.2 : 0);
+    state.bowAps = bowAps;
+
+    const BOW_RELEASE_P = 0.72;
+    const prevBowPhase = state.bowPhase || 0;
+    const nextBowPhase = prevBowPhase + bowAps * dt;
+    let firedShots = 0;
+    if (state.bowActiveMix > 0.30 && bowAps > 0.1) {
+      let checkP = prevBowPhase;
+      while (firedShots < 2) {
+        const nextRelease = Math.floor(checkP) + (checkP - Math.floor(checkP) < BOW_RELEASE_P ? BOW_RELEASE_P : (1 + BOW_RELEASE_P));
+        if (nextRelease <= nextBowPhase) {
+          firedShots += 1;
+          checkP = nextRelease + 0.0001;
+        } else {
+          break;
+        }
+      }
+    }
+    state.bowPhase = nextBowPhase % 1;
+    state.bowFirePending = firedShots;
+    if (firedShots > 0) {
+      state.bowRecoil = 1.0;
+      state.bowStringVib = 1.0;
+    } else {
+      state.bowRecoil = ZeewhoUtils.damp(state.bowRecoil || 0, 0, 18 + state.bowFrenzy * 14, dt);
+      state.bowStringVib = ZeewhoUtils.damp(state.bowStringVib || 0, 0, 12 + state.bowFrenzy * 8, dt);
+    }
+    const bowDrawTension = state.bowActiveMix > 0.05
+      ? (state.bowPhase < BOW_RELEASE_P
+        ? Math.pow(state.bowPhase / BOW_RELEASE_P, 1.35)
+        : Math.max(0, 1 - ((state.bowPhase - BOW_RELEASE_P) / (1 - BOW_RELEASE_P)) * 3.2))
+      : 0;
+
+    // 吸血魔兽遭遇战出场节奏：
+    // 1) 平时 0~35 km/h 慢骑不打扰；车速 >= 36 km/h 或大功率 >= 2600 W 且不在战后冷静期时，暗影裂隙空降并喊出台词！
+    // 2) 一旦交战，只要保持骑行 (isRapidBowNow) 就死磕到底；减速/停下先缓留 3.0s 观察再化暗影撤退。
+    // 3) 血条打空触发 KO 净化消散，进入 8 秒清爽胜利期，冷静期结束达速再刷下一只（血量小幅递增更有挑战感）！
+    state.bossCooldownTimer = Math.max(0, (state.bossCooldownTimer || 0) - dt);
+    const triggerBossEncounter = showRapidBow && !navActive && !isRegen && !isPark && !isBrakingNow && (rawSpeed >= 36 || rawPower >= 2600);
+    let bossSpawnedThisFrame = false;
+
+    if (navActive) {
+      state.bossPresent = false;
+      state.bossLingerTimer = 0;
+    } else if (state.bossPresent) {
+      if (isRapidBowNow) {
+        state.bossLingerTimer = 3.0;
+      } else {
+        state.bossLingerTimer = Math.max(0, (state.bossLingerTimer || 0) - dt);
+        if (state.bossLingerTimer <= 0) {
+          state.bossPresent = false;
+          state.bossCooldownTimer = Math.max(state.bossCooldownTimer, 4.0);
+        }
+      }
+    } else if (triggerBossEncounter && state.bossCooldownTimer <= 0) {
+      state.bossPresent = true;
+      state.bossLingerTimer = 3.0;
+      // 每多击杀一只，下一只血量递增（12万起步，上限 24万），高速骑行越来越带感！
+      const nextMaxHp = Math.min(240000, 120000 + (state.bossKoCount || 0) * 20000);
+      state.bossMaxHp = nextMaxHp;
+      state.bossHp = nextMaxHp;
+      state.bossHpDisplay = 1;
+      state.bossHpLag = 1;
+      state.bossPortalFx = 1.0;
+      bossSpawnedThisFrame = true;
+    }
+    state.bossAppearMix = ZeewhoUtils.damp(state.bossAppearMix || 0, state.bossPresent ? 1 : 0, state.bossPresent ? 7.2 : 5.2, dt);
+
     // 急加速羽翼爆发：瞬间燃起 (lambda=10)，松电门平滑收羽 (lambda=4.2)
     const surgeLambda = accelImpulse > (state.wingSurge || 0) ? 10.0 : 4.2;
     state.wingSurge = ZeewhoUtils.damp(state.wingSurge || 0, accelImpulse, surgeLambda, dt);
@@ -1578,12 +2352,17 @@ ZeewhoTheme.register({
     state.brakeMix = ZeewhoUtils.damp(state.brakeMix, isBrakingNow ? 1 : 0, 10, dt);
     state.regenMix = ZeewhoUtils.damp(state.regenMix, isRegen ? ZeewhoUtils.clamp(Math.abs(rawPower) / 700, 0.35, 1) : 0, 6.5, dt);
 
-    // 派发各车辆状态专属音效（急加速八翼超载 / 动能回充 / 急刹 / 切挡 / 切模式 / 驻车 / 低电 / 故障 / 导航提示）
+    // 派发各车辆状态专属音效（急加速八翼超载 / 极速拉弓连射 / 动能回充 / 急刹 / 切挡 / 切模式 / 驻车 / 低电 / 故障 / 导航提示）
     dispatchStateSounds(ctx, state, {
       gear: gear,
       modeKey: modeKey,
       isPark: isPark,
       wingSurge: state.wingSurge,
+      bowFired: firedShots,
+      bowActiveMix: state.bowActiveMix || 0,
+      bowFrenzy: state.bowFrenzy || 0,
+      bowAps: state.bowAps || 0,
+      bossSpawned: bossSpawnedThisFrame,
       isRegen: isRegen,
       isBrakingNow: isBrakingNow,
       rawSpeed: rawSpeed,
@@ -1651,6 +2430,13 @@ ZeewhoTheme.register({
       speedRatio: ZeewhoUtils.clamp(state.smoothSpeed / scaleMax, 0, 1.15),
       powerRatio: hasPower ? ZeewhoUtils.clamp(Math.abs(state.smoothPower) / 5000, 0, 1.1) : 0,
       boostMix: state.boostMix,
+      bowActiveMix: state.bowActiveMix || 0,
+      bowFrenzy: state.bowFrenzy || 0,
+      bowDrawTension: bowDrawTension,
+      bowRecoil: state.bowRecoil || 0,
+      bowStringVib: state.bowStringVib || 0,
+      bowAps: state.bowAps || 0,
+      bossCritPulse: state.bossCritPulse || 0,
       wingSurge: state.wingSurge || 0,
       wingBurstPhase: state.wingBurstPhase || 0,
       brakeMix: state.brakeMix,
@@ -1765,7 +2551,8 @@ ZeewhoTheme.register({
     const surgeScale = 1.0 + phys.boostMix * 0.055 + phys.wingSurge * 0.032 + phys.regenMix * 0.02;
     const imgSize = (inNav ? Math.min(navLeftW * 0.72, navStageH * 0.83) : Math.min(safe.w * 0.465, skyH * 0.86)) * surgeScale;
 
-    const arrowMix = ZeewhoUtils.smoothstep(ZeewhoUtils.clamp((phys.boostMix - 0.12) / 0.72, 0, 1));
+    const boostArrowMix = ZeewhoUtils.smoothstep(ZeewhoUtils.clamp((phys.boostMix - 0.12) / 0.72, 0, 1));
+    const arrowMix = Math.max(boostArrowMix, ZeewhoUtils.smoothstep(phys.bowActiveMix));
     const stageClipBot = inNav ? (botBar.y - navDeckH) : botBar.y;
     const fxMaxX = inNav ? (safe.x + 12 * u + navLeftW) : safe.right;
     const stageSpanW = fxMaxX - safe.x;
@@ -1810,12 +2597,59 @@ ZeewhoTheme.register({
     } else {
       ctx.drawImage(ASSET_HERO, -9999, -9999, 2, 2, { alpha: 0.01 });
     }
+    const bowAmp = phys.bowActiveMix * (0.52 + Math.min(1.15, phys.bowFrenzy) * 0.78);
+    const bowTension = phys.bowDrawTension;
+    const bowRecoil = phys.bowRecoil;
+    const bowJitterX = phys.bowFrenzy > 0.55
+      ? Math.sin(now * (42 + phys.bowFrenzy * 26)) * (phys.bowFrenzy - 0.55) * 4.5 * u * phys.bowActiveMix
+      : 0;
+    const bowRunwayBiasX = (!inNav && phys.bowActiveMix > 0.05)
+      ? (-phys.bowActiveMix * (6 + Math.min(1, phys.bowFrenzy) * 14) * u)
+      : 0;
+    const bowOffX = bowRunwayBiasX + (-bowTension * 6.0 + bowRecoil * 7.6) * u * bowAmp + bowJitterX;
+    const bowOffY = (-bowTension * 2.2 + bowRecoil * 3.2) * u * bowAmp;
+    const bowSx = perspSx * (1 - bowTension * 0.036 * bowAmp + bowRecoil * 0.048 * bowAmp);
+    const bowSy = perspSy * (1 + bowTension * 0.024 * bowAmp - bowRecoil * 0.030 * bowAmp);
+    const bowRot = bankRot * 1.15 + (-bowTension * 2.5 + bowRecoil * 3.5) * bowAmp;
+    const arrowPose = {
+      cx: hcx + bowOffX,
+      cy: hcy - 4 * u + bowOffY,
+      size: imgSize * 1.05,
+      rotDeg: bowRot,
+      sx: bowSx,
+      sy: bowSy,
+      alpha: arrowMix
+    };
+
     if (arrowMix > 0.02) {
-      ctx.drawImage(ASSET_ARROW, hcx, hcy - 4 * u, imgSize * 1.05, imgSize * 1.05, {
-        rotationDeg: bankRot * 1.15,
-        scaleX: perspSx,
-        scaleY: perspSy,
-        alpha: arrowMix
+      // 无限火力高频残影（速度越快重影越鲜明，拉弓手速快到出残影！）
+      if (phys.bowActiveMix > 0.35 && phys.bowFrenzy > 0.24) {
+        const ghost1A = arrowMix * ZeewhoUtils.clamp((phys.bowFrenzy - 0.22) * 0.28, 0, 0.26);
+        if (ghost1A > 0.02) {
+          ctx.drawImage(ASSET_ARROW, arrowPose.cx - (7 + phys.bowFrenzy * 6) * u, arrowPose.cy - 2.5 * u, arrowPose.size * 1.02, arrowPose.size * 1.02, {
+            rotationDeg: arrowPose.rotDeg - (2.4 + phys.bowFrenzy * 1.6),
+            scaleX: perspSx * (1 - 0.03 * bowAmp),
+            scaleY: perspSy * (1 + 0.02 * bowAmp),
+            alpha: ghost1A
+          });
+        }
+        if (phys.bowFrenzy > 0.56) {
+          const ghost2A = arrowMix * ZeewhoUtils.clamp((phys.bowFrenzy - 0.54) * 0.30, 0, 0.22);
+          if (ghost2A > 0.02) {
+            ctx.drawImage(ASSET_ARROW, arrowPose.cx + (6.5 + phys.bowFrenzy * 5) * u, arrowPose.cy + 1.8 * u, arrowPose.size * 1.01, arrowPose.size * 1.01, {
+              rotationDeg: arrowPose.rotDeg + (2.6 + phys.bowFrenzy * 1.8),
+              scaleX: perspSx * (1 + 0.04 * bowAmp),
+              scaleY: perspSy * (1 - 0.025 * bowAmp),
+              alpha: ghost2A
+            });
+          }
+        }
+      }
+      ctx.drawImage(ASSET_ARROW, arrowPose.cx, arrowPose.cy, arrowPose.size, arrowPose.size, {
+        rotationDeg: arrowPose.rotDeg,
+        scaleX: arrowPose.sx,
+        scaleY: arrowPose.sy,
+        alpha: arrowPose.alpha
       });
     }
     ctx.clearShadow();
@@ -1843,10 +2677,16 @@ ZeewhoTheme.register({
       model, pal, u, depthScale
     );
 
-    // [Z3.5] 前景双螺旋流光丝带 + 42 根旋舞飞羽 + 箭尖魔法瞄准环
+    // [Z3.5] 前景双螺旋流光丝带 + 42 根旋舞飞羽 + 右侧巨幅吸血魔兽 + 超长神圣光箭弹幕 + 暴击飘字
+    const bossTarget = !inNav ? {
+      x: safe.right - Math.max(134 * u, safe.w * 0.145),
+      y: stageTop + skyH * 0.575,
+      r: Math.min(safe.w * 0.092, skyH * 0.168)
+    } : null;
     ctx.save();
     ctx.clipRect(safe.x, stageTop, stageSpanW, Math.max(80, stageClipBot - stageTop), 0);
     updateAndDrawWingSurgeFrontFX(ctx, hcx, hcy, imgSize, fxMaxX, dt, now, phys, state, pal, u, depthScale);
+    updateAndDrawRapidBowFX(ctx, arrowPose, bossTarget, fxMaxX, safe.right, inNav, dt, now, model, phys, state, pal, u);
     ctx.restore();
 
     // [Z4] 前景融合层：环绕天女兽身前的 3D 神圣数据光环(前半弧) + 前景丝带功率波 + 2.5D 浮光遥测节点
@@ -1882,7 +2722,7 @@ ZeewhoTheme.register({
       ctx.strokePath(gCol, 1.8 * u, "round", "round");
       ctx.drawText(gCode, ringFrontX, claspY + 0.5 * u, { size: 14 * u, font: "din", weight: "heavy", align: "center", baseline: "middle", monoDigits: true, color: "#FFFFFF" });
       ctx.drawText("km/h", ringFrontX - gr - 10 * u, claspY + 0.5 * u, { size: 11 * u, font: "din", weight: "bold", align: "right", baseline: "middle", color: pal.textPrimary });
-      const navTag = model.isRegen ? "回充" : (model.phys.boostMix > 0.42 ? "BOOST" : (model.modeLabel || "街道"));
+      const navTag = model.isRegen ? "回充" : (model.phys.bowActiveMix > 0.50 && model.phys.bowAps >= 4.0 ? (model.phys.bowAps.toFixed(1) + "/s") : (model.phys.boostMix > 0.42 ? "BOOST" : (model.modeLabel || "街道")));
       ctx.drawText(navTag, ringFrontX + gr + 10 * u, claspY + 0.5 * u, { size: 11 * u, font: "din", weight: "heavy", align: "left", baseline: "middle", color: pal.goldBright });
 
       drawNavBottomRibbon(ctx, makeRect(safe.x + 12 * u, botBar.y - navDeckH, navLeftW, navDeckH), model, pal, u);
