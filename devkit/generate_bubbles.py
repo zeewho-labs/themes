@@ -249,6 +249,54 @@ def _render_bubble_art(spec: BubbleSpec) -> Image.Image:
             outline=pal["border"],
             width=int(2.4 * S),
         )
+    elif spec.style_kind == "sacred_wings":
+        # 天使兽神圣圣殿切角双框 + 鎏金圣羽角饰 + 希望徽章八芒微星气泡
+        x0, y0, x1, y1 = 5 * S, 5 * S, (INNER_W - 5) * S, (INNER_H - 5) * S
+        poly = _draw_chamfer_polygon(x0, y0, x1, y1, 16 * S, 16 * S, 12 * S, 12 * S)
+        mask = Image.new("L", (w, h), 0)
+        ImageDraw.Draw(mask).polygon(poly, fill=255)
+        grad = _make_vertical_gradient(w, h, pal["bg_top"], pal["bg_bot"])
+        canvas.paste(grad, (0, 0), mask)
+
+        # 顶部圣光金线与天蓝圣带柔辉（平直横跨拉伸区，保证拉伸不变形）
+        glow_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        gd = ImageDraw.Draw(glow_layer)
+        gd.rectangle([x0 + 28 * S, y0 + 2 * S, x1 - 28 * S, y0 + 6 * S], fill=pal["highlight"])
+        gd.rectangle([x0 + 36 * S, y1 - 5 * S, x1 - 36 * S, y1 - 2 * S], fill=pal["ribbon"])
+        g_alpha = glow_layer.getchannel("A")
+        g_clipped = Image.new("L", (w, h), 0)
+        g_clipped.paste(g_alpha, (0, 0), mask)
+        glow_layer.putalpha(g_clipped)
+        canvas = Image.alpha_composite(canvas, glow_layer)
+
+        draw = ImageDraw.Draw(canvas)
+        inner_poly = _draw_chamfer_polygon(
+            x0 + 4 * S, y0 + 4 * S, x1 - 4 * S, y1 - 4 * S,
+            13 * S, 13 * S, 9 * S, 9 * S,
+        )
+        draw.polygon(inner_poly, outline=pal["inner_border"], width=int(1.1 * S))
+        draw.polygon(poly, outline=pal["border"], width=int(2.1 * S))
+
+        # 左右上角对称洁白鎏金小羽翼角饰（严格位于非拉伸角区）
+        draw.polygon(
+            [(x0 + 6 * S, y0 + 20 * S), (x0 + 18 * S, y0 + 7 * S), (x0 + 30 * S, y0 + 7 * S), (x0 + 14 * S, y0 + 20 * S)],
+            fill=pal["feather"],
+        )
+        draw.polygon(
+            [(x1 - 6 * S, y0 + 20 * S), (x1 - 18 * S, y0 + 7 * S), (x1 - 30 * S, y0 + 7 * S), (x1 - 14 * S, y0 + 20 * S)],
+            fill=pal["feather"],
+        )
+
+        # 左下角迷你希望八芒微星（严格位于非拉伸角区）
+        cx, cy = x0 + 14 * S, y1 - 14 * S
+        r_out, r_in = 5.5 * S, 2.2 * S
+        star_pts = []
+        import math
+        for i in range(8):
+            ang = i * math.pi / 4.0
+            rr = r_out if i % 2 == 0 else r_in
+            star_pts.append((cx + math.cos(ang) * rr, cy + math.sin(ang) * rr))
+        draw.polygon(star_pts, fill=pal["accent"])
     else:
         # 奢华圆润双框/星环光带气泡（适用于 HYPERMI / LEXUS-IS / LI-HALO / LUNE）
         x0, y0, x1, y1 = 5 * S, 5 * S, (INNER_W - 5) * S, (INNER_H - 6) * S
@@ -537,6 +585,28 @@ BUBBLE_SPECS: list[BubbleSpec] = [
             "accent2": (255, 212, 59, 255),
             "accent3": (34, 211, 238, 255),
             "dither": (255, 79, 163, 78),
+        },
+    ),
+    BubbleSpec(
+        bubble_id="com.zeewho.bubble.angewomon",
+        theme_id="com.zeewho.style.angewomon",
+        name="天女兽 · 玫瑰圣羽",
+        description="深空玫瑰金切角双框、洁白八翼角饰、神圣粉绸底辉与光明八芒微星点9图气泡，适配天女兽主题。",
+        title_color="#FFD8E8",
+        body_color="#FFF7FB",
+        bg_opacity=0.95,
+        stretch=(52, 32, 128, 64),
+        content=(20, 13, 160, 83),
+        style_kind="sacred_wings",
+        palette={
+            "bg_top": (24, 14, 38, 246),
+            "bg_bot": (9, 7, 20, 246),
+            "border": (246, 198, 122, 240),
+            "inner_border": (255, 114, 182, 135),
+            "accent": (255, 114, 182, 255),
+            "highlight": (255, 224, 178, 140),
+            "ribbon": (255, 114, 182, 155),
+            "feather": (255, 244, 250, 220),
         },
     ),
 ]
