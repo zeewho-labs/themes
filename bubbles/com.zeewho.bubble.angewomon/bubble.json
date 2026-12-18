@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.bubble.angewomon",
+  "name": "天女兽 · 玫瑰圣羽",
+  "version": "1.0.0",
+  "author": "zeewho-labs",
+  "themeId": "com.zeewho.style.angewomon",
+  "description": "深空玫瑰金切角双框、洁白八翼角饰、神圣粉绸底辉与光明八芒微星点9图气泡，适配天女兽主题。",
+  "image": "bubble.9.png",
+  "titleColor": "#FFD8E8",
+  "bodyColor": "#FFF7FB",
+  "backgroundOpacity": 0.95,
+  "showProgressBar": true
+}

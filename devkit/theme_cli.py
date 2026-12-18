@@ -54,7 +54,8 @@ FORBIDDEN_JS_PATTERNS = [
 ]
 
 ALREADY_COMPRESSED_EXTS = {
-    ".png", ".jpg", ".jpeg", ".webp", ".gif", ".heic", ".mp4", ".mov", ".m4v", ".zip"
+    ".png", ".jpg", ".jpeg", ".webp", ".gif", ".heic", ".mp4", ".mov", ".m4v", ".zip",
+    ".mp3", ".m4a", ".ogg", ".aac"
 }
 
 
@@ -232,6 +233,19 @@ def check_theme_dir(theme_dir: pathlib.Path) -> tuple[list[str], list[str], dict
             bp = resolve_safe_rel(theme_dir, str(bubble["image"]))
             if bp is None or not bp.is_file():
                 errors.append(f"bubble.image 引用的文件不存在或不安全: {bubble['image']}")
+
+    sounds = manifest.get("sounds")
+    if sounds is not None:
+        if not isinstance(sounds, dict):
+            errors.append("sounds 字段必须为 key -> 相对路径 的对象")
+        else:
+            for skey, srel in sounds.items():
+                if not isinstance(skey, str) or not skey.strip() or not isinstance(srel, str) or not srel.strip():
+                    errors.append(f"sounds 条目格式无效: {skey!r}: {srel!r}")
+                    continue
+                sp = resolve_safe_rel(theme_dir, srel)
+                if sp is None or not sp.is_file():
+                    errors.append(f"sounds[{skey}] 引用的音频文件不存在或不安全: {srel}")
 
     settings = manifest.get("settings", []) or []
     if len(settings) > 12:
