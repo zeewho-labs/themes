@@ -156,18 +156,19 @@ function drawLightCrest(ctx, cx, cy, r, color, glowAlpha) {
 function drawFarDepthBackdrop(ctx, W, H, heroCx, heroCy, now, phys, pal, u, depthScale) {
   const boost = phys.boostMix;
   const regen = phys.regenMix;
-  const farShiftX = -phys.bankNorm * 14 * u * depthScale;
+  const farShiftX = -phys.paraX * 28 * u * depthScale;
+  const farShiftY = -phys.paraY * 18 * u * depthScale;
 
   // 1) 柔和深空紫蓝渐变
   ctx.fillLinearGradient(0, 0, W, H, 0, 0, 0, H, [pal.skyTop, pal.skyMid, pal.skyBot], [0, 0.44, 1]);
 
-  // 2) 中央光明圣辉背光（随功率与加速动态膨胀！）
+  // 2) 中央光明圣辉背光（随功率、加速与陀螺仪视差动态位移！）
   const coreR = Math.max(W, H) * (0.44 + boost * 0.12 + phys.powerRatio * 0.06);
   const coreCol = regen > 0.35 ? rgba(hexToRgb(pal.regen), 0.26) : rgba(pal.roseRgb, 0.22 + boost * 0.16);
-  ctx.drawRadialGlow(heroCx + farShiftX * 0.6, heroCy - 18 * u, coreR, coreCol, "rgba(0,0,0,0)");
-  ctx.drawRadialGlow(heroCx + farShiftX * 0.6, heroCy - 40 * u, coreR * 0.56, rgba(pal.goldRgb, 0.16 + boost * 0.18), "rgba(0,0,0,0)");
+  ctx.drawRadialGlow(heroCx + farShiftX * 0.65, heroCy - 18 * u + farShiftY * 0.65, coreR, coreCol, "rgba(0,0,0,0)");
+  ctx.drawRadialGlow(heroCx + farShiftX * 0.65, heroCy - 40 * u + farShiftY * 0.65, coreR * 0.56, rgba(pal.goldRgb, 0.16 + boost * 0.18), "rgba(0,0,0,0)");
 
-  // 3) 远景垂落数码进化圣光柱（克制柔和）
+  // 3) 远景垂落数码进化圣光柱（随陀螺仪反向平移，强化 2.5D 景深！）
   const cols = [0.14, 0.28, 0.50, 0.72, 0.86];
   for (let i = 0; i < cols.length; i++) {
     const px = W * cols[i] + farShiftX;
@@ -177,7 +178,7 @@ function drawFarDepthBackdrop(ctx, W, H, heroCx, heroCy, now, phys, pal, u, dept
     ctx.fillLinearGradient(px - pw * 0.5, 0, pw, H, px - pw * 0.5, 0, px + pw * 0.5, 0, ["rgba(0,0,0,0)", col, "rgba(0,0,0,0)"]);
   }
 
-  // 4) 远景大光圈焦外光斑 Bokeh Orbs（与前景形成前后景深呼应！）
+  // 4) 远景大光圈焦外光斑 Bokeh Orbs（双轴陀螺仪远景视差！）
   const orbs = [
     { x: 0.12, y: 0.22, r: 58, col: pal.roseRgb, spd: 0.6 },
     { x: 0.86, y: 0.24, r: 66, col: pal.goldRgb, spd: 0.5 },
@@ -187,15 +188,15 @@ function drawFarDepthBackdrop(ctx, W, H, heroCx, heroCy, now, phys, pal, u, dept
   ];
   for (let i = 0; i < orbs.length; i++) {
     const o = orbs[i];
-    const ox = W * o.x + farShiftX * 1.2 + Math.sin(now * o.spd + i * 2.3) * 14 * u;
-    const oy = H * o.y + Math.cos(now * o.spd * 0.8 + i * 1.7) * 10 * u;
+    const ox = W * o.x + farShiftX * 1.15 + Math.sin(now * o.spd + i * 2.3) * 14 * u;
+    const oy = H * o.y + farShiftY * 1.15 + Math.cos(now * o.spd * 0.8 + i * 1.7) * 10 * u;
     const oa = 0.09 + 0.05 * Math.sin(now * 1.5 + i) + boost * 0.06;
     ctx.drawRadialGlow(ox, oy, o.r * u, rgba(o.col, oa), "rgba(0,0,0,0)");
   }
 
   // 5) 远景缓慢旋转的半透明光明徽章圣光轮
   ctx.save();
-  ctx.translate(heroCx + farShiftX * 0.5, heroCy - 20 * u);
+  ctx.translate(heroCx + farShiftX * 0.55, heroCy - 20 * u + farShiftY * 0.55);
   ctx.rotate(now * (4 + phys.speedRatio * 10 + boost * 16));
   drawLightCrest(ctx, 0, 0, Math.min(W, H) * 0.34, rgba(pal.goldRgb, 0.055 + boost * 0.045), 0);
   ctx.restore();
@@ -212,7 +213,8 @@ function drawTiltedDataHolyRings(ctx, cx, cy, R, model, pal, u, isFrontHalf, dep
   const socRatio = model.soc != null ? ZeewhoUtils.clamp(model.smoothSoc / 100, 0, 1) : 0;
   const boost = phys.boostMix;
   const regen = phys.regenMix;
-  const tiltDeg = -11 + phys.bankNorm * 6.5 * depthScale;
+  const tiltDeg = -11 + phys.paraX * 8.5 * depthScale;
+  const perspY = ZeewhoUtils.clamp(0.27 + phys.paraY * 0.085 * depthScale, 0.16, 0.40);
   const ringCol = regen > 0.35 ? pal.regen : pal.gold;
   const ringRgb = hexToRgb(ringCol);
 
@@ -223,7 +225,7 @@ function drawTiltedDataHolyRings(ctx, cx, cy, R, model, pal, u, isFrontHalf, dep
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(tiltDeg);
-  ctx.scale(1.0, 0.27);
+  ctx.scale(1.0, perspY);
 
   // --- 外环：实时车速神圣光环（从左端 180° 顺着身前 0°..180° 或绕身 360° 充能点亮！）---
   const outerW = Math.max(5.5, (isFrontHalf ? 9.5 : 6.5) * u);
@@ -253,9 +255,9 @@ function drawTiltedDataHolyRings(ctx, cx, cy, R, model, pal, u, isFrontHalf, dep
       const gx = Math.cos(rad) * R;
       const gy = Math.sin(rad) * R;
       ctx.save();
-      ctx.scale(1.0, 1 / 0.27); // 还原正圆光晕
-      ctx.drawRadialGlow(gx, gy * 0.27, 22 * u, rgba(hexToRgb(spdCol), 0.92), "rgba(0,0,0,0)");
-      ctx.fillCircle(gx, gy * 0.27, 4.5 * u, "#FFFFFF");
+      ctx.scale(1.0, 1 / perspY); // 还原正圆光晕
+      ctx.drawRadialGlow(gx, gy * perspY, 22 * u, rgba(hexToRgb(spdCol), 0.92), "rgba(0,0,0,0)");
+      ctx.fillCircle(gx, gy * perspY, 4.5 * u, "#FFFFFF");
       ctx.restore();
     }
 
@@ -346,63 +348,160 @@ function drawCelestialRibbonPowerWave(ctx, x0, x1, baseY, ampMax, model, state, 
 }
 
 // ============================================================================
-// Z-Layer 2: 巨幅景深车速（Depth Effect 核心！立于天女兽八翼与银盔正后方！）
+// Z-Layer 1.8 & Z-Layer 2 & Z-Layer 3.4:
+// Typography Interweaving / Text-Behind-Subject + 2.5D 陀螺仪视差排版交织！
+//   Z1.8 后景高定大字标题穿插（ANGEWOMON / CELESTIAL / REGENERATE）
+//   Z2   人物后方巨幅电量填充车速（随陀螺仪 Roll/Pitch 双轴反向视差 + 轻度动态斜切！）
+//   Z3.4 人物前方镂空金线车速轮廓穿插（在银盔与羽翼交叠区穿透表层，形成海报级文字穿插！）
 // ============================================================================
 
+function drawInterwovenTypographyBack(ctx, cx, heroCy, stageW, model, pal, u, depthScale, inNav) {
+  const phys = model.phys;
+  const shiftX = -phys.paraX * 26 * u * depthScale;
+  const shiftY = -phys.paraY * 16 * u * depthScale;
+  const tx = cx + shiftX;
+  const ty = heroCy - (inNav ? 42 : 56) * u + shiftY;
+
+  const displayWord = phys.boostMix > 0.38
+    ? "C E L E S T I A L"
+    : (phys.regenMix > 0.35 ? "R E G E N E R A T E" : "A N G E W O M O N");
+  const subWord = phys.boostMix > 0.38
+    ? "OVERDRIVE // HOLY ARROW"
+    : (phys.regenMix > 0.35 ? "CREST OF LIGHT // ENERGY RECLAIM" : "CREST OF LIGHT // HOLY SANCTUM");
+
+  const wordSize = Math.min(stageW * (inNav ? 0.115 : 0.088), (inNav ? 62 : 84) * u);
+  const skew = ZeewhoUtils.clamp(-phys.paraX * 0.06, -0.09, 0.09);
+
+  // 1) 超宽杂志级镂空/半透背景大字（横向贯穿天女兽双肩与八翼背后！）
+  ctx.drawText(displayWord, tx, ty, {
+    size: wordSize,
+    font: "din",
+    weight: "heavy",
+    align: "center",
+    baseline: "middle",
+    skew: skew,
+    color: rgba(pal.roseRgb, 0.045 + phys.wingSurge * 0.04),
+    strokeColor: rgba(pal.goldRgb, 0.17 + phys.wingSurge * 0.14),
+    strokeWidth: Math.max(1.0, 1.4 * u),
+    maxWidth: stageW * 0.96,
+    skipBatteryFill: true
+  });
+
+  // 2) 细微双层视差副标题标尺线（位于大字下缘，与陀螺仪姿态同频微倾）
+  const subY = ty + wordSize * 0.56;
+  ctx.drawText(subWord, tx - phys.paraX * 6 * u * depthScale, subY, {
+    size: Math.max(9.5, 11 * u),
+    font: "din",
+    weight: "bold",
+    align: "center",
+    baseline: "middle",
+    color: rgba(pal.goldRgb, 0.34 + phys.wingSurge * 0.22),
+    skipBatteryFill: true
+  });
+}
+
 function drawDepthBehindSpeed(ctx, cx, y, size, model, pal, u, depthScale) {
+  const phys = model.phys;
   const speedInt = Math.max(0, Math.round(model.smoothSpeed));
   const speedStr = model.hasSpeed
     ? (model.showLeadingZeros ? String(speedInt).padStart(3, "0") : String(speedInt))
     : "--";
 
-  // 反向视差：倾弯时背景巨字向反方向微移，与前景天女兽产生震撼立体空间剥离感！
-  const backShiftX = -model.phys.bankNorm * 16 * u * depthScale;
+  // 2.5D 双轴陀螺仪反向视差：倾弯/俯仰时背景巨字向反方向滑移，与前景天女兽产生强烈立体空间剥离！
+  const backShiftX = -phys.paraX * 22 * u * depthScale;
+  const backShiftY = -phys.paraY * 14 * u * depthScale;
   const sx = cx + backShiftX;
+  const sy = y + backShiftY;
+  const digitSkew = ZeewhoUtils.clamp(-phys.paraX * 0.055, -0.08, 0.08);
 
   // 柔和香槟粉金背景光辉，托起巨幅字体
-  ctx.drawRadialGlow(sx, y, size * 0.95, rgba(pal.goldRgb, 0.15 + model.phys.boostMix * 0.18), "rgba(0,0,0,0)");
+  ctx.drawRadialGlow(sx, sy, size * 0.96, rgba(pal.goldRgb, 0.16 + phys.boostMix * 0.18), "rgba(0,0,0,0)");
 
   // 极轻微雕刻深度投影
-  ctx.drawText(speedStr, sx, y + 5 * u, {
+  ctx.drawText(speedStr, sx - phys.paraX * 3.5 * u, sy + 5 * u - phys.paraY * 2.5 * u, {
     size: size,
     font: "din",
     weight: "heavy",
     align: "center",
     baseline: "middle",
     monoDigits: true,
+    skew: digitSkew,
     color: rgba(pal.roseRgb, 0.26),
     skipBatteryFill: true
   });
 
   // 巨幅电量填充车速（复用 shared/speed-battery-fill.js！）
   const batFillSpec = resolveSpeedBatteryFill(model.rawData, pal.speedFill, { soc: model.soc });
-  drawSpeedBatteryText(ctx, speedStr, sx, y, {
+  drawSpeedBatteryText(ctx, speedStr, sx, sy, {
     size: size,
     font: "din",
     weight: "heavy",
     align: "center",
     baseline: "middle",
     monoDigits: true,
+    skew: digitSkew,
     color: "#FFFDF9",
-    strokeColor: rgba(pal.goldRgb, 0.48),
+    strokeColor: rgba(pal.goldRgb, 0.50),
     strokeWidth: Math.max(1.6, 2.4 * u)
   }, batFillSpec, {
     glyphHeightRatio: 0.74
   });
 
-  // 巨字正上方精致光明徽章 + 骑行模式铭文（像高定杂志/锁屏顶部标题）
+  // 巨字正上方精致光明徽章 + 骑行模式铭文 + 轻盈实时倾角读数（陀螺仪激活时显示！）
   const modeZh = model.modeLabel || "街道";
   const modeEn = model.modeKey === "sport" ? "SPORT" : (model.modeKey === "eco" ? "ECO" : "STREET");
-  const crownY = y - size * 0.48;
-  drawLightCrest(ctx, sx - 58 * u, crownY, 6.2 * u, pal.goldBright, 0.42);
-  ctx.drawText(modeZh + " · " + modeEn, sx + 6 * u, crownY + 0.5 * u, {
+  const crownY = sy - size * 0.48;
+  const tiltTag = Math.abs(phys.leanDeg) >= 1.5
+    ? ("  ·  " + (phys.leanDeg > 0 ? "R " : "L ") + Math.round(Math.abs(phys.leanDeg)) + "°")
+    : "";
+  const titleText = modeZh + " · " + modeEn + tiltTag;
+  const titleW = ctx.measureText(titleText, { size: Math.max(11, 13 * u), font: "din", weight: "heavy", monoDigits: true }).width;
+  drawLightCrest(ctx, sx - titleW * 0.5 - 14 * u, crownY, 6.2 * u, pal.goldBright, 0.42);
+  ctx.drawText(titleText, sx + 4 * u, crownY + 0.5 * u, {
     size: Math.max(11, 13 * u),
     font: "din",
     weight: "heavy",
     align: "center",
     baseline: "middle",
+    monoDigits: true,
     color: pal.goldBright
   });
+}
+
+// Z-Layer 3.4: Typography Interweaving 前景镂空轮廓穿插层！
+// 在人物银盔与上翼遮挡巨幅车速的交叠区域，叠加一层极细的香槟白金镂空线框轮廓，
+// 让巨幅车速呈现「实体在后、星光轮廓穿插在前」的先锋杂志视觉交织感！
+function drawInterwovenSpeedFrontWireframe(ctx, cx, y, size, heroTopY, heroMidY, model, pal, u, depthScale) {
+  const phys = model.phys;
+  const speedInt = Math.max(0, Math.round(model.smoothSpeed));
+  const speedStr = model.hasSpeed
+    ? (model.showLeadingZeros ? String(speedInt).padStart(3, "0") : String(speedInt))
+    : "--";
+
+  const backShiftX = -phys.paraX * 22 * u * depthScale;
+  const backShiftY = -phys.paraY * 14 * u * depthScale;
+  // 极轻微的前景全息视差偏移（+2.5px 级），在陀螺仪晃动时呈现玻璃全息浮雕感而不重影！
+  const sx = cx + backShiftX + phys.paraX * 3.0 * u * depthScale;
+  const sy = y + backShiftY + phys.paraY * 2.0 * u * depthScale;
+  const digitSkew = ZeewhoUtils.clamp(-phys.paraX * 0.055, -0.08, 0.08);
+
+  const clipH = Math.max(16 * u, heroMidY - heroTopY);
+  ctx.save();
+  ctx.clipRect(cx - size * 1.4, heroTopY, size * 2.8, clipH, 0);
+  ctx.drawText(speedStr, sx, sy, {
+    size: size,
+    font: "din",
+    weight: "heavy",
+    align: "center",
+    baseline: "middle",
+    monoDigits: true,
+    skew: digitSkew,
+    color: "rgba(255, 255, 255, 0)",
+    strokeColor: rgba([255, 246, 226], 0.36 + phys.wingSurge * 0.16),
+    strokeWidth: Math.max(1.1, 1.5 * u),
+    skipBatteryFill: true
+  });
+  ctx.restore();
 }
 
 // ============================================================================
@@ -1063,10 +1162,11 @@ function drawFusedOrbitalTelemetry(ctx, safe, stageTop, skyH, heroCx, heroCy, ri
 function drawForegroundDepthBokeh(ctx, W, H, maxX, now, phys, pal, u, depthScale) {
   const boost = phys.boostMix;
   const regen = phys.regenMix;
-  const fgShiftX = phys.bankNorm * 36 * u * depthScale;
+  const fgShiftX = phys.paraX * 50 * u * depthScale;
+  const fgShiftY = phys.paraY * 28 * u * depthScale;
   const glowRgb = regen > 0.35 ? hexToRgb(pal.regen) : pal.roseRgb;
 
-  // 1) 6 颗 f/1.4 电影感大光圈焦外光斑（带柔光内核 + 光学亮边环）
+  // 1) 6 颗 f/1.4 电影感大光圈焦外光斑（带柔光内核 + 光学亮边环 + 强前景双轴视差）
   const bokehOrbs = [
     { x: 0.06, spd: 0.11, r: 22, phase: 0.14, warm: false },
     { x: 0.93, spd: 0.10, r: 26, phase: 0.52, warm: true },
@@ -1081,7 +1181,7 @@ function drawForegroundDepthBokeh(ctx, W, H, maxX, now, phys, pal, u, depthScale
     const p = (now * (b.spd + boost * 0.14) + b.phase) % 1;
     const bx = W * b.x + fgShiftX + Math.sin(now * 1.1 + i * 2.1) * 18 * u;
     if (bx > maxX) continue;
-    const by = regen > 0.38 ? (H * 0.94 - p * H * 0.88) : (H * 0.06 + p * H * 0.88);
+    const by = (regen > 0.38 ? (H * 0.94 - p * H * 0.88) : (H * 0.06 + p * H * 0.88)) + fgShiftY;
     const br = b.r * u * (0.85 + depthScale * 0.25);
     const colRgb = b.warm ? pal.goldRgb : glowRgb;
     const env = Math.sin(p * Math.PI);
@@ -1095,9 +1195,9 @@ function drawForegroundDepthBokeh(ctx, W, H, maxX, now, phys, pal, u, depthScale
   // 2) 10 颗极速升腾的玫瑰金 / 圣金透光星尘
   for (let i = 0; i < 10; i++) {
     const sp = (now * (0.18 + (i % 3) * 0.05 + boost * 0.22) + i * 0.29) % 1;
-    const mx = W * (0.04 + ((i * 0.11 + 0.03) % 0.92)) + fgShiftX * 0.8;
+    const mx = W * (0.04 + ((i * 0.11 + 0.03) % 0.92)) + fgShiftX * 0.82;
     if (mx > maxX) continue;
-    const my = H * 0.94 - sp * H * 0.88;
+    const my = (H * 0.94 - sp * H * 0.88) + fgShiftY * 0.82;
     const ma = Math.sin(sp * Math.PI) * (0.42 + boost * 0.38);
     const rgb = i % 2 === 0 ? pal.goldRgb : glowRgb;
     ctx.drawRadialGlow(mx, my, (6 + (i % 3) * 3.5) * u, rgba(rgb, ma), "rgba(0,0,0,0)");
@@ -1347,6 +1447,10 @@ ZeewhoTheme.register({
       state.regenMix = 0;
       state.bankNorm = 0;
       state.bankVel = 0;
+      state.paraX = 0;
+      state.paraVx = 0;
+      state.paraY = 0;
+      state.paraVy = 0;
       state.powerHistory = [];
       state.histTimer = 0;
     }
@@ -1490,9 +1594,39 @@ ZeewhoTheme.register({
       navCueKey: navActive && d.nav ? ((d.nav.maneuver || "") + "|" + (d.nav.nextRoadName || "")) : ""
     }, soundVolume);
 
-    const bankStep = stepSpring(state.bankNorm, state.bankVel, ZeewhoUtils.clamp(leanDeg / 28, -1, 1), 70, 10.5, dt);
+    // 全六轴陀螺仪 + 加速度计 2.5D 双轴视差求解（横滚 Roll + 偏航角速度 GyroY + 俯仰 Pitch/GyroX + 纵向G！）
+    const imu = d.imu && d.imu.active ? d.imu : null;
+    const gyroX = imu && isFiniteNumber(imu.gyroX) ? Number(imu.gyroX) : 0;
+    const gyroY = imu && isFiniteNumber(imu.gyroY) ? Number(imu.gyroY) : 0;
+    const gyroZ = imu && isFiniteNumber(imu.gyroZ) ? Number(imu.gyroZ) : 0;
+    const accelX = imu && isFiniteNumber(imu.accelX) ? Number(imu.accelX) : 0;
+    // 支持 imu.pitchDeg（Studio/未来扩展）或由 gyroX / 纵向 G 自然驱动俯仰 2.5D 视差
+    const rawPitchDeg = (imu && isFiniteNumber(imu.pitchDeg))
+      ? Number(imu.pitchDeg)
+      : (isFiniteNumber(d.telemetry && d.telemetry["imu.pitchDeg"]) ? Number(d.telemetry["imu.pitchDeg"]) : 0);
+
+    const targetParaX = ZeewhoUtils.clamp(
+      (leanDeg / 26) + (gyroY / 110) + (gyroZ / 150) + (accelX / 10.0),
+      -1.15,
+      1.15
+    );
+    const targetParaY = ZeewhoUtils.clamp(
+      (rawPitchDeg / 22) + (gyroX / 110) + (longG * 0.68),
+      -1.10,
+      1.10
+    );
+
+    const bankStep = stepSpring(state.bankNorm, state.bankVel, ZeewhoUtils.clamp(leanDeg / 28, -1, 1), 76, 10.5, dt);
     state.bankNorm = bankStep[0];
     state.bankVel = bankStep[1];
+
+    const pxStep = stepSpring(state.paraX || 0, state.paraVx || 0, targetParaX, 82, 11.0, dt);
+    state.paraX = pxStep[0];
+    state.paraVx = pxStep[1];
+
+    const pyStep = stepSpring(state.paraY || 0, state.paraVy || 0, targetParaY, 76, 11.0, dt);
+    state.paraY = pyStep[0];
+    state.paraVy = pyStep[1];
 
     // 24 点实时丝带功率波历史
     state.histTimer += dt;
@@ -1514,7 +1648,10 @@ ZeewhoTheme.register({
       wingBurstPhase: state.wingBurstPhase || 0,
       brakeMix: state.brakeMix,
       regenMix: state.regenMix,
-      bankNorm: state.bankNorm
+      bankNorm: state.bankNorm,
+      leanDeg: leanDeg,
+      paraX: state.paraX,
+      paraY: state.paraY
     };
 
     const model = {
@@ -1593,124 +1730,153 @@ ZeewhoTheme.register({
     const speedSz = (inNav ? Math.min(navLeftW * 0.33, navStageH * 0.48) : Math.min(safe.w * 0.25, skyH * 0.44)) * speedFontScale;
 
     // ========================================================================
-    // 六层深度合成管线 (Z0 -> Z1 -> Z2[巨幅车速] -> Z3[天女兽人物] -> Z4[前环/丝带/节点] -> Z5[前景光学光斑])
+    // 8 层 2.5D 陀螺仪视差 + Typography Interweaving 文字穿插合成管线
+    // Z0 远景 -> Z1 后景环/丝带 -> Z1.5 后景三对炽天使光翼 -> Z1.8 穿插背景大字 -> Z2 巨幅车速
+    // -> Z3 天女兽人物(反向前景视差 + 2.5D 透视缩放) -> Z3.4 前景镂空车速轮廓穿插 -> Z3.5 飞羽流光
+    // -> Z4 前景3D光环/遥测节点 -> Z5 前景 f/1.4 虚化光斑
     // ========================================================================
 
-    // [Z0] 远景深空焦外光斑 + 光明圣辉
+    // [Z0] 远景深空焦外光斑 + 光明圣辉（双轴远景反向视差）
     drawFarDepthBackdrop(ctx, W, H, heroCx, heroCy, now, phys, pal, u, depthScale);
 
-    // [Z1] 后景 3D 倾斜神圣数据光环(后半弧) + 后景丝带功率波（精准穿梭人物腰际与光环，绝不横穿左下/右下数字！）
+    // [Z1] 后景 3D 倾斜神圣数据光环(后半弧) + 后景丝带功率波
+    const ringBackX = heroCx - phys.paraX * 14 * u * depthScale;
+    const ringBackY = heroCy + ringR * 0.13 - phys.paraY * 10 * u * depthScale;
     if (showHolyRings) {
-      drawTiltedDataHolyRings(ctx, heroCx, heroCy + ringR * 0.13, ringR, model, pal, u, false, depthScale);
+      drawTiltedDataHolyRings(ctx, ringBackX, ringBackY, ringR, model, pal, u, false, depthScale);
     }
     const waveLeft = inNav ? (safe.x + 18 * u) : Math.max(safe.x + 168 * u, heroCx - ringR * 1.48);
     const waveRight = inNav ? (safe.x + 6 * u + navLeftW) : Math.min(safe.right - 168 * u, heroCx + ringR * 1.48);
-    const waveY = inNav ? (stageTop + navStageH * 0.69) : (stageTop + skyH * 0.635);
+    const waveY = (inNav ? (stageTop + navStageH * 0.69) : (stageTop + skyH * 0.635)) + phys.paraY * 8 * u * depthScale;
     drawCelestialRibbonPowerWave(ctx, waveLeft, waveRight, waveY, (inNav ? 24 : 36) * u, model, state, pal, u, false);
 
-    // [Z1.5] 急加速后景八翼能量光翼与光明进化放射线（位于巨幅数字后方，确保数字 100% 锐利同时与前景实翼形成三明治景深！）
+    // [Z1.5] 急加速后景三对 S 弧炽天使圣光翼（双轴中后景视差）
     const hoverY = Math.sin(now * (2.0 + phys.speedRatio * 1.4)) * (5.0 + phys.boostMix * 2.5) * u;
-    const heroShiftX = phys.bankNorm * (inNav ? 14 : 22) * u * depthScale;
-    const bankRot = phys.bankNorm * 4.5 + phys.brakeMix * -2.2;
+    const heroShiftX = phys.paraX * (inNav ? 14 : 20) * u * depthScale;
+    const heroShiftY = phys.paraY * (inNav ? 8 : 12) * u * depthScale;
+    const bankRot = phys.paraX * 5.8 * depthScale + phys.brakeMix * -2.2;
     const surgeScale = 1.0 + phys.boostMix * 0.055 + phys.wingSurge * 0.032 + phys.regenMix * 0.02;
     const imgSize = (inNav ? Math.min(navLeftW * 0.72, navStageH * 0.83) : Math.min(safe.w * 0.465, skyH * 0.86)) * surgeScale;
 
     const arrowMix = ZeewhoUtils.smoothstep(ZeewhoUtils.clamp((phys.boostMix - 0.12) / 0.72, 0, 1));
     const stageClipBot = inNav ? (botBar.y - navDeckH) : botBar.y;
     const fxMaxX = inNav ? (safe.x + 12 * u + navLeftW) : safe.right;
+    const stageSpanW = fxMaxX - safe.x;
 
     ctx.save();
-    ctx.clipRect(safe.x, stageTop, fxMaxX - safe.x, Math.max(80, stageClipBot - stageTop), 0);
-    drawWingSurgeBackFX(ctx, heroCx + heroShiftX * 0.72, heroCy + hoverY, imgSize, now, phys, pal, u, depthScale);
+    ctx.clipRect(safe.x, stageTop, stageSpanW, Math.max(80, stageClipBot - stageTop), 0);
+    drawWingSurgeBackFX(
+      ctx,
+      heroCx - phys.paraX * 12 * u * depthScale,
+      heroCy + hoverY - phys.paraY * 8 * u * depthScale,
+      imgSize, now, phys, pal, u, depthScale
+    );
+    // [Z1.8] Typography Interweaving 背景杂志级穿插大字（ANGEWOMON / CELESTIAL 贯穿八翼后方！）
+    drawInterwovenTypographyBack(ctx, heroCx, heroCy, stageSpanW, model, pal, u, depthScale, inNav);
     ctx.restore();
 
-    // [Z2] 人物后方巨幅景深车速（iOS Lockscreen Depth Effect 灵魂层！）
+    // [Z2] Text-Behind-Subject 人物后方巨幅景深车速（随陀螺仪双轴反向视差！）
     drawDepthBehindSpeed(ctx, heroCx, speedY, speedSz, model, pal, u, depthScale);
 
-    // [Z3] 天女兽八翼立绘：用柔和玫瑰金/圣光背光辉光替代生硬黑影，消除“贴纸漂浮感”！
+    // [Z3] 天女兽八翼立绘（反向前景视差 + 2.5D 透视微缩 + 玫瑰金背光辉光）
+    const hcx = heroCx + heroShiftX;
+    const hcy = heroCy + hoverY + heroShiftY;
+    const perspSx = 1 - Math.abs(phys.paraX) * 0.032 * depthScale;
+    const perspSy = 1 - Math.abs(phys.paraY) * 0.024 * depthScale;
+
     ctx.save();
     ctx.clipRect(safe.x, stageTop, safe.w, Math.max(80, stageClipBot - stageTop), 0);
     const rimGlowCol = phys.regenMix > 0.35
       ? rgba(hexToRgb(pal.regen), 0.38)
       : rgba(pal.roseRgb, 0.32 + phys.wingSurge * 0.28);
     ctx.setShadow(24 * u * depthScale, rimGlowCol, 0, 0);
-    // 始终轻触双纹理缓存，确保 App 与 Studio 首帧即预热神圣弓箭立绘，切入加速零闪烁！
     if (arrowMix <= 0.02) {
       ctx.drawImage(ASSET_ARROW, -9999, -9999, 2, 2, { alpha: 0.01 });
     }
     if (arrowMix < 0.98) {
-      ctx.drawImage(ASSET_HERO, heroCx + heroShiftX, heroCy + hoverY, imgSize, imgSize, {
+      ctx.drawImage(ASSET_HERO, hcx, hcy, imgSize, imgSize, {
         rotationDeg: bankRot,
+        scaleX: perspSx,
+        scaleY: perspSy,
         alpha: 1 - arrowMix * 0.95
       });
     } else {
       ctx.drawImage(ASSET_HERO, -9999, -9999, 2, 2, { alpha: 0.01 });
     }
     if (arrowMix > 0.02) {
-      ctx.drawImage(ASSET_ARROW, heroCx + heroShiftX, heroCy + hoverY - 4 * u, imgSize * 1.05, imgSize * 1.05, {
+      ctx.drawImage(ASSET_ARROW, hcx, hcy - 4 * u, imgSize * 1.05, imgSize * 1.05, {
         rotationDeg: bankRot * 1.15,
+        scaleX: perspSx,
+        scaleY: perspSy,
         alpha: arrowMix
       });
     }
     ctx.clearShadow();
 
-    // [Z3.2] 电影级 Light-Wrap 环境光包边 + 圣域底部融雾（让人物真正“沉入”光场与背景融为一体！）
-    const hcx = heroCx + heroShiftX;
-    const hcy = heroCy + hoverY;
+    // [Z3.2] 电影级 Light-Wrap 环境光包边 + 圣域底部融雾
     const wrapRgb = phys.regenMix > 0.35 ? hexToRgb(pal.regen) : pal.roseRgb;
-    // 1) 双翼与肩冠顶缘光学 Light-Wrap 溢光（模拟背后巨幅发光车速与圣辉漫射包覆人物轮廓）
     ctx.drawRadialGlow(hcx, hcy - imgSize * 0.24, imgSize * 0.32, rgba(pal.goldRgb, 0.14 + phys.wingSurge * 0.14), "rgba(0,0,0,0)");
     ctx.drawRadialGlow(hcx - imgSize * 0.24, hcy - imgSize * 0.08, imgSize * 0.24, rgba(wrapRgb, 0.13 + phys.wingSurge * 0.12), "rgba(0,0,0,0)");
     ctx.drawRadialGlow(hcx + imgSize * 0.24, hcy - imgSize * 0.08, imgSize * 0.24, rgba(wrapRgb, 0.13 + phys.wingSurge * 0.12), "rgba(0,0,0,0)");
-    // 2) 前景 3D 神圣光环投射在人物腰腹部的真实反射溢光（物理光线把数据环与人物绑定！）
     ctx.drawRadialGlow(hcx, hcy + ringR * 0.16, imgSize * 0.26, rgba(phys.regenMix > 0.35 ? hexToRgb(pal.regen) : pal.goldRgb, 0.15 + phys.powerRatio * 0.10), "rgba(0,0,0,0)");
-    // 3) 底部大气圣域融雾渐变（消除人物下缘硬裁边，平滑沉入底栏暗穹）
     const mistH = Math.max(54 * u, (stageClipBot - stageTop) * 0.20);
     ctx.fillLinearGradient(
-      safe.x, stageClipBot - mistH, fxMaxX - safe.x, mistH,
+      safe.x, stageClipBot - mistH, stageSpanW, mistH,
       0, stageClipBot - mistH, 0, stageClipBot,
       ["rgba(6, 4, 15, 0)", "rgba(6, 4, 15, 0.42)", pal.skyBot],
       [0, 0.58, 1]
     );
     ctx.restore();
 
-    // [Z3.5] 前景八翼疾风尾迹 + 边缘神圣电光丝弧 + 28 根飞散发光圣羽
+    // [Z3.4] Typography Interweaving 前景镂空星光车速轮廓（穿过银盔与上翼交叠区，形成前后文字穿插！）
+    drawInterwovenSpeedFrontWireframe(
+      ctx, heroCx, speedY, speedSz,
+      hcy - imgSize * 0.46,
+      hcy - imgSize * 0.06,
+      model, pal, u, depthScale
+    );
+
+    // [Z3.5] 前景双螺旋流光丝带 + 42 根旋舞飞羽 + 箭尖魔法瞄准环
     ctx.save();
-    ctx.clipRect(safe.x, stageTop, fxMaxX - safe.x, Math.max(80, stageClipBot - stageTop), 0);
-    updateAndDrawWingSurgeFrontFX(ctx, heroCx + heroShiftX, heroCy + hoverY, imgSize, fxMaxX, dt, now, phys, state, pal, u, depthScale);
+    ctx.clipRect(safe.x, stageTop, stageSpanW, Math.max(80, stageClipBot - stageTop), 0);
+    updateAndDrawWingSurgeFrontFX(ctx, hcx, hcy, imgSize, fxMaxX, dt, now, phys, state, pal, u, depthScale);
     ctx.restore();
 
-    // [Z4] 前景融合层：环绕天女兽身前的 3D 神圣数据光环(前半弧) + 前景丝带功率波 + 浮光遥测节点
+    // [Z4] 前景融合层：环绕天女兽身前的 3D 神圣数据光环(前半弧) + 前景丝带功率波 + 2.5D 浮光遥测节点
+    const ringFrontX = heroCx + phys.paraX * 22 * u * depthScale;
+    const ringFrontY = heroCy + ringR * 0.13 + phys.paraY * 12 * u * depthScale;
     if (showHolyRings) {
-      drawTiltedDataHolyRings(ctx, heroCx + heroShiftX * 0.4, heroCy + ringR * 0.13, ringR, model, pal, u, true, depthScale);
+      drawTiltedDataHolyRings(ctx, ringFrontX, ringFrontY, ringR, model, pal, u, true, depthScale);
     }
     drawCelestialRibbonPowerWave(ctx, waveLeft, waveRight, waveY, (inNav ? 26 : 40) * u, model, state, pal, u, true);
 
     if (!inNav) {
-      drawFusedOrbitalTelemetry(ctx, safe, stageTop, skyH, heroCx + heroShiftX * 0.25, heroCy, ringR, model, pal, u);
+      ctx.save();
+      ctx.translate(phys.paraX * 10 * u * depthScale, phys.paraY * 6 * u * depthScale);
+      drawFusedOrbitalTelemetry(ctx, safe, stageTop, skyH, heroCx + phys.paraX * 12 * u * depthScale, heroCy + phys.paraY * 6 * u * depthScale, ringR, model, pal, u);
+      ctx.restore();
     } else {
-      // 导航模式：暗曜石琉璃挡位扣印在光环前 + 底部 3 栏无损生命线 + 右侧高德导航
-      const claspY = heroCy + ringR * 0.27 + 16 * u;
+      const claspY = ringFrontY + ringR * ZeewhoUtils.clamp(0.27 + phys.paraY * 0.085 * depthScale, 0.16, 0.40) + 12 * u;
       const gr = 14 * u;
       const gCode = model.gear || "--";
       const gCol = gCode === "P" ? pal.goldBright : (gCode === "R" ? pal.danger : pal.roseBright);
       const navPillW = gr * 2 + 106 * u;
       const navPillH = 22 * u;
-      ctx.fillRect(heroCx - navPillW * 0.5, claspY - navPillH * 0.5, navPillW, navPillH, "rgba(8, 5, 20, 0.80)", navPillH * 0.5);
-      ctx.strokeRect(heroCx - navPillW * 0.5, claspY - navPillH * 0.5, navPillW, navPillH, rgba(pal.goldRgb, 0.40), Math.max(1.0, 1.1 * u), navPillH * 0.5);
+      ctx.fillRect(ringFrontX - navPillW * 0.5, claspY - navPillH * 0.5, navPillW, navPillH, "rgba(8, 5, 20, 0.80)", navPillH * 0.5);
+      ctx.strokeRect(ringFrontX - navPillW * 0.5, claspY - navPillH * 0.5, navPillW, navPillH, rgba(pal.goldRgb, 0.40), Math.max(1.0, 1.1 * u), navPillH * 0.5);
 
       ctx.beginPath();
-      ctx.moveTo(heroCx, claspY - gr);
-      ctx.lineTo(heroCx + gr, claspY);
-      ctx.lineTo(heroCx, claspY + gr);
-      ctx.lineTo(heroCx - gr, claspY);
+      ctx.moveTo(ringFrontX, claspY - gr);
+      ctx.lineTo(ringFrontX + gr, claspY);
+      ctx.lineTo(ringFrontX, claspY + gr);
+      ctx.lineTo(ringFrontX - gr, claspY);
       ctx.closePath();
       ctx.fillPath("rgba(12, 7, 26, 0.96)");
       ctx.strokePath(gCol, 1.8 * u, "round", "round");
-      ctx.drawText(gCode, heroCx, claspY + 0.5 * u, { size: 14 * u, font: "din", weight: "heavy", align: "center", baseline: "middle", monoDigits: true, color: "#FFFFFF" });
-      ctx.drawText("km/h", heroCx - gr - 10 * u, claspY + 0.5 * u, { size: 11 * u, font: "din", weight: "bold", align: "right", baseline: "middle", color: pal.textPrimary });
+      ctx.drawText(gCode, ringFrontX, claspY + 0.5 * u, { size: 14 * u, font: "din", weight: "heavy", align: "center", baseline: "middle", monoDigits: true, color: "#FFFFFF" });
+      ctx.drawText("km/h", ringFrontX - gr - 10 * u, claspY + 0.5 * u, { size: 11 * u, font: "din", weight: "bold", align: "right", baseline: "middle", color: pal.textPrimary });
       const navTag = model.isRegen ? "回充" : (model.phys.boostMix > 0.42 ? "BOOST" : (model.modeLabel || "街道"));
-      ctx.drawText(navTag, heroCx + gr + 10 * u, claspY + 0.5 * u, { size: 11 * u, font: "din", weight: "heavy", align: "left", baseline: "middle", color: pal.goldBright });
+      ctx.drawText(navTag, ringFrontX + gr + 10 * u, claspY + 0.5 * u, { size: 11 * u, font: "din", weight: "heavy", align: "left", baseline: "middle", color: pal.goldBright });
 
       drawNavBottomRibbon(ctx, makeRect(safe.x + 12 * u, botBar.y - navDeckH, navLeftW, navDeckH), model, pal, u);
 
