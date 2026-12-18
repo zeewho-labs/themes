@@ -12,7 +12,7 @@
 | 主题 | 标签 | 版本 | 布局模式 | 导航支持 | 作者 | 下载包 |
 | --- | --- | :---: | :---: | :---: | --- | --- |
 | [阿基拉 1988 · 曜红光轨](#theme-com-zeewho-style-akira-88) | `AKIRA 88` | `v1.0.2` | `responsive` | 支持 | zeewho-labs | [ZIP (880.7 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.akira-88.zip) |
-| [天女兽 · 光明景深圣域](#theme-com-zeewho-style-angewomon) | `天女兽` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (1.89 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.angewomon.zip) |
+| [天女兽 · 光明景深圣域](#theme-com-zeewho-style-angewomon) | `天女兽` | `v1.0.1` | `responsive` | 支持 | zeewho-labs | [ZIP (1.89 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.angewomon.zip) |
 | [EVA-01 · 初号机座舱](#theme-com-zeewho-style-eva-01) | `EVA-01` | `v1.0.3` | `responsive` | 支持 | zeewho-labs | [ZIP (3.49 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.eva-01.zip) |
 | [翻页波普 · 快乐小狗](#theme-com-zeewho-style-flipnote-pop) | `翻页波普` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (281.5 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.flipnote-pop.zip) |
 | [猪猪侠 · 五灵超星](#theme-com-zeewho-style-ggbond) | `猪猪侠` | `v1.2.5` | `responsive` | 支持 | zeewho-labs | [ZIP (456.7 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ggbond.zip) |
@@ -65,7 +65,7 @@
 <a id="theme-com-zeewho-style-angewomon"></a>
 ## 天女兽 · 光明景深圣域
 
-- **ID**：`com.zeewho.style.angewomon` ｜ **版本**：`v1.0.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **ID**：`com.zeewho.style.angewomon` ｜ **版本**：`v1.0.1` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
 - **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`60 FPS` ｜ **标签**：`天女兽` `科幻` `竞速` `导航`
 - **源码与下载**：[查看源码](themes/com.zeewho.style.angewomon/) ｜ [下载主题包（1.89 MB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.angewomon.zip)
 
