@@ -1443,10 +1443,13 @@ ZeewhoTheme.register({
     // [Z2] 人物后方巨幅景深车速（iOS Lockscreen Depth Effect 灵魂层！）
     drawDepthBehindSpeed(ctx, heroCx, speedY, speedSz, model, pal, u, depthScale);
 
-    // [Z3] 天女兽八翼立绘（叠压在巨幅车速下缘前方，投下真实立体景深投影）
+    // [Z3] 天女兽八翼立绘：用柔和玫瑰金/圣光背光辉光替代生硬黑影，消除“贴纸漂浮感”！
     ctx.save();
     ctx.clipRect(safe.x, stageTop, safe.w, Math.max(80, stageClipBot - stageTop), 0);
-    ctx.setShadow(22 * u * depthScale, "rgba(4, 2, 14, 0.78)", 0, 10 * u);
+    const rimGlowCol = phys.regenMix > 0.35
+      ? rgba(hexToRgb(pal.regen), 0.38)
+      : rgba(pal.roseRgb, 0.32 + phys.wingSurge * 0.28);
+    ctx.setShadow(24 * u * depthScale, rimGlowCol, 0, 0);
     // 始终轻触双纹理缓存，确保 App 与 Studio 首帧即预热神圣弓箭立绘，切入加速零闪烁！
     if (arrowMix <= 0.02) {
       ctx.drawImage(ASSET_ARROW, -9999, -9999, 2, 2, { alpha: 0.01 });
@@ -1466,6 +1469,25 @@ ZeewhoTheme.register({
       });
     }
     ctx.clearShadow();
+
+    // [Z3.2] 电影级 Light-Wrap 环境光包边 + 圣域底部融雾（让人物真正“沉入”光场与背景融为一体！）
+    const hcx = heroCx + heroShiftX;
+    const hcy = heroCy + hoverY;
+    const wrapRgb = phys.regenMix > 0.35 ? hexToRgb(pal.regen) : pal.roseRgb;
+    // 1) 双翼与肩冠顶缘光学 Light-Wrap 溢光（模拟背后巨幅发光车速与圣辉漫射包覆人物轮廓）
+    ctx.drawRadialGlow(hcx, hcy - imgSize * 0.24, imgSize * 0.32, rgba(pal.goldRgb, 0.14 + phys.wingSurge * 0.14), "rgba(0,0,0,0)");
+    ctx.drawRadialGlow(hcx - imgSize * 0.24, hcy - imgSize * 0.08, imgSize * 0.24, rgba(wrapRgb, 0.13 + phys.wingSurge * 0.12), "rgba(0,0,0,0)");
+    ctx.drawRadialGlow(hcx + imgSize * 0.24, hcy - imgSize * 0.08, imgSize * 0.24, rgba(wrapRgb, 0.13 + phys.wingSurge * 0.12), "rgba(0,0,0,0)");
+    // 2) 前景 3D 神圣光环投射在人物腰腹部的真实反射溢光（物理光线把数据环与人物绑定！）
+    ctx.drawRadialGlow(hcx, hcy + ringR * 0.16, imgSize * 0.26, rgba(phys.regenMix > 0.35 ? hexToRgb(pal.regen) : pal.goldRgb, 0.15 + phys.powerRatio * 0.10), "rgba(0,0,0,0)");
+    // 3) 底部大气圣域融雾渐变（消除人物下缘硬裁边，平滑沉入底栏暗穹）
+    const mistH = Math.max(54 * u, (stageClipBot - stageTop) * 0.20);
+    ctx.fillLinearGradient(
+      safe.x, stageClipBot - mistH, fxMaxX - safe.x, mistH,
+      0, stageClipBot - mistH, 0, stageClipBot,
+      ["rgba(6, 4, 15, 0)", "rgba(6, 4, 15, 0.42)", pal.skyBot],
+      [0, 0.58, 1]
+    );
     ctx.restore();
 
     // [Z3.5] 前景八翼疾风尾迹 + 边缘神圣电光丝弧 + 28 根飞散发光圣羽
