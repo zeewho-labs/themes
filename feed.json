@@ -147,6 +147,19 @@
       "bubbleId": "com.zeewho.bubble.light-rush"
     },
     {
+      "id": "com.zeewho.style.naiwa",
+      "name": "奶娃 · 抽象剧场 ROTO",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "全网爆火奶蛙（奶娃）多层 Roto 空间景深抽象剧场座舱。内置 6 层真实 Rotoscoping 空间景深：3D 透视光泽舞台地板与实时倒影、人物背后穿行动态斜向胶片弹幕带、巨幅电量填充车速前后穿插、七大爆火梗图形态（捂肚狂笑、霸者模式、天使模式、咸鱼躺平、蕉绿模式、红温破防、妖娆模式）配专属舞台光效与挤压弹性律动，以及原声大笑 10 轨音效与无损高德导航分屏。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.naiwa.zip",
+      "sha256": "025520f2e20beab7e90d767618afa96333b4b4a37dd59f7092dd11d8f9ebb635",
+      "sizeBytes": 2369606,
+      "shortTag": "奶娃剧场",
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.naiwa/preview.png",
+      "bubbleId": "com.zeewho.bubble.naiwa"
+    },
+    {
       "id": "com.zeewho.style.piccolo",
       "name": "比克 · 魔光对决",
       "version": "1.0.2",

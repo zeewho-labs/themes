@@ -5,7 +5,7 @@
 - 在线实时试驾：[ZEEWHO 仪表在线预览站点](https://zeewho-labs.github.io/themes/)
 - 返回首页：[README.md](README.md)
 - 官方订阅源：[`feed.json`](https://raw.githubusercontent.com/zeewho-labs/themes/main/feed.json)
-- 当前收录主题：**12** 款
+- 当前收录主题：**13** 款
 
 ## 主题总览
 
@@ -22,6 +22,7 @@
 | [雷克萨斯 IS · 机械滑移表盘](#theme-com-zeewho-style-lexus-is) | `IS 机械表` | `v1.0.2` | `responsive` | 支持 | zeewho-labs | [ZIP (713.2 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.lexus-is.zip) |
 | [理想星环 · 曜石鎏金](#theme-com-zeewho-style-li-halo) | `理想星环` | `v1.0.2` | `responsive` | 支持 | zeewho-labs | [ZIP (569.8 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.li-halo.zip) |
 | [极速光轨](#theme-com-zeewho-style-light-rush) | `极速光轨` | `v1.0.2` | `responsive` | 支持 | zeewho-labs | [ZIP (739.3 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.light-rush.zip) |
+| [奶娃 · 抽象剧场 ROTO](#theme-com-zeewho-style-naiwa) | `奶娃剧场` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (2.26 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.naiwa.zip) |
 | [比克 · 魔光对决](#theme-com-zeewho-style-piccolo) | `魔光对决` | `v1.0.2` | `responsive` | 支持 | zeewho-labs | [ZIP (3.01 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.piccolo.zip) |
 
 ---
@@ -409,6 +410,43 @@
 | 车速字号 (%) | `speedFontScale` | `number` | `100` |
 | 显示前导零 | `showLeadingZero` | `bool` | `true` |
 | 显示动态光轨 | `showTrails` | `bool` | `true` |
+| 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
+
+</details>
+
+---
+
+<a id="theme-com-zeewho-style-naiwa"></a>
+## 奶娃 · 抽象剧场 ROTO
+
+- **ID**：`com.zeewho.style.naiwa` ｜ **版本**：`v1.0.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`60 FPS` ｜ **标签**：`奶娃剧场` `科幻` `竞速` `导航`
+- **源码与下载**：[查看源码](themes/com.zeewho.style.naiwa/) ｜ [下载主题包（2.26 MB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.naiwa.zip)
+
+> 全网爆火奶蛙（奶娃）多层 Roto 空间景深抽象剧场座舱。内置 6 层真实 Rotoscoping 空间景深：3D 透视光泽舞台地板与实时倒影、人物背后穿行动态斜向胶片弹幕带、巨幅电量填充车速前后穿插、七大爆火梗图形态（捂肚狂笑、霸者模式、天使模式、咸鱼躺平、蕉绿模式、红温破防、妖娆模式）配专属舞台光效与挤压弹性律动，以及原声大笑 10 轨音效与无损高德导航分屏。
+
+![奶娃 · 抽象剧场 ROTO - 城市巡航（1024×600）](previews/com.zeewho.style.naiwa/cruise.png)
+
+| 导航分屏（1024×600） | 高功率加速（1024×600） | 多屏自适配 · 动能回充（848×480） |
+| :---: | :---: | :---: |
+| ![奶娃 · 抽象剧场 ROTO - 导航分屏（1024×600）](previews/com.zeewho.style.naiwa/nav.png) | ![奶娃 · 抽象剧场 ROTO - 高功率加速（1024×600）](previews/com.zeewho.style.naiwa/boost.png) | ![奶娃 · 抽象剧场 ROTO - 多屏自适配 · 动能回充（848×480）](previews/com.zeewho.style.naiwa/compact_regen.png) |
+
+<details>
+<summary>可调参数（12 项）</summary>
+
+| 参数名 | Key | 类型 | 默认值 |
+| --- | --- | :---: | --- |
+| 骑行模式 | `rideMode` | `select` | `"车辆同步"` |
+| 梗图姿态 | `memePose` | `select` | `"状态联动"` |
+| 主色 | `accentColor` | `color` | `"#FFD43B"` |
+| 辅色 | `goldColor` | `color` | `"#4CE8B8"` |
+| 功率单位 | `powerUnit` | `select` | `"自适应"` |
+| 景深强度 (%) | `depthIntensity` | `number` | `100` |
+| 音效音量 (%) | `soundVolume` | `number` | `85` |
+| 显示数据光环 | `showHolyRings` | `bool` | `true` |
+| 显示胎压 | `showTirePressure` | `bool` | `true` |
+| 显示顶底状态栏 | `showStatusBars` | `bool` | `true` |
+| 车速字号 (%) | `speedFontScale` | `number` | `100` |
 | 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
 
 </details>
