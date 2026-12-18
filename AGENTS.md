@@ -55,6 +55,7 @@
     - `shared/telemetry.js`：`RIDE_MODE_LABELS`、`normalizeRideMode`、`formatRideModeLabel`、`parsePowerUnitMode`、`resolvePowerUseKw`、`formatPowerParts`、`resolveVdiffStatus`、`resolveScalePercent`、`formatCompassDirection`、`isFiniteNumber`、`firstFiniteNumber`、`telemetryNumber`、`resolveHardwareTelemetry`、`enrichTelemetryFrame`、`formatHardwareSourceLabel`、`formatHardwareAlertText`、`formatHardwareBmsSummary`、`formatHardwareImuSummary`、`formatHardwareCtrlSummary`
     - `shared/color.js`：`sanitizeHexColor`、`hexToRgb`、`mixRgb`、`rgbStr`、`rgba`
     - `shared/speed-battery-fill.js`：`resolveSpeedBatteryFill`、`resolveSpeedUnfilledColor`、`paintSpeedBatterySplit`、`drawSpeedBatteryText`（统一联动 `data.speedBatteryFill` 与低电阈值色差，覆盖矢量多边形字形、逐位滚动数字与普通文本车速）
+    - `shared/depth-parallax.js`：`stepParallaxSpring`、`updateGyroParallax`、`drawInterwovenEditorialWord`、`drawInterwovenSpeedBack`、`drawInterwovenSpeedFrontContour`、`dispatchThemeStateSounds`（统一支持 8 层 Depth Effect 角色主题的六轴陀螺仪 2.5D 双轴视差、Typography Interweaving 文字前后穿插与 10 态音效调度；对应脚手架 `python3 devkit/theme_cli.py init <dir> --template depth-character` 与完整规范见 `docs/DEPTH_CHARACTER_THEME_TEMPLATE.md`）
   - **沉淀新公共函数可提 PR**：若开发过程中抽出了具备跨主题复用价值的纯逻辑工具（满足离线 `JavaScriptCore` 沙箱红线、不绑定单个主题的特定视觉风格、保持已有接口向后兼容），欢迎补充到 `devkit/shared/` 并同步更新本节清单，单独或随主题一并提交 PR。
 - **目录与预览图要求**：主题目录名必须与 `manifest.json` 的 `id` 完全一致，放在 `themes/<id>/` 下，并提供通过 `devkit/studio.html` 实渲染导出的 `1024x600` `preview.png`。
 - **提交 PR 前自检**：必须运行 `python devkit/build_feed.py --check-only` 全量校验，并在浏览器预览工作台验证标准骑行、纯 GPS 缺省、低电/回充与导航分屏工况。

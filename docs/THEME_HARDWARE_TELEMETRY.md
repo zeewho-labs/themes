@@ -84,7 +84,8 @@
 | `accelG` / `accelPeakG` | `number` | 合线性加速度（G）/ 最近 3 秒峰值（G） |
 | `gyroX` / `gyroY` / `gyroZ` | `number` | 三轴角速度（deg/s） |
 | `gyroDps` / `gyroPeakDps` | `number` | 合成角速度（deg/s）/ 最近 3 秒峰值（deg/s） |
-| `leanDeg` / `leanAbsDeg` | `number` | 实时压弯角（右正左负，度）/ 绝对倾角（度） |
+| `leanDeg` / `leanAbsDeg` | `number` | 实时压弯角（右正左负，度，车速 < 10 km/h 归零）/ 绝对倾角（度） |
+| `rollDeg` / `pitchDeg` | `number` | 相对安装基线的重力横滚角（右倾正/左倾负，静止有效）/ 俯仰角（抬头正/低头负，度） |
 | `tiltDeltaDeg` / `tiltPeakDeg` / `tiltHoldSec` | `number` | 相对直立基线的侧倾偏移（度）/ 3 秒峰值 / 持续大倾角时长（秒） |
 
 ### 1.6 `data.telemetry`（统一 61 项遥测变量表）
@@ -95,7 +96,7 @@
 - OBD 类：`obd.speed`、`obd.rpm`、`obd.motorTemp`、`obd.subTemp`、`obd.voltage`、`obd.current`、`obd.power`、`obd.throttle`、`obd.soc`、`obd.batteryTemp`、`obd.range`、`obd.frontTireBar`、`obd.rearTireBar`、`obd.frontTireTemp`、`obd.rearTireTemp`
 - 控制器类：`ctrl.speed`、`ctrl.rpm`、`ctrl.voltage`、`ctrl.current`、`ctrl.phaseCurrent`、`ctrl.power`、`ctrl.temp`、`ctrl.motorTemp`、`ctrl.throttle`、`ctrl.duty`、`ctrl.soc`、`ctrl.braking`、`ctrl.hasFault`
 - 保护板类：`bms.soc`、`bms.voltage`、`bms.current`、`bms.power`、`bms.temp`、`bms.mosTemp`、`bms.vdiff`、`bms.cellMax`、`bms.cellMin`、`bms.soh`、`bms.hasAlarm`
-- 陀螺仪类：`imu.accelG`、`imu.accelPeakG`、`imu.gyroDps`、`imu.gyroPeakDps`、`imu.leanDeg`、`imu.leanAbsDeg`、`imu.tiltDeltaDeg`、`imu.tiltPeakDeg`、`imu.tiltHoldSec`、`imu.gyroX`、`imu.gyroY`、`imu.gyroZ`、`imu.accelX`、`imu.accelY`、`imu.accelZ`
+- 陀螺仪类：`imu.accelG`、`imu.accelPeakG`、`imu.gyroDps`、`imu.gyroPeakDps`、`imu.leanDeg`、`imu.leanAbsDeg`、`imu.rollDeg`、`imu.pitchDeg`、`imu.tiltDeltaDeg`、`imu.tiltPeakDeg`、`imu.tiltHoldSec`、`imu.gyroX`、`imu.gyroY`、`imu.gyroZ`、`imu.accelX`、`imu.accelY`、`imu.accelZ`
 
 ---
 
