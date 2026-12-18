@@ -12,7 +12,7 @@
 | 主题 | 标签 | 版本 | 布局模式 | 导航支持 | 作者 | 下载包 |
 | --- | --- | :---: | :---: | :---: | --- | --- |
 | [阿基拉 1988 · 曜红光轨](#theme-com-zeewho-style-akira-88) | `AKIRA 88` | `v1.0.2` | `responsive` | 支持 | zeewho-labs | [ZIP (880.7 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.akira-88.zip) |
-| [天女兽 · 光明景深圣域](#theme-com-zeewho-style-angewomon) | `天女兽` | `v1.0.1` | `responsive` | 支持 | zeewho-labs | [ZIP (1.89 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.angewomon.zip) |
+| [天女兽 · 光明景深圣域](#theme-com-zeewho-style-angewomon) | `天女兽` | `v1.1.0` | `responsive` | 支持 | zeewho-labs | [ZIP (2.59 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.angewomon.zip) |
 | [末日余烬 · 机甲觉醒](#theme-com-zeewho-style-ember-valkyrie) | `末日余烬` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (1.84 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ember-valkyrie.zip) |
 | [EVA-01 · 初号机座舱](#theme-com-zeewho-style-eva-01) | `EVA-01` | `v1.0.3` | `responsive` | 支持 | zeewho-labs | [ZIP (3.49 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.eva-01.zip) |
 | [翻页波普 · 快乐小狗](#theme-com-zeewho-style-flipnote-pop) | `翻页波普` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (281.5 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.flipnote-pop.zip) |
@@ -66,11 +66,11 @@
 <a id="theme-com-zeewho-style-angewomon"></a>
 ## 天女兽 · 光明景深圣域
 
-- **ID**：`com.zeewho.style.angewomon` ｜ **版本**：`v1.0.1` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **ID**：`com.zeewho.style.angewomon` ｜ **版本**：`v1.1.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
 - **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`60 FPS` ｜ **标签**：`天女兽` `科幻` `竞速` `导航`
-- **源码与下载**：[查看源码](themes/com.zeewho.style.angewomon/) ｜ [下载主题包（1.89 MB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.angewomon.zip)
+- **源码与下载**：[查看源码](themes/com.zeewho.style.angewomon/) ｜ [下载主题包（2.59 MB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.angewomon.zip)
 
-> 数码宝贝八翼天女兽六层 Depth Effect 景深融合座舱。人物、数据与神圣特效合二为一：巨幅电量填充车速立于天女兽八翼与银盔后方形成真实景深遮挡；3D 倾斜神圣光环与动态粉金丝带波形直接映射实时车速、电量与功率；急加速切换「神圣弓箭」爆发姿态，前景虚化光羽掠过镜头，支持独立双轮胎压与无损高德导航分屏。
+> 数码宝贝八翼天女兽六层 Depth Effect 景深融合座舱。人物、数据与宿命对决合二为一：巨幅电量填充车速立于八翼与银盔后方；提速开启高频拉弓连射，车速越快攻速越狂飙，超长神圣与霜晶光箭配高频放箭音效轰击裂隙降临的巨幅吸血魔兽（含中文出场配音）；实时功率化作暴击伤害满屏跳字并支持 KO 击杀连战与无损高德导航分屏。
 
 ![天女兽 · 光明景深圣域 - 城市巡航（1024×600）](previews/com.zeewho.style.angewomon/cruise.png)
 

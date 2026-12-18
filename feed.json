@@ -19,12 +19,12 @@
     {
       "id": "com.zeewho.style.angewomon",
       "name": "天女兽 · 光明景深圣域",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "author": "zeewho-labs",
-      "description": "数码宝贝八翼天女兽六层 Depth Effect 景深融合座舱。人物、数据与神圣特效合二为一：巨幅电量填充车速立于天女兽八翼与银盔后方形成真实景深遮挡；3D 倾斜神圣光环与动态粉金丝带波形直接映射实时车速、电量与功率；急加速切换「神圣弓箭」爆发姿态，前景虚化光羽掠过镜头，支持独立双轮胎压与无损高德导航分屏。",
+      "description": "数码宝贝八翼天女兽六层 Depth Effect 景深融合座舱。人物、数据与宿命对决合二为一：巨幅电量填充车速立于八翼与银盔后方；提速开启高频拉弓连射，车速越快攻速越狂飙，超长神圣与霜晶光箭配高频放箭音效轰击裂隙降临的巨幅吸血魔兽（含中文出场配音）；实时功率化作暴击伤害满屏跳字并支持 KO 击杀连战与无损高德导航分屏。",
       "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.angewomon.zip",
-      "sha256": "93a74cf475a279ea31692ec84362c6867f1033679089fb13fde77876465b8b56",
-      "sizeBytes": 1977899,
+      "sha256": "14e9b110901572c059c1af854b17f1d2a6c59f6a6884e335e605263a2e8cf1f3",
+      "sizeBytes": 2711172,
       "shortTag": "天女兽",
       "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.angewomon/preview.png",
       "bubbleId": "com.zeewho.bubble.angewomon"
