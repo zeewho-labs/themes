@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.starter.depth-character",
+  "name": "景深角色模板",
+  "shortTag": "景深模板",
+  "version": "1.0.0",
+  "minApiVersion": 1,
+  "author": "ZEEWHO DevKit",
+  "description": "人物 × 数据 × 特效合二为一的 8 层 Depth Effect 角色主题脚手架：内置 Text-Behind-Subject 文字前后穿插、六轴陀螺仪 2.5D 双轴视差、3D 倾斜数据光环、丝带功率波、Light-Wrap 光包边、底部融雾、无损导航分屏与全工况音效调度。",
+  "appearance": "dark",
+  "tags": ["scifi", "racing", "navigation"],
+  "layoutMode": "responsive",
+  "referenceSize": { "width": 1024, "height": 600 },
+  "capabilities": {
+    "supportsNavigation": true,
+    "usesMapBackdrop": true,
+    "continuousDynamic": true,
+    "usesImu": true,
+    "preferredFps": 60
+  },
+  "settings": [
+    {
+      "key": "rideMode",
+      "type": "select",
+      "label": "骑行模式",
+      "options": ["车辆同步", "运动", "街道", "经济"],
+      "default": "车辆同步"
+    },
+    { "key": "accentColor", "type": "color", "label": "主色", "default": "#FF72B6" },
+    { "key": "goldColor", "type": "color", "label": "辅色", "default": "#F5CA78" },
+    {
+      "key": "powerUnit",
+      "type": "select",
+      "label": "功率单位",
+      "options": ["自适应", "W", "kW"],
+      "default": "自适应"
+    },
+    { "key": "depthIntensity", "type": "number", "label": "景深强度 (%)", "min": 40, "max": 140, "step": 10, "default": 100 },
+    { "key": "soundVolume", "type": "number", "label": "音效音量 (%)", "min": 0, "max": 100, "step": 10, "default": 85 },
+    { "key": "showHolyRings", "type": "bool", "label": "显示数据光环", "default": true },
+    { "key": "showBokeh", "type": "bool", "label": "显示前景光斑", "default": true },
+    { "key": "showTirePressure", "type": "bool", "label": "显示胎压", "default": true },
+    { "key": "showStatusBars", "type": "bool", "label": "显示顶底状态栏", "default": true },
+    { "key": "speedFontScale", "type": "number", "label": "车速字号 (%)", "min": 75, "max": 135, "step": 5, "default": 100 },
+    { "key": "showScreenInfo", "type": "bool", "label": "显示屏幕信息", "default": false }
+  ]
+}
