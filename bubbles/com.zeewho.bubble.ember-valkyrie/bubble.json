@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.bubble.ember-valkyrie",
+  "name": "末日余烬 · 暗钛电弧",
+  "version": "1.0.0",
+  "author": "zeewho-labs",
+  "themeId": "com.zeewho.style.ember-valkyrie",
+  "description": "暗曜枪灰装甲切角框、高能电弧青边光与熔金战术角标点9图气泡，适配末日余烬机甲觉醒主题。",
+  "image": "bubble.9.png",
+  "titleColor": "#FFD426",
+  "bodyColor": "#F1F5F9",
+  "backgroundOpacity": 0.95,
+  "showProgressBar": true
+}
