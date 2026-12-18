@@ -1594,19 +1594,26 @@ ZeewhoTheme.register({
       navCueKey: navActive && d.nav ? ((d.nav.maneuver || "") + "|" + (d.nav.nextRoadName || "")) : ""
     }, soundVolume);
 
-    // 全六轴陀螺仪 + 加速度计 2.5D 双轴视差求解（横滚 Roll + 偏航角速度 GyroY + 俯仰 Pitch/GyroX + 纵向G！）
+    // 全六轴陀螺仪 + 加速度计 2.5D 双轴视差求解：
+    // 静止/低速歪手机优先保持重力横滚角 rollDeg，骑行压弯 (>= 10 km/h) 平滑融合到速度压弯角 leanDeg！
     const imu = d.imu && d.imu.active ? d.imu : null;
     const gyroX = imu && isFiniteNumber(imu.gyroX) ? Number(imu.gyroX) : 0;
     const gyroY = imu && isFiniteNumber(imu.gyroY) ? Number(imu.gyroY) : 0;
     const gyroZ = imu && isFiniteNumber(imu.gyroZ) ? Number(imu.gyroZ) : 0;
     const accelX = imu && isFiniteNumber(imu.accelX) ? Number(imu.accelX) : 0;
-    // 支持 imu.pitchDeg（Studio/未来扩展）或由 gyroX / 纵向 G 自然驱动俯仰 2.5D 视差
+    const rawRollDeg = (imu && isFiniteNumber(imu.rollDeg))
+      ? Number(imu.rollDeg)
+      : (isFiniteNumber(d.telemetry && d.telemetry["imu.rollDeg"]) ? Number(d.telemetry["imu.rollDeg"]) : null);
+    const speedRollBlend = ZeewhoUtils.clamp((rawSpeed - 6) / 8, 0, 1);
+    const effectiveRollDeg = rawRollDeg != null
+      ? (Math.abs(leanDeg) >= 0.5 ? ZeewhoUtils.lerp(rawRollDeg, leanDeg, speedRollBlend) : rawRollDeg)
+      : leanDeg;
     const rawPitchDeg = (imu && isFiniteNumber(imu.pitchDeg))
       ? Number(imu.pitchDeg)
       : (isFiniteNumber(d.telemetry && d.telemetry["imu.pitchDeg"]) ? Number(d.telemetry["imu.pitchDeg"]) : 0);
 
     const targetParaX = ZeewhoUtils.clamp(
-      (leanDeg / 26) + (gyroY / 110) + (gyroZ / 150) + (accelX / 10.0),
+      (effectiveRollDeg / 26) + (gyroY / 110) + (gyroZ / 150) + (accelX / 10.0),
       -1.15,
       1.15
     );
@@ -1616,7 +1623,7 @@ ZeewhoTheme.register({
       1.10
     );
 
-    const bankStep = stepSpring(state.bankNorm, state.bankVel, ZeewhoUtils.clamp(leanDeg / 28, -1, 1), 76, 10.5, dt);
+    const bankStep = stepSpring(state.bankNorm, state.bankVel, ZeewhoUtils.clamp(effectiveRollDeg / 28, -1, 1), 76, 10.5, dt);
     state.bankNorm = bankStep[0];
     state.bankVel = bankStep[1];
 
@@ -1649,7 +1656,7 @@ ZeewhoTheme.register({
       brakeMix: state.brakeMix,
       regenMix: state.regenMix,
       bankNorm: state.bankNorm,
-      leanDeg: leanDeg,
+      leanDeg: effectiveRollDeg,
       paraX: state.paraX,
       paraY: state.paraY
     };

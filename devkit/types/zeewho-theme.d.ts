@@ -185,6 +185,8 @@ declare interface ThemeImuData {
   readonly gyroPeakDps: number;
   readonly leanDeg: number;
   readonly leanAbsDeg: number;
+  readonly rollDeg?: number;
+  readonly pitchDeg?: number;
   readonly tiltDeltaDeg: number;
   readonly tiltPeakDeg: number;
   readonly tiltHoldSec: number;

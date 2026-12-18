@@ -2,7 +2,7 @@
 """ZEEWHO Themes 外部主题开发辅助套件 CLI（零第三方依赖）。
 
 用法:
-  python3 tools/theme_devkit/theme_cli.py init <dir> --template script|declarative
+  python3 tools/theme_devkit/theme_cli.py init <dir> --template script|declarative|depth-character
   python3 tools/theme_devkit/theme_cli.py check <dir>
   python3 tools/theme_devkit/theme_cli.py pack <dir> -o <out.zip> [--index <index.json>] [--download-url <url>]
   python3 tools/theme_devkit/theme_cli.py dev <dir> [--port 8765]
@@ -340,7 +340,12 @@ def build_zip_bytes(theme_dir: pathlib.Path) -> bytes:
 
 def cmd_init(args: argparse.Namespace) -> int:
     target = pathlib.Path(args.dir).resolve()
-    template_name = "script-starter" if args.template == "script" else "declarative-starter"
+    template_map = {
+        "script": "script-starter",
+        "declarative": "declarative-starter",
+        "depth-character": "depth-character-starter",
+    }
+    template_name = template_map.get(args.template, "script-starter")
     src_dir = TEMPLATES_DIR / template_name
     if not src_dir.is_dir():
         print(f"[ERROR] 模板目录缺失: {src_dir}", file=sys.stderr)
@@ -595,7 +600,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_init = sub.add_parser("init", help="创建主题模板目录")
     p_init.add_argument("dir", help="目标目录")
-    p_init.add_argument("--template", choices=["script", "declarative"], default="script")
+    p_init.add_argument("--template", choices=["script", "declarative", "depth-character"], default="script")
     p_init.add_argument("--id", help="自定义 manifest.id")
     p_init.add_argument("--name", help="自定义 manifest.name")
     p_init.set_defaults(func=cmd_init)
