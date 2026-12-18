@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.style.ember-valkyrie",
+  "name": "末日余烬 · 机甲觉醒",
+  "shortTag": "末日余烬",
+  "version": "1.0.0",
+  "minApiVersion": 1,
+  "author": "zeewho-labs",
+  "authorUrl": "https://github.com/zeewho-labs/themes",
+  "description": "灵感源自《末日余烬》的非对称机甲战术目镜座舱。左侧军工切角控制台集结巨幅斜体车速、26 段加力速度条、双向中置推力条与机车俯视双轮胎压；右侧全高 3D 机甲女主搭配 09 工业编号前后穿插与随陀螺仪 pitchDeg/rollDeg 动态俯仰的目镜姿态梯；急加速头盔闭合点亮熔金 V 型目镜并挥出巨幅电弧离子斩痕，配套 10 轨音效与暗钛电弧通知气泡。",
+  "preview": "preview.png",
+  "appearance": "dark",
+  "tags": [
+    "scifi",
+    "racing",
+    "navigation"
+  ],
+  "layoutMode": "responsive",
+  "referenceSize": {
+    "width": 1024,
+    "height": 600
+  },
+  "capabilities": {
+    "supportsNavigation": true,
+    "usesMapBackdrop": true,
+    "continuousDynamic": true,
+    "usesImu": true,
+    "preferredFps": 60
+  },
+  "settings": [
+    {
+      "key": "rideMode",
+      "type": "select",
+      "label": "骑行模式",
+      "options": [
+        "车辆同步",
+        "运动",
+        "街道",
+        "经济"
+      ],
+      "default": "车辆同步"
+    },
+    {
+      "key": "accentColor",
+      "type": "color",
+      "label": "主色",
+      "default": "#FFD426"
+    },
+    {
+      "key": "arcColor",
+      "type": "color",
+      "label": "辅色",
+      "default": "#38E8FF"
+    },
+    {
+      "key": "powerUnit",
+      "type": "select",
+      "label": "功率单位",
+      "options": [
+        "自适应",
+        "W",
+        "kW"
+      ],
+      "default": "自适应"
+    },
+    {
+      "key": "depthIntensity",
+      "type": "number",
+      "label": "景深强度 (%)",
+      "min": 40,
+      "max": 140,
+      "step": 10,
+      "default": 100
+    },
+    {
+      "key": "soundVolume",
+      "type": "number",
+      "label": "音效音量 (%)",
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "default": 85
+    },
+    {
+      "key": "showTacticalRings",
+      "type": "bool",
+      "label": "显示目镜刻度",
+      "default": true
+    },
+    {
+      "key": "showEmbers",
+      "type": "bool",
+      "label": "显示余烬光斑",
+      "default": true
+    },
+    {
+      "key": "showTirePressure",
+      "type": "bool",
+      "label": "显示胎压",
+      "default": true
+    },
+    {
+      "key": "showStatusBars",
+      "type": "bool",
+      "label": "显示顶底状态栏",
+      "default": true
+    },
+    {
+      "key": "speedFontScale",
+      "type": "number",
+      "label": "车速字号 (%)",
+      "min": 75,
+      "max": 135,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "showScreenInfo",
+      "type": "bool",
+      "label": "显示屏幕信息",
+      "default": false
+    }
+  ],
+  "sounds": {
+    "startup": "sounds/startup.mp3",
+    "park": "sounds/park.mp3",
+    "gear_drive": "sounds/gear_drive.mp3",
+    "mode_shift": "sounds/mode_shift.mp3",
+    "boost_thrusters": "sounds/boost_thrusters.mp3",
+    "regen": "sounds/regen.mp3",
+    "brake": "sounds/brake.mp3",
+    "low_battery": "sounds/low_battery.mp3",
+    "fault_alert": "sounds/fault_alert.mp3",
+    "nav_turn": "sounds/nav_turn.mp3"
+  },
+  "bubble": {
+    "id": "com.zeewho.bubble.ember-valkyrie",
+    "name": "末日余烬 · 暗钛电弧",
+    "image": "bubble/bubble.9.png",
+    "titleColor": "#FFD426",
+    "bodyColor": "#F1F5F9",
+    "backgroundOpacity": 0.95,
+    "showProgressBar": true
+  }
+}

@@ -609,6 +609,26 @@ BUBBLE_SPECS: list[BubbleSpec] = [
             "feather": (255, 244, 250, 220),
         },
     ),
+    BubbleSpec(
+        bubble_id="com.zeewho.bubble.ember-valkyrie",
+        theme_id="com.zeewho.style.ember-valkyrie",
+        name="末日余烬 · 暗钛电弧",
+        description="暗曜枪灰装甲切角框、高能电弧青边光与熔金战术角标点9图气泡，适配末日余烬机甲觉醒主题。",
+        title_color="#FFD426",
+        body_color="#F1F5F9",
+        bg_opacity=0.95,
+        stretch=(52, 32, 128, 64),
+        content=(20, 12, 160, 84),
+        style_kind="chamfer",
+        palette={
+            "bg_top": (22, 26, 33, 246),
+            "bg_bot": (10, 13, 18, 248),
+            "border": (255, 212, 38, 236),
+            "inner_border": (56, 232, 255, 132),
+            "accent": (56, 232, 255, 255),
+            "highlight": (255, 212, 38, 145),
+        },
+    ),
 ]
 
 
