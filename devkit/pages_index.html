@@ -624,6 +624,27 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .card-import-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(29, 99, 237, 0.24);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+
+    .card-import-btn:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
     /* 多工况静态快照 */
     .shots-grid {
       display: grid;
@@ -842,7 +863,13 @@
         </div>
 
         <div class="inspector-actions">
-          <a id="downloadZipBtn" class="btn btn-primary btn-full" href="#" download>下载主题包 (ZIP)</a>
+          <a id="importZeewhoBtn" class="btn btn-primary btn-full" href="#">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 2.25v7.5m0 0L5 6.75m3 3 3-3M2.75 11.75v1a1 1 0 0 0 1 1h8.5a1 1 0 0 0 1-1v-1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            导入到 ZEEWHO
+          </a>
+          <a id="downloadZipBtn" class="btn btn-full" href="#" download>下载主题包 (ZIP)</a>
           <button id="copyDeepLinkBtn" class="btn" type="button">复制 App 导入链</button>
           <a id="sourceCodeBtn" class="btn" href="#" target="_blank" rel="noopener">查看源码</a>
         </div>
@@ -1790,6 +1817,8 @@
       document.getElementById("infoSize").textContent = formatBytes(item.sizeBytes);
       document.getElementById("stageStatus").textContent = item.name;
 
+      const importBtn = document.getElementById("importZeewhoBtn");
+      importBtn.href = buildImportDeepLink(item);
       const dlBtn = document.getElementById("downloadZipBtn");
       dlBtn.href = item.localZipUrl || item.downloadUrl;
       dlBtn.setAttribute("download", `${item.id}.zip`);
@@ -1842,10 +1871,17 @@
             <p class="theme-card-desc">${item.description || ""}</p>
             <div class="theme-card-foot">
               <span>${item.author || "第三方作者"} · ${formatBytes(item.sizeBytes)}</span>
-              <span>点击实时预览</span>
+              <a class="card-import-btn" href="${buildImportDeepLink(item)}" title="在 ZEEWHO App 中导入「${item.name}」">导入到 ZEEWHO</a>
             </div>
           </div>
         `;
+        const cardImportBtn = card.querySelector(".card-import-btn");
+        if (cardImportBtn) {
+          cardImportBtn.onclick = e => {
+            e.stopPropagation();
+            showToast(`正在唤起 ZEEWHO 导入「${item.name}」`);
+          };
+        }
         card.onclick = () => selectTheme(item.id, true);
         card.onkeydown = e => {
           if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectTheme(item.id, true); }
@@ -2025,14 +2061,23 @@
       }
     }
 
+    function buildImportDeepLink(theme) {
+      if (!theme || !theme.downloadUrl) return "#";
+      return "zeewho://theme/import?url=" + encodeURIComponent(theme.downloadUrl);
+    }
+
+    document.getElementById("importZeewhoBtn").onclick = () => {
+      if (!activeTheme) return;
+      showToast(`正在唤起 ZEEWHO 导入「${activeTheme.name}」`);
+    };
+
     document.getElementById("copyFeedBtn").onclick = () => {
       if (catalog) copyText(catalog.feedUrl, "已复制订阅源地址");
     };
 
     document.getElementById("copyDeepLinkBtn").onclick = () => {
       if (!activeTheme) return;
-      const deep = "zeewho://theme/import?url=" + encodeURIComponent(activeTheme.downloadUrl);
-      copyText(deep, "已复制 App 深链导入地址");
+      copyText(buildImportDeepLink(activeTheme), "已复制 App 深链导入地址");
     };
 
     async function boot() {
