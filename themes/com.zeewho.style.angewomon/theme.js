@@ -423,34 +423,157 @@ const WING_ANCHORS = [
   { ox: 0.29, oy: 0.25, ang: 34, side: 1, span: 0.84 }
 ];
 
+function drawDiamondSparkle(ctx, x, y, r, colorRgb, alpha) {
+  if (alpha < 0.03 || r < 1.5) return;
+  const rx = r * 1.15;
+  const ry = r * 1.15;
+  const inner = r * 0.20;
+  ctx.drawRadialGlow(x, y, r * 2.2, rgba(colorRgb, alpha * 0.52), "rgba(0,0,0,0)");
+  ctx.beginPath();
+  ctx.moveTo(x, y - ry);
+  ctx.lineTo(x + inner, y - inner);
+  ctx.lineTo(x + rx, y);
+  ctx.lineTo(x + inner, y + inner);
+  ctx.lineTo(x, y + ry);
+  ctx.lineTo(x - inner, y + inner);
+  ctx.lineTo(x - rx, y);
+  ctx.lineTo(x - inner, y - inner);
+  ctx.closePath();
+  ctx.fillPath(rgba([255, 253, 249], alpha * 0.95));
+}
+
 function drawSacredFeatherGlyph(ctx, x, y, len, rotDeg, alpha, tintCol, goldCol, u) {
   if (alpha < 0.02 || len < 2) return;
-  const w = len * 0.28;
+  const w = len * 0.30;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rotDeg);
   ctx.setAlpha(alpha);
 
-  // 1) 外层发光羽晕
+  // 1) 外层梦幻玫瑰金柔光羽晕
   ctx.beginPath();
-  ctx.moveTo(-len * 0.55, 0);
-  ctx.quadTo(-len * 0.05, -w * 1.45, len * 0.55, 0);
-  ctx.quadTo(-len * 0.05, w * 1.45, -len * 0.55, 0);
+  ctx.moveTo(-len * 0.56, 0);
+  ctx.quadTo(-len * 0.06, -w * 1.65, len * 0.58, -w * 0.08);
+  ctx.quadTo(-len * 0.04, w * 1.55, -len * 0.56, 0);
   ctx.closePath();
-  ctx.fillPath(rgba(hexToRgb(tintCol), 0.42));
+  ctx.fillPath(rgba(hexToRgb(tintCol), 0.38));
 
-  // 2) 主圣羽片（微弯流线羽瓣 + 尾缺口质感）
+  // 2) 精雕微弯圣羽片（优雅双弧羽瓣 + 羽缘缺口）
   ctx.beginPath();
   ctx.moveTo(-len * 0.52, 0);
-  ctx.quadTo(-len * 0.10, -w * 0.96, len * 0.52, -w * 0.08);
-  ctx.quadTo(len * 0.12, w * 0.55, -len * 0.16, w * 0.72);
-  ctx.quadTo(-len * 0.34, w * 0.40, -len * 0.52, 0);
+  ctx.quadTo(-len * 0.12, -w * 1.05, len * 0.54, -w * 0.14);
+  ctx.quadTo(len * 0.18, w * 0.38, -len * 0.04, w * 0.66);
+  ctx.lineTo(-len * 0.14, w * 0.44);
+  ctx.quadTo(-len * 0.32, w * 0.58, -len * 0.52, 0);
   ctx.closePath();
   ctx.fillPath("#FFFDFB");
 
-  // 3) 鎏金羽轴中脊
-  ctx.drawLine(-len * 0.58, 0, len * 0.48, -w * 0.04, goldCol, Math.max(0.9, 1.3 * u), "round");
+  // 3) 鎏金微弧羽轴中脊
+  ctx.beginPath();
+  ctx.moveTo(-len * 0.58, 0);
+  ctx.quadTo(0, -w * 0.16, len * 0.48, -w * 0.10);
+  ctx.strokePath(goldCol, Math.max(0.9, 1.3 * u), "round", "round");
   ctx.restore();
+}
+
+// 单片优雅弯弧炽天使飞羽（沿真实翼弓垂挂层叠，绝非放射尖刺！）
+function drawCurvedAngelPlume(ctx, x0, y0, x1, y1, ctrlX, ctrlY, width, surge, outerRgb, midRgb, u) {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const len = Math.hypot(dx, dy) || 1;
+  // 法线方向，用于构造丰盈微弯羽瓣
+  const nx = -dy / len;
+  const ny = dx / len;
+
+  // 1) 外层梦幻柔光羽晕
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.quadTo(ctrlX + nx * width * 1.35, ctrlY + ny * width * 1.35, x1, y1);
+  ctx.quadTo(ctrlX - nx * width * 0.95, ctrlY - ny * width * 0.95, x0, y0);
+  ctx.closePath();
+  ctx.fillPath(rgba(outerRgb, 0.24 * surge));
+
+  // 2) 中层珍珠粉金流光主羽瓣
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.quadTo(ctrlX + nx * width * 0.82, ctrlY + ny * width * 0.82, x1, y1);
+  ctx.quadTo(ctrlX - nx * width * 0.48, ctrlY - ny * width * 0.48, x0, y0);
+  ctx.closePath();
+  ctx.fillPath(rgba(midRgb, 0.42 * surge));
+
+  // 3) 内层香槟白金高光羽心
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.quadTo(ctrlX + nx * width * 0.36, ctrlY + ny * width * 0.36, x0 + dx * 0.86, y0 + dy * 0.86);
+  ctx.quadTo(ctrlX - nx * width * 0.14, ctrlY - ny * width * 0.14, x0, y0);
+  ctx.closePath();
+  ctx.fillPath(rgba([255, 252, 244], 0.36 * surge));
+
+  // 4) 柔和弯弧白金羽脊
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.quadTo(ctrlX, ctrlY, x1, y1);
+  ctx.strokePath(rgba([255, 253, 248], 0.62 * surge), Math.max(0.9, 1.4 * u), "round", "round");
+}
+
+// 绘制单侧一只完整的「高定 S 弧大天使圣光翼」（鎏金翼弓主骨 + 10 片沿翼弓层叠舒展的弧形主飞羽！）
+function drawArchangelLightWing(ctx, side, imgSize, cfg, now, surge, outerRgb, midRgb, u) {
+  const s = side; // +1 右翼，-1 左翼
+  const flap = Math.sin(now * cfg.flapSpeed + cfg.phase) * cfg.flapAmp * surge;
+  const open = 0.72 + surge * 0.36;
+
+  // 翼弓主骨贝塞尔控制点：肩根 -> 高昂翼腕 -> 凌空翼尖
+  const p0x = s * imgSize * cfg.rootX;
+  const p0y = imgSize * cfg.rootY;
+  const c1x = s * imgSize * cfg.archX * open;
+  const c1y = imgSize * (cfg.archY - flap * 0.65) * open;
+  const p2x = s * imgSize * cfg.tipX * open;
+  const p2y = imgSize * (cfg.tipY - flap) * open;
+
+  function archPoint(t) {
+    const mt = 1 - t;
+    return [
+      mt * mt * p0x + 2 * mt * t * c1x + t * t * p2x,
+      mt * mt * p0y + 2 * mt * t * c1y + t * t * p2y
+    ];
+  }
+
+  // 1) 从内向外沿翼弓垂挂 10 片层叠弧形大飞羽（由内侧柔短次羽渐变到外侧修长主翼羽！）
+  const count = cfg.featherCount;
+  for (let i = 0; i < count; i++) {
+    const t = 0.14 + (i / (count - 1)) * 0.84;
+    const base = archPoint(t);
+    const wave = Math.sin(now * 9.5 - i * 0.52 + cfg.phase) * 5.5 * u * surge;
+    // 外侧飞羽更修长飘逸，向斜外下方优雅舒展
+    const fLen = imgSize * cfg.featherLen * (0.48 + 0.62 * Math.pow(t, 0.72)) * open;
+    const fanAng = ((cfg.baseAngle + t * cfg.angleSweep) * Math.PI) / 180;
+    const tipX = base[0] + s * Math.cos(fanAng) * fLen;
+    const tipY = base[1] + Math.sin(fanAng) * fLen + wave;
+    // 自然弧弯控制点（羽片微微上扬再柔顺垂落）
+    const ctrlX = base[0] + s * Math.cos(fanAng - 0.18) * fLen * 0.56;
+    const ctrlY = base[1] + Math.sin(fanAng - 0.18) * fLen * 0.56 - 6 * u * surge;
+    const fW = imgSize * cfg.featherWidth * (0.76 + 0.34 * t);
+
+    drawCurvedAngelPlume(ctx, base[0], base[1], tipX, tipY, ctrlX, ctrlY, fW, surge, outerRgb, midRgb, u);
+
+    // 精选外侧主羽尖点缀璀璨钻星
+    if ((i === count - 1 || i === count - 3 || i === count - 5) && surge > 0.25) {
+      drawDiamondSparkle(ctx, tipX, tipY, (4.2 + surge * 4.0) * u, i === count - 1 ? midRgb : outerRgb, 0.88 * surge);
+    }
+  }
+
+  // 2) 华丽香槟鎏金翼弓主脊（双层外辉 + 细腻金边弧线，勾勒大天使羽翼骨相！）
+  ctx.beginPath();
+  ctx.moveTo(p0x, p0y);
+  ctx.quadTo(c1x, c1y, p2x, p2y);
+  ctx.strokePath(rgba(outerRgb, 0.34 * surge), Math.max(6.5, 11 * u * surge), "round", "round");
+  ctx.strokePath(rgba(midRgb, 0.86 * surge), Math.max(2.2, 3.2 * u), "round", "round");
+  ctx.strokePath(rgba([255, 253, 248], 0.92 * surge), Math.max(1.0, 1.4 * u), "round", "round");
+
+  // 翼腕与翼尖宝石星芒
+  const wrist = archPoint(0.55);
+  drawDiamondSparkle(ctx, wrist[0], wrist[1], (5.0 + surge * 4.5) * u, midRgb, 0.90 * surge);
+  drawDiamondSparkle(ctx, p2x, p2y, (6.0 + surge * 5.5) * u, [255, 248, 224], 0.95 * surge);
 }
 
 function drawWingSurgeBackFX(ctx, cx, cy, imgSize, now, phys, pal, u, depthScale) {
@@ -458,80 +581,107 @@ function drawWingSurgeBackFX(ctx, cx, cy, imgSize, now, phys, pal, u, depthScale
   if (surge < 0.05) return;
 
   const coreY = cy - imgSize * 0.06;
-  const flutter = Math.sin(now * 16) * 0.045 * surge;
-  const expand = 0.88 + surge * 0.34 + flutter;
+  const lavRgb = [198, 146, 255];
 
   ctx.save();
   ctx.translate(cx, coreY);
 
-  // 1) 背后光明进化爆发圣辉（仅在急加速时剧烈扩张）
-  ctx.drawRadialGlow(0, 0, imgSize * (0.58 + surge * 0.24), rgba(pal.roseRgb, 0.28 * surge), "rgba(0,0,0,0)");
-  ctx.drawRadialGlow(0, 0, imgSize * (0.36 + surge * 0.16), rgba(pal.goldRgb, 0.36 * surge), "rgba(0,0,0,0)");
+  // 1) 背后光明圣域深邃多层柔辉（粉金 + 紫罗兰幻彩）
+  ctx.drawRadialGlow(0, 0, imgSize * (0.66 + surge * 0.28), rgba(pal.roseRgb, 0.28 * surge), "rgba(0,0,0,0)");
+  ctx.drawRadialGlow(0, 0, imgSize * (0.48 + surge * 0.22), rgba(lavRgb, 0.18 * surge), "rgba(0,0,0,0)");
+  ctx.drawRadialGlow(0, 0, imgSize * (0.30 + surge * 0.14), rgba(pal.goldRgb, 0.34 * surge), "rgba(0,0,0,0)");
 
-  // 2) 16 道数码进化圣光放射射线（由双肩后方破空炸裂）
-  const rayCount = 16;
-  for (let i = 0; i < rayCount; i++) {
-    const baseAng = (i / rayCount) * Math.PI * 2 + now * (0.30 + surge * 0.55) * (i % 2 === 0 ? 1 : -0.6);
-    const pulse = 0.65 + 0.35 * Math.sin(now * 10 + i * 1.7);
-    const r0 = imgSize * 0.16;
-    const r1 = imgSize * (0.46 + (i % 3) * 0.13) * (0.72 + surge * 0.44) * pulse;
-    const halfSpread = (0.016 + (i % 2) * 0.012) * surge;
-    const colRgb = i % 2 === 0 ? pal.goldRgb : pal.roseRgb;
+  // 2) 华丽旋转圣域魔法星环曼陀罗（双层反向旋转精细金纹环 + 24 枚星芒刻度）
+  const haloR1 = imgSize * (0.33 + surge * 0.11);
+  const haloR2 = imgSize * (0.41 + surge * 0.14);
+  ctx.save();
+  ctx.rotate(now * (14 + surge * 26));
+  ctx.strokeCircle(0, 0, haloR1, rgba(pal.goldRgb, 0.38 * surge), Math.max(1.2, 1.8 * u));
+  ctx.beginPath();
+  ctx.pathArc(0, 0, haloR1 * 0.92, 0, 360);
+  ctx.strokePath(rgba(pal.roseRgb, 0.30 * surge), Math.max(1.0, 1.3 * u), "round", "round", [8 * u, 7 * u]);
+  for (let t = 0; t < 24; t++) {
+    const a = (t / 24) * Math.PI * 2;
+    const isMajor = t % 3 === 0;
+    const r0 = haloR1 * (isMajor ? 0.86 : 0.94);
+    const r1 = haloR1 * (isMajor ? 1.10 : 1.04);
+    ctx.drawLine(
+      Math.cos(a) * r0, Math.sin(a) * r0,
+      Math.cos(a) * r1, Math.sin(a) * r1,
+      rgba(isMajor ? pal.goldRgb : pal.roseRgb, (isMajor ? 0.56 : 0.30) * surge),
+      Math.max(1.0, (isMajor ? 1.8 : 1.1) * u),
+      "round"
+    );
+  }
+  ctx.restore();
 
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(baseAng - halfSpread) * r0, Math.sin(baseAng - halfSpread) * r0);
-    ctx.lineTo(Math.cos(baseAng) * r1, Math.sin(baseAng) * r1);
-    ctx.lineTo(Math.cos(baseAng + halfSpread) * r0, Math.sin(baseAng + halfSpread) * r0);
-    ctx.closePath();
-    ctx.fillPath(rgba(colRgb, (0.14 + (i % 2) * 0.09) * surge * pulse));
+  ctx.save();
+  ctx.rotate(-now * (9 + surge * 18));
+  ctx.beginPath();
+  ctx.pathArc(0, 0, haloR2, 0, 360);
+  ctx.strokePath(rgba(pal.goldRgb, 0.24 * surge), Math.max(1.0, 1.4 * u), "round", "round", [16 * u, 10 * u, 3 * u, 10 * u]);
+  ctx.restore();
+
+  // 3) 三对（六翼）高定弧形炽天使圣光翼：
+  //    凌空高拱上主翼 + 丰盈粉金中翼 + 紫金流光下护翼，优雅环抱巨幅车速并避让左右遥测读数！
+  const upperWing = {
+    rootX: 0.11, rootY: -0.06,
+    archX: 0.38, archY: -0.50,
+    tipX: 0.66,  tipY: -0.34,
+    featherCount: 10,
+    featherLen: 0.30,
+    featherWidth: 0.040,
+    baseAngle: 24,
+    angleSweep: -46,
+    flapSpeed: 6.4,
+    flapAmp: 0.045,
+    phase: 0.0
+  };
+  const midWing = {
+    rootX: 0.12, rootY: 0.00,
+    archX: 0.42, archY: -0.14,
+    tipX: 0.65,  tipY: -0.04,
+    featherCount: 8,
+    featherLen: 0.25,
+    featherWidth: 0.036,
+    baseAngle: 34,
+    angleSweep: -36,
+    flapSpeed: 6.0,
+    flapAmp: 0.038,
+    phase: 0.85
+  };
+  const lowerWing = {
+    rootX: 0.12, rootY: 0.07,
+    archX: 0.38, archY: 0.08,
+    tipX: 0.58,  tipY: 0.25,
+    featherCount: 7,
+    featherLen: 0.23,
+    featherWidth: 0.034,
+    baseAngle: 48,
+    angleSweep: -26,
+    flapSpeed: 5.5,
+    flapAmp: 0.032,
+    phase: 1.7
+  };
+
+  for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
+    const side = sideIdx === 0 ? 1 : -1;
+    // 由下至上叠绘三对圣光翼，层次丰满如剧场版炽天使降临！
+    drawArchangelLightWing(ctx, side, imgSize, lowerWing, now, surge, lavRgb, pal.roseRgb, u);
+    drawArchangelLightWing(ctx, side, imgSize, midWing, now, surge, pal.roseRgb, [255, 206, 232], u);
+    drawArchangelLightWing(ctx, side, imgSize, upperWing, now, surge, pal.roseRgb, pal.goldRgb, u);
   }
 
-  // 3) 8 片柔和弧形圣光羽翼残影（精准贴合八翼骨架，以优美弯弧向外舒展绽放！）
-  for (let i = 0; i < WING_ANCHORS.length; i++) {
-    const wa = WING_ANCHORS[i];
-    const sweepDeg = wa.ang + wa.side * (-4 - surge * 7 + Math.sin(now * 13 + i * 1.3) * 3.5);
-    const bladeLen = imgSize * 0.58 * wa.span * expand;
-    const bladeW = imgSize * 0.092 * (0.78 + surge * 0.42);
-    const colRgb = i % 2 === 0 ? pal.roseRgb : pal.goldRgb;
-
-    ctx.save();
-    ctx.rotate(sweepDeg);
-
-    // 外层宽柔粉金光羽翼晕
-    ctx.beginPath();
-    ctx.moveTo(imgSize * 0.12, 0);
-    ctx.quadTo(bladeLen * 0.50, -bladeW * 1.35 * wa.side, bladeLen * 1.06, -bladeW * 0.36 * wa.side);
-    ctx.quadTo(bladeLen * 0.62, bladeW * 0.65 * wa.side, imgSize * 0.12, 0);
-    ctx.closePath();
-    ctx.fillPath(rgba(colRgb, 0.22 * surge));
-
-    // 中层高能圣金弯羽刃
-    ctx.beginPath();
-    ctx.moveTo(imgSize * 0.15, 0);
-    ctx.quadTo(bladeLen * 0.52, -bladeW * 0.72 * wa.side, bladeLen * 1.00, -bladeW * 0.26 * wa.side);
-    ctx.quadTo(bladeLen * 0.58, bladeW * 0.24 * wa.side, imgSize * 0.15, 0);
-    ctx.closePath();
-    ctx.fillPath(rgba(pal.goldRgb, 0.30 * surge));
-
-    // 柔亮白金弧形羽脊流光
-    ctx.beginPath();
-    ctx.moveTo(imgSize * 0.18, 0);
-    ctx.quadTo(bladeLen * 0.54, -bladeW * 0.34 * wa.side, bladeLen * 0.94, -bladeW * 0.18 * wa.side);
-    ctx.strokePath(rgba([255, 252, 246], 0.44 * surge), Math.max(1.2, 1.8 * u), "round", "round");
-
-    ctx.restore();
-  }
-
-  // 4) 2 道脉动羽翼音爆冲击光环（急加速瞬间由双翼核心荡开！）
+  // 4) 2 道脉动玫瑰金圣域音爆光环
   for (let k = 0; k < 2; k++) {
     const p = (phys.wingBurstPhase * 0.72 + k * 0.5) % 1;
-    const rx = imgSize * (0.24 + p * 0.58) * (0.85 + depthScale * 0.15);
-    const ry = rx * 0.54;
-    const a = Math.sin(p * Math.PI) * (1 - p * 0.45) * 0.46 * surge;
+    const rx = imgSize * (0.24 + p * 0.60) * (0.85 + depthScale * 0.15);
+    const ry = rx * 0.50;
+    const a = Math.sin(p * Math.PI) * (1 - p * 0.42) * 0.40 * surge;
     if (a > 0.02) {
       ctx.save();
       ctx.scale(1, ry / rx);
-      ctx.strokeCircle(0, 0, rx, rgba(k === 0 ? pal.roseRgb : pal.goldRgb, a), Math.max(1.5, (3.2 - p * 2.0) * u));
+      ctx.strokeCircle(0, 0, rx, rgba(k === 0 ? pal.roseRgb : pal.goldRgb, a), Math.max(1.4, (3.0 - p * 1.8) * u));
       ctx.restore();
     }
   }
@@ -543,10 +693,10 @@ function updateAndDrawWingSurgeFrontFX(ctx, cx, cy, imgSize, maxX, dt, now, phys
   const surge = phys.wingSurge;
   const coreY = cy - imgSize * 0.06;
 
-  // --- 1) 维护 30 根物理飞羽粒子池（常速极淡零星飘落，急加速瞬间从八翼尖端爆燃飞散！）---
+  // --- 1) 维护 42 根多层次物理发光圣羽粒子池（急加速时从八翼漫天绽放！）---
   if (!state.wingFeathers) state.wingFeathers = [];
   const pool = state.wingFeathers;
-  const maxFeathers = 30;
+  const maxFeathers = 42;
 
   for (let i = pool.length - 1; i >= 0; i--) {
     const f = pool[i];
@@ -555,15 +705,16 @@ function updateAndDrawWingSurgeFrontFX(ctx, cx, cy, imgSize, maxX, dt, now, phys
       pool.splice(i, 1);
       continue;
     }
-    const drag = Math.exp(-1.1 * dt);
+    const drag = Math.exp(-1.05 * dt);
     f.vx *= drag;
     f.vy = f.vy * drag + f.lift * dt;
-    f.x += f.vx * dt;
-    f.y += f.vy * dt;
+    // 柔美风涡微摆动，让飞羽像在圣光气流中翩翩旋舞
+    f.x += (f.vx + Math.sin(now * 5.2 + f.seed) * 18 * u) * dt;
+    f.y += (f.vy + Math.cos(now * 4.6 + f.seed) * 12 * u) * dt;
     f.rot += f.spin * dt;
   }
 
-  const spawnRate = surge > 0.12 ? (12 + surge * 42) : (phys.speedRatio > 0.25 ? 0.9 : 0);
+  const spawnRate = surge > 0.12 ? (18 + surge * 58) : (phys.speedRatio > 0.25 ? 1.1 : 0);
   state.featherSpawnAcc = (state.featherSpawnAcc || 0) + spawnRate * dt;
   let seq = state.featherSeq || 0;
   while (state.featherSpawnAcc >= 1 && pool.length < maxFeathers) {
@@ -573,99 +724,132 @@ function updateAndDrawWingSurgeFrontFX(ctx, cx, cy, imgSize, maxX, dt, now, phys
     const h1 = ((seq * 37) % 100) / 100;
     const h2 = ((seq * 73 + 19) % 100) / 100;
     const h3 = ((seq * 53 + 41) % 100) / 100;
-    const rad = ((wa.ang + (h1 - 0.5) * 32) * Math.PI) / 180;
-    const spd = imgSize * (0.44 + h2 * 0.56) * (0.55 + surge * 0.95);
-    const startR = 0.72 + h3 * 0.34;
+    const rad = ((wa.ang + (h1 - 0.5) * 38) * Math.PI) / 180;
+    const spd = imgSize * (0.42 + h2 * 0.62) * (0.55 + surge * 0.95);
+    const startR = 0.68 + h3 * 0.40;
     pool.push({
       x: cx + wa.ox * imgSize * startR,
       y: coreY + wa.oy * imgSize * startR,
       vx: Math.cos(rad) * spd + phys.bankNorm * 45 * u,
-      vy: Math.sin(rad) * spd - (14 + surge * 26) * u,
-      lift: (-18 + (h1 - 0.5) * 32) * u,
-      rot: wa.ang + (h2 - 0.5) * 45,
-      spin: (h3 - 0.5) * (150 + surge * 190),
-      len: (14 + h2 * 16) * u * (0.85 + surge * 0.40),
+      vy: Math.sin(rad) * spd - (16 + surge * 28) * u,
+      lift: (-22 + (h1 - 0.5) * 36) * u,
+      rot: wa.ang + (h2 - 0.5) * 50,
+      spin: (h3 - 0.5) * (160 + surge * 210),
+      len: (13 + h2 * 18) * u * (0.85 + surge * 0.42),
       age: 0,
-      life: 0.65 + h1 * 0.65,
-      warm: seq % 2 === 0
+      life: 0.70 + h1 * 0.72,
+      warm: seq % 2 === 0,
+      seed: seq * 1.7
     });
   }
   state.featherSeq = seq;
 
-  // --- 2) 急加速前景特效：柔美弧形羽尖流光气浪 + 边缘神圣电光丝弧 + 神圣弓箭电影眩光 ---
+  // --- 2) 急加速华丽前景特效：双螺旋圣光流云飘带 + 翼缘星尘钻芒 + 神圣弓箭光环瞄准耀斑 ---
   if (surge >= 0.08) {
-    // 2a) 八翼尖优雅弧形气浪飘带（自然弯弧随风后掠，摒弃生硬直线！）
+    // 2a) 4 条双螺旋优雅圣光气流丝带（从上下翼缘旋出，粉金双丝交织飘荡！）
+    const ribbons = [
+      { side: -1, yOff: -0.20, dirY: -0.26, phase: 0.0 },
+      { side: 1,  yOff: -0.20, dirY: -0.26, phase: 1.4 },
+      { side: -1, yOff: 0.14,  dirY: 0.22,  phase: 2.7 },
+      { side: 1,  yOff: 0.14,  dirY: 0.22,  phase: 4.1 }
+    ];
+    for (let ri = 0; ri < ribbons.length; ri++) {
+      const rb = ribbons[ri];
+      const segs = 12;
+      const sx = cx + rb.side * imgSize * 0.24;
+      const sy = coreY + rb.yOff * imgSize;
+      const spanX = imgSize * (0.34 + surge * 0.26);
+
+      // 丝带 A（玫瑰粉光带）+ 丝带 B（香槟鎏金伴丝，相位错开形成双螺旋缠绕！）
+      for (let strand = 0; strand < 2; strand++) {
+        const isGold = strand === 1;
+        ctx.beginPath();
+        let prevX = sx;
+        let prevY = sy;
+        for (let k = 0; k <= segs; k++) {
+          const t = k / segs;
+          const rawX = sx + rb.side * spanX * t;
+          const px = Math.min(maxX, rawX);
+          const arch = Math.sin(t * Math.PI) * (16 + surge * 20) * u;
+          const helix = Math.sin(t * 7.8 - now * (9.5 + surge * 6) + rb.phase + (isGold ? Math.PI : 0)) * (8 + t * 14) * u * surge;
+          const py = sy + rb.dirY * imgSize * t * 0.68 - arch * (rb.yOff < 0 ? 1 : -0.6) + helix;
+          if (k === 0) {
+            ctx.moveTo(px, py);
+          } else {
+            ctx.quadTo(prevX, prevY, (prevX + px) * 0.5, (prevY + py) * 0.5);
+          }
+          prevX = px;
+          prevY = py;
+          // 在丝带波峰点缀精致 4 角星芒钻光！
+          if (!isGold && (k === 5 || k === 9) && px < maxX - 8 * u && surge > 0.25) {
+            drawDiamondSparkle(ctx, px, py, (4.0 + surge * 3.5) * u, k === 5 ? pal.goldRgb : pal.roseRgb, 0.85 * surge);
+          }
+        }
+        ctx.lineTo(prevX, prevY);
+        if (!isGold) {
+          ctx.strokePath(rgba(pal.roseRgb, 0.26 * surge), Math.max(5.0, 9.5 * u * surge), "round", "round");
+          ctx.strokePath(rgba(pal.roseRgb, 0.76 * surge), Math.max(1.6, 2.5 * u), "round", "round");
+        } else {
+          ctx.strokePath(rgba(pal.goldRgb, 0.72 * surge), Math.max(1.2, 2.0 * u), "round", "round");
+          ctx.strokePath(rgba([255, 253, 248], 0.82 * surge), Math.max(0.8, 1.1 * u), "round", "round");
+        }
+      }
+    }
+
+    // 2b) 沿着八翼轮廓闪烁的 12 颗高定圣光星芒钻点
     for (let i = 0; i < WING_ANCHORS.length; i++) {
       const wa = WING_ANCHORS[i];
-      const sx = cx + wa.ox * imgSize * 0.80;
-      const sy = coreY + wa.oy * imgSize * 0.80;
-      const rad = ((wa.ang + wa.side * 10) * Math.PI) / 180;
-      const trailLen = imgSize * (0.14 + surge * 0.24) * wa.span;
-      const ex = sx + Math.cos(rad) * trailLen;
-      const ey = sy + Math.sin(rad) * trailLen + Math.sin(now * 13 + i * 1.7) * 10 * u * surge;
-      if (ex > maxX) continue;
-      const cpx = sx + Math.cos(rad) * trailLen * 0.46;
-      const cpy = sy + Math.sin(rad) * trailLen * 0.46 - wa.side * (16 + surge * 18) * u;
-      const colRgb = i % 2 === 0 ? pal.roseRgb : pal.goldRgb;
-
-      ctx.beginPath();
-      ctx.moveTo(sx, sy);
-      ctx.quadTo(cpx, cpy, ex, ey);
-      ctx.strokePath(rgba(colRgb, 0.24 * surge), Math.max(4.5, 8.0 * u * surge), "round", "round");
-      ctx.strokePath(rgba(pal.goldRgb, 0.58 * surge), Math.max(1.5, 2.2 * u), "round", "round");
-      ctx.strokePath(rgba([255, 252, 248], 0.72 * surge), Math.max(0.8, 1.1 * u), "round", "round");
-      // 翼尖星光微芒
-      ctx.drawRadialGlow(sx, sy, (8 + surge * 8) * u, rgba(colRgb, 0.55 * surge), "rgba(0,0,0,0)");
-    }
-
-    // 2b) 羽翼边缘跳动的神圣电光丝弧（沿着左右上翼缘高频流动！）
-    for (let s = 0; s < 2; s++) {
-      const side = s === 0 ? -1 : 1;
-      const arcSeed = Math.floor(now * 18) + s * 17;
-      ctx.beginPath();
-      const segs = 6;
-      for (let k = 0; k <= segs; k++) {
-        const t = k / segs;
-        const ax = cx + side * imgSize * (0.20 + t * 0.28);
-        const ay = coreY + imgSize * (-0.30 + t * 0.44);
-        const jitter = (k === 0 || k === segs) ? 0 : Math.sin(arcSeed * 3.1 + k * 5.7) * 10 * u * surge;
-        const px = Math.min(maxX, ax + jitter * side);
-        const py = ay + Math.cos(arcSeed * 2.3 + k * 4.1) * 7 * u * surge;
-        if (k === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
+      const twinkle = 0.45 + 0.55 * Math.sin(now * (7.5 + i * 1.1) + i * 2.3);
+      const sx = cx + wa.ox * imgSize * (0.86 + 0.08 * Math.sin(now * 6 + i));
+      const sy = coreY + wa.oy * imgSize * (0.86 + 0.08 * Math.cos(now * 5 + i));
+      if (sx < maxX - 6 * u) {
+        drawDiamondSparkle(ctx, sx, sy, (4.5 + surge * 5.2) * u * twinkle, i % 2 === 0 ? pal.goldRgb : pal.roseRgb, 0.88 * surge * twinkle);
       }
-      ctx.strokePath(rgba(pal.roseRgb, 0.36 * surge), Math.max(3.2, 4.8 * u), "round", "round");
-      ctx.strokePath(rgba(pal.goldRgb, 0.80 * surge), Math.max(1.0, 1.5 * u), "round", "round");
     }
 
-    // 2c) 电影感玫瑰金横置镜头眩光（急加速峰值时掠过箭尖与圣冠！）
-    if (surge > 0.36) {
-      const flareA = ZeewhoUtils.clamp((surge - 0.36) / 0.64, 0, 1);
-      const fx = Math.min(maxX - 20 * u, cx + imgSize * (phys.boostMix > 0.35 ? 0.34 : 0.0));
-      const fy = coreY - imgSize * (phys.boostMix > 0.35 ? 0.09 : 0.14);
-      const fw = imgSize * (0.42 + flareA * 0.36) * depthScale;
+    // 2c) 神圣弓箭三环魔法瞄准光晕 + 电影级横置星芒炫光（急加速峰值时点燃箭尖！）
+    if (surge > 0.34) {
+      const flareA = ZeewhoUtils.clamp((surge - 0.34) / 0.66, 0, 1);
+      const fx = Math.min(maxX - 24 * u, cx + imgSize * (phys.boostMix > 0.35 ? 0.34 : 0.0));
+      const fy = coreY - imgSize * (phys.boostMix > 0.35 ? 0.09 : 0.16);
+      const fw = imgSize * (0.48 + flareA * 0.42) * depthScale;
+
+      // 箭尖旋转双椭圆魔法光环
+      if (phys.boostMix > 0.35) {
+        for (let rIdx = 0; rIdx < 2; rIdx++) {
+          ctx.save();
+          ctx.translate(fx - rIdx * 24 * u, fy);
+          ctx.scale(0.36, 1.0);
+          ctx.rotate(now * (rIdx === 0 ? 48 : -36));
+          const rr = (26 + rIdx * 14 + flareA * 10) * u;
+          ctx.strokeCircle(0, 0, rr, rgba(rIdx === 0 ? pal.goldRgb : pal.roseRgb, 0.62 * flareA), Math.max(1.4, 2.2 * u));
+          ctx.restore();
+        }
+      }
+
+      // 宽银幕电影感玫瑰金/星白横置眩光
       ctx.fillLinearGradient(
-        fx - fw * 0.5, fy - 2.2 * u, fw, 4.4 * u,
+        fx - fw * 0.5, fy - 2.6 * u, fw, 5.2 * u,
         fx - fw * 0.5, fy, fx + fw * 0.5, fy,
-        ["rgba(255,114,182,0)", rgba(pal.roseRgb, 0.52 * flareA), rgba([255, 254, 248], 0.90 * flareA), rgba(pal.goldRgb, 0.52 * flareA), "rgba(245,202,120,0)"]
+        ["rgba(255,114,182,0)", rgba(pal.roseRgb, 0.58 * flareA), rgba([255, 254, 248], 0.94 * flareA), rgba(pal.goldRgb, 0.58 * flareA), "rgba(245,202,120,0)"]
       );
-      drawLightCrest(ctx, fx, fy, (9 + flareA * 6) * u, pal.goldBright, 0.55 * flareA);
+      drawLightCrest(ctx, fx, fy, (11 + flareA * 7) * u, pal.goldBright, 0.62 * flareA);
     }
   }
 
-  // --- 3) 绘制所有飞散发光圣羽 + 细微流星尾迹 ---
+  // --- 3) 绘制 42 根漫天飞散发光圣羽 + 鎏金流星尾迹 ---
   for (let i = 0; i < pool.length; i++) {
     const f = pool[i];
     if (f.x > maxX) continue;
     const p = f.age / f.life;
     const env = Math.sin(Math.min(1, p * 4) * Math.PI * 0.5) * (1 - p);
-    const alpha = ZeewhoUtils.clamp(env * (0.44 + surge * 0.56), 0, 0.98);
+    const alpha = ZeewhoUtils.clamp(env * (0.46 + surge * 0.54), 0, 0.98);
     if (alpha < 0.02) continue;
 
     if (surge > 0.16) {
-      const tx = f.x - f.vx * 0.05;
-      const ty = f.y - f.vy * 0.05;
-      ctx.drawLine(tx, ty, f.x, f.y, rgba(f.warm ? pal.goldRgb : pal.roseRgb, alpha * 0.52), Math.max(1.2, 2.0 * u), "round");
+      const tx = f.x - f.vx * 0.055;
+      const ty = f.y - f.vy * 0.055;
+      ctx.drawLine(tx, ty, f.x, f.y, rgba(f.warm ? pal.goldRgb : pal.roseRgb, alpha * 0.54), Math.max(1.2, 2.2 * u), "round");
     }
     drawSacredFeatherGlyph(ctx, f.x, f.y, f.len * (1 - p * 0.22), f.rot, alpha, f.warm ? pal.gold : pal.rose, pal.goldBright, u);
   }
@@ -1271,7 +1455,7 @@ ZeewhoTheme.register({
     const accelImpulse = !isRegen && !isPark && !isBrakingNow
       ? Math.max(
         ZeewhoUtils.clamp((accelKmhPerSec - 6.0) / 14, 0, 1),
-        ZeewhoUtils.clamp((longG - 0.17) / 0.32, 0, 1),
+        ZeewhoUtils.clamp((longG - 0.30) / 0.30, 0, 1),
         ZeewhoUtils.clamp((powerDeltaRate - 2200) / 5200, 0, 0.85),
         hasPower ? ZeewhoUtils.clamp((rawPower - 2400) / 2400, 0, 1) : 0,
         isBoostNow ? 0.94 : 0
