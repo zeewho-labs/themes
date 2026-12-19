@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "id": "com.zeewho.style.bw-tv-aqua",
+  "name": "黑白电视 · 灯鱼频道",
+  "shortTag": "灯鱼电视",
+  "version": "1.0.0",
+  "minApiVersion": 1,
+  "author": "zeewho-labs",
+  "authorUrl": "https://github.com/zeewho-labs/themes",
+  "description": "复古黑白显像管电视与活体生态观赏鱼缸融合座舱：美国黑胡桃木机箱与拉丝黑钛铝面板、36 齿滚花换台旋钮映射实时车速与滚轮频道读数；黑白银盐水草缸内采用 Boids 鱼群算法游弋红绿灯、宝莲灯、柠檬灯、红鼻剪刀与三角灯，鱼群严格留在屏幕内并对玻璃壁做试探折返；水面随车速与加减速物理摇晃，定时自动撒鱼食引发群鱼争抢，并接入 13 种离线气象演化与双监视器导航分屏。",
+  "preview": "preview.png",
+  "appearance": "dark",
+  "tags": [
+    "mechanical",
+    "minimal",
+    "navigation"
+  ],
+  "layoutMode": "responsive",
+  "referenceSize": {
+    "width": 1024,
+    "height": 600
+  },
+  "capabilities": {
+    "supportsNavigation": true,
+    "usesMapBackdrop": true,
+    "continuousDynamic": true,
+    "usesImu": true,
+    "preferredFps": 60
+  },
+  "settings": [
+    {
+      "key": "rideMode",
+      "type": "select",
+      "label": "骑行模式",
+      "options": [
+        "车辆同步",
+        "运动",
+        "街道",
+        "经济"
+      ],
+      "default": "车辆同步"
+    },
+    {
+      "key": "tvTone",
+      "type": "select",
+      "label": "显像管影调",
+      "options": [
+        "黑白彩鱼",
+        "暖棕彩鱼",
+        "纯黑白",
+        "霓虹彩屏"
+      ],
+      "default": "黑白彩鱼"
+    },
+    {
+      "key": "accentColor",
+      "type": "color",
+      "label": "主色",
+      "default": "#2CE8FF"
+    },
+    {
+      "key": "powerUnit",
+      "type": "select",
+      "label": "功率单位",
+      "options": [
+        "自适应",
+        "W",
+        "kW"
+      ],
+      "default": "自适应"
+    },
+    {
+      "key": "showFeeding",
+      "type": "bool",
+      "label": "显示自动投喂",
+      "default": true
+    },
+    {
+      "key": "showScanlines",
+      "type": "bool",
+      "label": "显示扫描线",
+      "default": true
+    },
+    {
+      "key": "weatherMode",
+      "type": "select",
+      "label": "天气模式",
+      "options": [
+        "动态模拟",
+        "晴",
+        "少云",
+        "多云",
+        "阴",
+        "薄雾",
+        "浓雾",
+        "霾",
+        "毛毛雨",
+        "中雨",
+        "大雨",
+        "雷阵雨",
+        "雨夹雪",
+        "雪"
+      ],
+      "default": "动态模拟"
+    },
+    {
+      "key": "soundVolume",
+      "type": "number",
+      "label": "音效音量 (%)",
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "default": 80
+    },
+    {
+      "key": "showTirePressure",
+      "type": "bool",
+      "label": "显示胎压",
+      "default": true
+    },
+    {
+      "key": "showStatusBars",
+      "type": "bool",
+      "label": "显示顶底状态栏",
+      "default": true
+    },
+    {
+      "key": "speedFontScale",
+      "type": "number",
+      "label": "车速字号 (%)",
+      "min": 75,
+      "max": 135,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "showScreenInfo",
+      "type": "bool",
+      "label": "显示屏幕信息",
+      "default": false
+    }
+  ],
+  "sounds": {
+    "startup": "sounds/startup.mp3",
+    "park": "sounds/park.mp3",
+    "gear_drive": "sounds/gear_drive.mp3",
+    "mode_shift": "sounds/mode_shift.mp3",
+    "channel_rush": "sounds/channel_rush.mp3",
+    "regen": "sounds/regen.mp3",
+    "brake": "sounds/brake.mp3",
+    "low_battery": "sounds/low_battery.mp3",
+    "fault_alert": "sounds/fault_alert.mp3",
+    "nav_turn": "sounds/nav_turn.mp3"
+  },
+  "bubble": {
+    "id": "com.zeewho.bubble.bw-tv-aqua",
+    "name": "黑白电视 · 霓虹鱼",
+    "image": "bubble/bubble.9.png",
+    "titleColor": "#94F5FF",
+    "bodyColor": "#F2F5F8",
+    "backgroundOpacity": 0.94,
+    "showProgressBar": true
+  }
+}

@@ -22,6 +22,8 @@ import re
 import shutil
 import socket
 import socketserver
+import ssl
+import subprocess
 import sys
 import urllib.parse
 import zipfile
@@ -463,6 +465,68 @@ def compute_dir_mtime_token(theme_dir: pathlib.Path) -> str:
     return f"{count}:{latest:.3f}"
 
 
+def _collect_local_san_ips(lan_ip: str) -> list[str]:
+    ips = ["127.0.0.1"]
+    if lan_ip and lan_ip not in ips:
+        ips.append(lan_ip)
+    try:
+        out = subprocess.check_output(["ifconfig"], text=True, stderr=subprocess.DEVNULL, timeout=3)
+        for m in re.finditer(r"\binet\s+(\d{1,3}(?:\.\d{1,3}){3})\b", out):
+            ip = m.group(1)
+            if ip not in ips and not ip.startswith("169.254."):
+                ips.append(ip)
+    except Exception:
+        pass
+    return ips
+
+
+def _ensure_dev_tls_cert(lan_ip: str, cert_arg: str | None, key_arg: str | None) -> tuple[pathlib.Path, pathlib.Path]:
+    if cert_arg and key_arg:
+        cert_p = pathlib.Path(cert_arg).expanduser().resolve()
+        key_p = pathlib.Path(key_arg).expanduser().resolve()
+        if not cert_p.is_file() or not key_p.is_file():
+            raise RuntimeError(f"证书或私钥文件不存在: {cert_p}, {key_p}")
+        return cert_p, key_p
+
+    openssl = shutil.which("openssl")
+    if not openssl:
+        raise RuntimeError("未找到 openssl，无法自动生成本地 HTTPS 证书（可改用 --cert 与 --key 指定）")
+
+    cert_dir = pathlib.Path.home() / ".zeewho-dev-tls"
+    cert_dir.mkdir(parents=True, exist_ok=True)
+    ips = _collect_local_san_ips(lan_ip)
+    san_text = ",".join(["DNS:localhost"] + [f"IP:{ip}" for ip in ips])
+    san_file = cert_dir / "san.txt"
+    cert_p = cert_dir / "dev-cert.pem"
+    key_p = cert_dir / "dev-key.pem"
+
+    need_gen = not (cert_p.is_file() and key_p.is_file() and san_file.is_file())
+    if not need_gen:
+        try:
+            need_gen = san_file.read_text(encoding="utf-8").strip() != san_text
+        except OSError:
+            need_gen = True
+
+    if need_gen:
+        cn = ips[1] if len(ips) > 1 else "localhost"
+        cmd = [
+            openssl, "req", "-x509", "-newkey", "rsa:2048", "-nodes",
+            "-keyout", str(key_p), "-out", str(cert_p),
+            "-days", "365",
+            "-subj", f"/CN={cn}",
+            "-addext", f"subjectAltName={san_text}",
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+        if res.returncode != 0:
+            raise RuntimeError(f"生成本地 HTTPS 证书失败: {res.stderr.strip()}")
+        try:
+            os.chmod(key_p, 0o600)
+        except OSError:
+            pass
+        san_file.write_text(san_text, encoding="utf-8")
+    return cert_p, key_p
+
+
 def cmd_dev(args: argparse.Namespace) -> int:
     default_dir = pathlib.Path(args.dir).resolve()
     if not default_dir.is_dir():
@@ -487,9 +551,26 @@ def cmd_dev(args: argparse.Namespace) -> int:
 
     lan_ip = detect_lan_ip()
     port = args.port
+    use_https = bool(getattr(args, "https", False) or (getattr(args, "cert", None) and getattr(args, "key", None)))
+    scheme = "https" if use_https else "http"
+    ssl_ctx: ssl.SSLContext | None = None
+    if use_https:
+        try:
+            cert_p, key_p = _ensure_dev_tls_cert(lan_ip, getattr(args, "cert", None), getattr(args, "key", None))
+            ssl_ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ssl_ctx.load_cert_chain(certfile=str(cert_p), keyfile=str(key_p))
+        except Exception as exc:
+            print(f"[ERROR] 启用 HTTPS 失败: {exc}", file=sys.stderr)
+            return 1
 
     class ReusableTCPServer(socketserver.ThreadingTCPServer):
         allow_reuse_address = True
+
+        def handle_error(self, request: Any, client_address: Any) -> None:
+            exc = sys.exc_info()[1]
+            if isinstance(exc, (ssl.SSLError, BrokenPipeError, ConnectionResetError)):
+                return
+            super().handle_error(request, client_address)
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, format: str, *msg_args: Any) -> None:
@@ -523,9 +604,18 @@ def cmd_dev(args: argparse.Namespace) -> int:
                 self.send_bytes(200, "text/html; charset=utf-8", STUDIO_HTML.read_bytes())
                 return
 
+            if path.startswith("/shared/"):
+                rel = urllib.parse.unquote(path.lstrip("/"))
+                target = resolve_shared_include(rel)
+                if target is None or not target.is_file():
+                    self.send_bytes(404, "text/plain; charset=utf-8", b"Not Found")
+                    return
+                self.send_bytes(200, "application/javascript; charset=utf-8", target.read_bytes())
+                return
+
             if path == "/api/meta":
                 errors, warnings, summary = check_theme_dir(theme_dir)
-                zip_url = f"http://{lan_ip}:{port}{prefix}/theme.zip"
+                zip_url = f"{scheme}://{lan_ip}:{port}{prefix}/theme.zip"
                 deep_link = "zeewho://theme/import?url=" + urllib.parse.quote(zip_url, safe="")
                 manifest = {}
                 mpath = theme_dir / "manifest.json"
@@ -577,16 +667,23 @@ def cmd_dev(args: argparse.Namespace) -> int:
 
             self.send_bytes(404, "text/plain; charset=utf-8", b"Not Found")
 
-    zip_url = f"http://{lan_ip}:{port}/theme.zip"
+    zip_url = f"{scheme}://{lan_ip}:{port}/theme.zip"
     deep_link = "zeewho://theme/import?url=" + urllib.parse.quote(zip_url, safe="")
     print("== ZEEWHO Theme Studio Dev Server ==")
     print(f"主题目录:   {default_dir}")
-    print(f"浏览器预览: http://127.0.0.1:{port}/")
+    print(f"浏览器预览: {scheme}://127.0.0.1:{port}/")
+    if use_https:
+        for ip in _collect_local_san_ips(lan_ip):
+            if ip != "127.0.0.1" and not ip.startswith("198.18."):
+                print(f"局域网预览: https://{ip}:{port}/")
+        print(f"TLS 证书:   {cert_p} (自签开发证书，手机首次打开点继续访问即可)")
     print(f"局域网 ZIP: {zip_url}")
     print(f"真机导入链: {deep_link}")
     print("按 Ctrl+C 停止服务。")
 
     with ReusableTCPServer(("0.0.0.0", port), Handler) as httpd:
+        if ssl_ctx is not None:
+            httpd.socket = ssl_ctx.wrap_socket(httpd.socket, server_side=True)
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:
@@ -619,6 +716,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_dev = sub.add_parser("dev", help="启动浏览器实时预览工作台与局域网真机导入服务")
     p_dev.add_argument("dir", help="主题目录")
     p_dev.add_argument("--port", type=int, default=8765)
+    p_dev.add_argument("--https", action="store_true", help="自动生成本地自签 TLS 证书并启用 HTTPS（便于手机端授权陀螺仪）")
+    p_dev.add_argument("--cert", help="可选：自定义 TLS 证书路径 (.pem)")
+    p_dev.add_argument("--key", help="可选：自定义 TLS 私钥路径 (.pem)")
     p_dev.add_argument("--all-themes", action="store_true", help="允许局域网预览和切换同级目录中的全部主题")
     p_dev.set_defaults(func=cmd_dev)
 

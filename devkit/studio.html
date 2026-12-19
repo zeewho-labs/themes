@@ -506,6 +506,7 @@
         </select>
         <button id="toggleSimBtn" class="primary">自动骑行模拟: 开</button>
         <button id="toggleSfxBtn" class="primary">音效: 开</button>
+        <button id="toggleGyroBtn">陀螺仪: 关</button>
         <button id="resetStateBtn">重置 State</button>
         <button id="exportPngBtn">导出 preview.png</button>
       </div>
@@ -563,10 +564,62 @@
       <div class="row"><label>外接控制器</label><input id="chkCtrl" type="checkbox" checked /></div>
       <div class="row"><label>智能保护板</label><input id="chkBms" type="checkbox" checked /></div>
       <div class="row"><label>手机陀螺仪</label><input id="chkImu" type="checkbox" checked /></div>
+      <div class="row"><label>实机传感器</label><button id="btnGyroCalibrate" type="button" style="flex:0 0 auto;min-height:24px;padding:3px 8px;font-size:11px">校零</button></div>
+      <div id="gyroStatusBox" class="mono" style="font-size:11px;color:var(--muted);line-height:1.4">未开启</div>
       <div class="row"><label>控制器故障</label><input id="chkFault" type="checkbox" /></div>
       <div class="row"><label>保护板告警</label><input id="chkBmsAlarm" type="checkbox" /></div>
       <div class="row"><label>刹车状态</label><input id="chkBrake" type="checkbox" /></div>
       <div class="row"><label>龙头锁</label><input id="chkLock" type="checkbox" /></div>
+    </div>
+
+    <div class="section">
+      <h2>天气调试</h2>
+      <div class="row">
+        <label>天气状态</label>
+        <select id="selWeatherMode">
+          <option value="off" selected>关闭</option>
+          <option value="auto">动态模拟</option>
+          <option value="clear">晴</option>
+          <option value="partly_cloudy">少云</option>
+          <option value="cloudy">多云</option>
+          <option value="overcast">阴</option>
+          <option value="mist">薄雾</option>
+          <option value="fog">浓雾</option>
+          <option value="haze">霾</option>
+          <option value="drizzle">毛毛雨</option>
+          <option value="rain">中雨</option>
+          <option value="heavy_rain">大雨</option>
+          <option value="thunderstorm">雷阵雨</option>
+          <option value="sleet">雨夹雪</option>
+          <option value="snow">雪</option>
+        </select>
+      </div>
+      <div class="row">
+        <label>时间倍率</label>
+        <select id="selWeatherScale">
+          <option value="1" selected>1×</option>
+          <option value="30">30×</option>
+          <option value="120">120×</option>
+          <option value="300">300×</option>
+          <option value="600">600×</option>
+        </select>
+      </div>
+      <div class="row">
+        <label>时段</label>
+        <select id="selWeatherTod">
+          <option value="live" selected>实时</option>
+          <option value="dawn">清晨 06:15</option>
+          <option value="noon">正午 12:30</option>
+          <option value="dusk">黄昏 18:10</option>
+          <option value="night">深夜 23:20</option>
+        </select>
+      </div>
+      <div class="row"><label>叠加预览</label><input id="chkWeatherOverlay" type="checkbox" checked /></div>
+      <div style="display:flex;gap:8px">
+        <button id="btnWeatherInstant" style="flex:1">立即生效</button>
+        <button id="btnWeatherBolt" style="flex:1">触发雷闪</button>
+      </div>
+      <div id="weatherStatusBox" class="mono" style="font-size:11px;color:var(--muted);line-height:1.45">关闭</div>
     </div>
 
     <div class="section" id="settingsSection" style="display:none">
@@ -585,6 +638,7 @@
     </div>
   </aside>
 
+  <script src="./shared/weather.js"></script>
   <script>
   (function() {
     "use strict";
@@ -609,6 +663,10 @@
     let lastLogicalKey = "";
     let fixedNowDate = null;
     let lastRenderError = "";
+    let studioWeatherState = {};
+    let studioWeatherInstantPending = false;
+    let lastFrameNavRect = null;
+    let lastFrameNavTransform = { dx: 0, dy: 0, scale: 1 };
 
     const imageCache = new Map();
     const videoCache = new Map();
@@ -648,10 +706,22 @@
       hoverLeanDeg: 0,
       hoverPitchDeg: 0,
       pointerHovering: false,
+      gyroLive: false,
+      gyroLeanDeg: 0,
+      gyroPitchDeg: 0,
+      gyroDpsLive: 0,
+      gyroXLive: 0,
+      gyroYLive: 0,
+      gyroZLive: 0,
+      gyroAccelGLive: 0,
       ctrlFault: false,
       bmsAlarm: false,
       isBraking: false,
       steeringLock: false,
+      weatherMode: "off",
+      weatherOverlay: true,
+      weatherScale: 1,
+      weatherTod: "live",
       speedHistory: [12, 22, 31, 38, 44, 48, 52, 49, 46, 48],
     };
 
@@ -1349,6 +1419,13 @@
           g.restore();
         },
         drawNavViewport(x, y, w, h, opts) {
+          const tf = lastFrameNavTransform;
+          lastFrameNavRect = {
+            x: tf.dx + x * tf.scale,
+            y: tf.dy + y * tf.scale,
+            w: w * tf.scale,
+            h: h * tf.scale
+          };
           drawSimulatedNavViewport(x, y, w, h, opts, frameData);
         },
         drawBaseTheme() {},
@@ -1361,8 +1438,117 @@
       };
     }
 
+    const WEATHER_TOD_MAP = {
+      dawn: [6, 15],
+      noon: [12, 30],
+      dusk: [18, 10],
+      night: [23, 20]
+    };
+
+    function resolveStudioBaseDate(baseDate) {
+      const d = new Date(baseDate.getTime());
+      const hm = WEATHER_TOD_MAP[sim.weatherTod];
+      if (hm) {
+        d.setHours(hm[0], hm[1], 0, 0);
+      }
+      return d;
+    }
+
+    function resolveStudioDate(baseDate) {
+      const d = resolveStudioBaseDate(baseDate);
+      if (sim.weatherMode !== "off" && studioWeatherState.weather && studioWeatherState.weather.simElapsedSec > 0) {
+        d.setTime(d.getTime() + studioWeatherState.weather.simElapsedSec * 1000);
+      }
+      return d;
+    }
+
+    function updateWeatherStatusUI() {
+      const el = document.getElementById("weatherStatusBox");
+      if (!el) return;
+      if (sim.weatherMode === "off" || typeof getWeatherSummary !== "function" || !studioWeatherState.weather) {
+        el.textContent = "关闭";
+        return;
+      }
+      const s = getWeatherSummary(studioWeatherState);
+      const srcTag = s.source === "manual" ? "手动" : (s.source === "host" ? "宿主" : "模拟");
+      const tempTxt = s.tempC != null ? s.tempC.toFixed(1) + "°C" : "--";
+      el.textContent = `${s.label} (${srcTag}) · ${tempTxt} · 风 ${s.windMs.toFixed(1)}m/s · 降水 ${s.precipMmH.toFixed(1)}mm/h · 湿 ${s.wetnessPct}% · ${s.isDay ? "昼" : "夜"}`;
+    }
+
+    function stepStudioWeather(frameData, dt) {
+      if (sim.weatherMode === "off" || typeof stepWeather !== "function") {
+        return null;
+      }
+      const override = sim.weatherMode === "auto" ? null : sim.weatherMode;
+      const instant = studioWeatherInstantPending;
+      studioWeatherInstantPending = false;
+      // 传入未叠加 simElapsedSec 的基准时钟，避免主题时钟与气象内部时钟双重累加
+      const baseDate = resolveStudioBaseDate(fixedNowDate || new Date());
+      const pad = n => String(n).padStart(2, "0");
+      const weatherInput = Object.assign({}, frameData, {
+        time: Object.assign({}, frameData.time, {
+          epochMs: baseDate.getTime(),
+          hhmm: `${pad(baseDate.getHours())}:${pad(baseDate.getMinutes())}`,
+          hhmmss: `${pad(baseDate.getHours())}:${pad(baseDate.getMinutes())}:${pad(baseDate.getSeconds())}`,
+          dateText: `${pad(baseDate.getMonth() + 1)}/${pad(baseDate.getDate())}`
+        })
+      });
+      const wx = stepWeather(studioWeatherState, weatherInput, dt, {
+        overrideMode: override,
+        timeScale: sim.weatherScale,
+        useHostWeather: false,
+        instant: instant
+      });
+      const sum = getWeatherSummary(studioWeatherState);
+      const visM = Math.max(250, Math.round(9500 - (wx.current.fogDensity || 0) * 9000));
+      return {
+        code: sum.key,
+        condition: sum.key,
+        label: sum.label,
+        tempC: sum.tempC,
+        precipMmH: sum.precipMmH,
+        cloudPct: sum.cloudPct,
+        fogPct: sum.fogPct,
+        windKmh: Math.round(sum.windMs * 3.6 * 10) / 10,
+        humidityPct: sum.humidityPct,
+        visibilityM: visM,
+        wetnessPct: sum.wetnessPct,
+        isDay: sum.isDay,
+        lightning: Boolean(wx.lightningFlash > 0.04 || wx.lightningBackGlow > 0.12)
+      };
+    }
+
+    function triggerStudioLightning() {
+      if (typeof initWeatherState !== "function") return;
+      if (sim.weatherMode === "off") {
+        sim.weatherMode = "thunderstorm";
+        const sel = document.getElementById("selWeatherMode");
+        if (sel) sel.value = "thunderstorm";
+        studioWeatherInstantPending = true;
+      }
+      if (!studioWeatherState.weather || !studioWeatherState.weather.inited) {
+        const tmpDate = resolveStudioDate(fixedNowDate || new Date());
+        const pad = n => String(n).padStart(2, "0");
+        studioWeatherState.weather = initWeatherState({
+          time: {
+            epochMs: tmpDate.getTime(),
+            hhmmss: `${pad(tmpDate.getHours())}:${pad(tmpDate.getMinutes())}:${pad(tmpDate.getSeconds())}`,
+            dateText: `${pad(tmpDate.getMonth() + 1)}/${pad(tmpDate.getDate())}`
+          },
+          settings: {}
+        }, { overrideMode: sim.weatherMode === "auto" ? null : sim.weatherMode });
+      }
+      const wx = studioWeatherState.weather;
+      wx.lightningPulses.push({ age: 0, dur: 0.16, peak: 1.0, farOnly: false });
+      wx.lightningPulses.push({ age: -0.17, dur: 0.18, peak: 0.72, farOnly: false });
+      wx.boltX = 0.22 + Math.random() * 0.56;
+      wx.boltSeed = (Math.floor(Math.random() * 99991) + 1) | 0;
+      wx.boltAlpha = 0.92;
+      wx.pendingThunder.push({ delaySec: 0.9, distance: 0.3, intensity: 1.0 });
+    }
+
     function buildFrameData(dt, nowSec, logicalW, logicalH, pixelW, pixelH) {
-      const d = fixedNowDate || new Date();
+      const d = resolveStudioDate(fixedNowDate || new Date());
       const pad = n => String(n).padStart(2, "0");
       const weekdays = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
       const speed = sim.speed;
@@ -1394,12 +1580,16 @@
       const autoPitchVal = Math.cos(simPhase * 0.7) * 9;
       const leanVal = sim.manualLeanDeg != null
         ? sim.manualLeanDeg
-        : (sim.pointerHovering ? sim.hoverLeanDeg : autoLeanVal);
+        : (sim.gyroLive ? sim.gyroLeanDeg : (sim.pointerHovering ? sim.hoverLeanDeg : autoLeanVal));
       const pitchVal = sim.manualPitchDeg != null
         ? sim.manualPitchDeg
-        : (sim.pointerHovering ? sim.hoverPitchDeg : autoPitchVal);
-      const accelGVal = Math.hypot(longG, Math.sin(simPhase * 0.9) * 0.24);
-      const gyroDpsVal = Math.abs(Math.cos(simPhase * 0.9) * 28);
+        : (sim.gyroLive ? sim.gyroPitchDeg : (sim.pointerHovering ? sim.hoverPitchDeg : autoPitchVal));
+      const accelGVal = sim.gyroLive && sim.gyroAccelGLive > 0
+        ? sim.gyroAccelGLive
+        : Math.hypot(longG, Math.sin(simPhase * 0.9) * 0.24);
+      const gyroDpsVal = sim.gyroLive
+        ? sim.gyroDpsLive
+        : Math.abs(Math.cos(simPhase * 0.9) * 28);
       const cellBaseV = Number((sim.voltage / 20).toFixed(3));
       const cellMaxV = Number((cellBaseV + (hasBmsAlarm ? 0.042 : 0.007)).toFixed(3));
       const cellMinV = Number((cellBaseV - (hasBmsAlarm ? 0.042 : 0.007)).toFixed(3));
@@ -1415,9 +1605,9 @@
         accelZ: 0.12,
         accelG: Number(accelGVal.toFixed(2)),
         accelPeakG: Number(Math.max(accelGVal, 0.48).toFixed(2)),
-        gyroX: Number((pitchVal * 1.6).toFixed(1)),
-        gyroY: Number((leanVal * 1.2).toFixed(1)),
-        gyroZ: Number((leanVal * 1.4).toFixed(1)),
+        gyroX: Number((sim.gyroLive ? sim.gyroXLive : pitchVal * 1.6).toFixed(1)),
+        gyroY: Number((sim.gyroLive ? sim.gyroYLive : leanVal * 1.2).toFixed(1)),
+        gyroZ: Number((sim.gyroLive ? sim.gyroZLive : leanVal * 1.4).toFixed(1)),
         gyroDps: Number(gyroDpsVal.toFixed(1)),
         gyroPeakDps: Number(Math.max(gyroDpsVal, 34).toFixed(1)),
         leanDeg: Number(leanVal.toFixed(1)),
@@ -1681,6 +1871,7 @@
         bms: bmsObj,
         imu: imuObj,
         telemetry: telemetryMap,
+        weather: null,
         screen: {
           width: lw,
           height: lh,
@@ -1921,6 +2112,12 @@
       const lwPreview = isFixedPreview ? refWPreview : pw;
       const lhPreview = isFixedPreview ? refHPreview : ph;
       const d = buildFrameData(dt, nowSec, lwPreview, lhPreview, pw, ph);
+      const studioWeatherData = stepStudioWeather(d, dt);
+      if (studioWeatherData) {
+        d.weather = studioWeatherData;
+      }
+      lastFrameNavRect = null;
+      lastFrameNavTransform = { dx: 0, dy: 0, scale: 1 };
 
       g.save();
       g.fillStyle = "#000";
@@ -1938,6 +2135,7 @@
           const scale = Math.min(pw / lw, ph / lh);
           const dx = (pw - lw * scale) * 0.5;
           const dy = (ph - lh * scale) * 0.5;
+          lastFrameNavTransform = { dx: dx, dy: dy, scale: scale };
           g.beginPath();
           g.rect(dx, dy, lw * scale, lh * scale);
           g.clip();
@@ -1972,6 +2170,24 @@
       }
 
       g.restore();
+
+      if (sim.weatherMode !== "off" && sim.weatherOverlay && typeof drawWeatherBack === "function" && studioWeatherState.weather) {
+        const overlayCtx = createStudioCtx(d, pw, ph);
+        const overlayMetrics = { w: pw, h: ph, u: Math.min(pw / 1024, ph / 600) };
+        const overlayOpts = {
+          navRect: sim.navActive ? lastFrameNavRect : null,
+          tintAlpha: 0.55,
+          intensity: 1.0,
+          enableStars: true,
+          enableSunGlow: true,
+          enableDroplets: true
+        };
+        g.save();
+        drawWeatherBack(overlayCtx, overlayMetrics, studioWeatherState, overlayOpts);
+        drawWeatherFront(overlayCtx, overlayMetrics, studioWeatherState, overlayOpts);
+        g.restore();
+      }
+      updateWeatherStatusUI();
     }
 
     function frame(now) {
@@ -2031,7 +2247,31 @@
     };
     document.getElementById("resetStateBtn").onclick = () => {
       themeState = {};
+      studioWeatherState = {};
       lastLogicalKey = "";
+    };
+    document.getElementById("selWeatherMode").onchange = e => {
+      sim.weatherMode = e.target.value;
+      if (sim.weatherMode === "off") {
+        studioWeatherState = {};
+      }
+      updateWeatherStatusUI();
+    };
+    document.getElementById("selWeatherScale").onchange = e => {
+      sim.weatherScale = Number(e.target.value) || 1;
+    };
+    document.getElementById("selWeatherTod").onchange = e => {
+      sim.weatherTod = e.target.value || "live";
+    };
+    document.getElementById("chkWeatherOverlay").onchange = e => {
+      sim.weatherOverlay = Boolean(e.target.checked);
+    };
+    document.getElementById("btnWeatherInstant").onclick = () => {
+      if (sim.weatherMode === "off") return;
+      studioWeatherInstantPending = true;
+    };
+    document.getElementById("btnWeatherBolt").onclick = () => {
+      triggerStudioLightning();
     };
     document.getElementById("exportPngBtn").onclick = () => {
       const a = document.createElement("a");
@@ -2064,15 +2304,18 @@
       const v = Number(e.target.value);
       document.getElementById("valLean").textContent = v + "°";
       sim.manualLeanDeg = v;
+      if (sim.gyroLive && typeof setGyroEnabled === "function") setGyroEnabled(false, "已切换滑块手动控制");
     };
     document.getElementById("slPitch").oninput = e => {
       const v = Number(e.target.value);
       document.getElementById("valPitch").textContent = v + "°";
       sim.manualPitchDeg = v;
+      if (sim.gyroLive && typeof setGyroEnabled === "function") setGyroEnabled(false, "已切换滑块手动控制");
     };
-    // 画布悬停/拖拽实时模拟 2.5D 陀螺仪倾角与俯仰视差（手机端同步监听真实陀螺仪！）
+    // 画布悬停/拖拽实时模拟 2.5D 陀螺仪倾角与俯仰视差（实机陀螺仪启用时不再抢占视角）
     canvasEl.addEventListener("pointermove", e => {
       if (headlessMode) return;
+      if (sim.gyroLive) return;
       const rect = canvasEl.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
       const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -2092,11 +2335,251 @@
       sim.hoverLeanDeg = 0;
       sim.hoverPitchDeg = 0;
     });
-    window.addEventListener("deviceorientation", e => {
-      if (headlessMode || e.gamma == null || e.beta == null) return;
-      sim.manualLeanDeg = Math.max(-35, Math.min(35, Number(e.gamma) * 0.85));
-      sim.manualPitchDeg = Math.max(-25, Math.min(25, (Number(e.beta) - 45) * 0.65));
-    }, { passive: true });
+
+    // 移动端实机陀螺仪控制器（支持 iOS requestPermission、横竖屏方向补偿、自动/手动校零与低通滤波）
+    const gyroState = {
+      enabled: false,
+      listening: false,
+      gotEvent: false,
+      baseRoll: null,
+      basePitch: null,
+      lastTs: 0,
+      lastRoll: 0,
+      lastPitch: 0,
+      noDataTimer: 0,
+      lastUiSync: 0
+    };
+    const btnGyroEl = document.getElementById("toggleGyroBtn");
+    const btnGyroCalEl = document.getElementById("btnGyroCalibrate");
+    const gyroStatusEl = document.getElementById("gyroStatusBox");
+
+    function getScreenAngleDeg() {
+      if (window.screen && screen.orientation && typeof screen.orientation.angle === "number") {
+        return ((screen.orientation.angle % 360) + 360) % 360;
+      }
+      if (typeof window.orientation === "number") {
+        return ((window.orientation % 360) + 360) % 360;
+      }
+      return 0;
+    }
+
+    function mapOrientationToScreen(beta, gamma) {
+      const ang = getScreenAngleDeg();
+      if (ang === 90) return { roll: beta, pitch: -gamma };
+      if (ang === 270) return { roll: -beta, pitch: gamma };
+      if (ang === 180) return { roll: -gamma, pitch: -beta };
+      return { roll: gamma, pitch: beta };
+    }
+
+    function wrapDegDelta(delta) {
+      let d = delta;
+      while (d > 180) d -= 360;
+      while (d < -180) d += 360;
+      return d;
+    }
+
+    function updateGyroUi(msg) {
+      if (btnGyroEl) {
+        btnGyroEl.textContent = gyroState.enabled ? "陀螺仪: 开" : "陀螺仪: 关";
+        btnGyroEl.className = gyroState.enabled ? "primary" : "";
+      }
+      if (btnGyroCalEl) {
+        btnGyroCalEl.disabled = !gyroState.enabled;
+      }
+      if (gyroStatusEl && msg != null) {
+        gyroStatusEl.textContent = msg;
+      }
+    }
+
+    function onDeviceOrientation(e) {
+      if (headlessMode || !gyroState.enabled) return;
+      if (e.gamma == null || e.beta == null) return;
+      const mapped = mapOrientationToScreen(Number(e.beta), Number(e.gamma));
+      if (!isFinite(mapped.roll) || !isFinite(mapped.pitch)) return;
+
+      gyroState.gotEvent = true;
+      if (gyroState.noDataTimer) {
+        clearTimeout(gyroState.noDataTimer);
+        gyroState.noDataTimer = 0;
+      }
+
+      if (gyroState.baseRoll == null || gyroState.basePitch == null) {
+        gyroState.baseRoll = mapped.roll;
+        gyroState.basePitch = mapped.pitch;
+        gyroState.lastRoll = 0;
+        gyroState.lastPitch = 0;
+        gyroState.lastTs = performance.now();
+      }
+
+      const relRoll = wrapDegDelta(mapped.roll - gyroState.baseRoll);
+      const relPitch = wrapDegDelta(mapped.pitch - gyroState.basePitch);
+      const targetLean = ZeewhoUtils.clamp(relRoll * 0.9, -35, 35);
+      const targetPitch = ZeewhoUtils.clamp(relPitch * 0.75, -25, 25);
+
+      const now = performance.now();
+      const dt = Math.max(0.008, Math.min(0.2, (now - (gyroState.lastTs || now)) / 1000));
+      gyroState.lastTs = now;
+
+      const alpha = 0.28;
+      const prevLean = sim.gyroLive ? sim.gyroLeanDeg : targetLean;
+      const prevPitch = sim.gyroLive ? sim.gyroPitchDeg : targetPitch;
+      sim.gyroLeanDeg = prevLean + (targetLean - prevLean) * alpha;
+      sim.gyroPitchDeg = prevPitch + (targetPitch - prevPitch) * alpha;
+
+      const dRoll = (sim.gyroLeanDeg - gyroState.lastRoll) / dt;
+      const dPitch = (sim.gyroPitchDeg - gyroState.lastPitch) / dt;
+      gyroState.lastRoll = sim.gyroLeanDeg;
+      gyroState.lastPitch = sim.gyroPitchDeg;
+      sim.gyroXLive = dPitch;
+      sim.gyroYLive = dRoll;
+      sim.gyroZLive = dRoll * 0.85;
+      sim.gyroDpsLive = Math.min(240, Math.hypot(dRoll, dPitch));
+
+      sim.gyroLive = true;
+      sim.manualLeanDeg = null;
+      sim.manualPitchDeg = null;
+      sim.pointerHovering = false;
+      sim.imuActive = true;
+      const chkImu = document.getElementById("chkImu");
+      if (chkImu && !chkImu.checked) chkImu.checked = true;
+
+      if (now - gyroState.lastUiSync > 70) {
+        gyroState.lastUiSync = now;
+        const rl = Math.round(sim.gyroLeanDeg);
+        const rp = Math.round(sim.gyroPitchDeg);
+        document.getElementById("slLean").value = rl;
+        document.getElementById("valLean").textContent = rl + "°";
+        document.getElementById("slPitch").value = rp;
+        document.getElementById("valPitch").textContent = rp + "°";
+        updateGyroUi(`实机在线 · 倾角 ${rl}° / 俯仰 ${rp}° · 屏角 ${getScreenAngleDeg()}°`);
+      }
+    }
+
+    function onDeviceMotion(e) {
+      if (headlessMode || !gyroState.enabled || !e.accelerationIncludingGravity) return;
+      const ax = Number(e.accelerationIncludingGravity.x) || 0;
+      const ay = Number(e.accelerationIncludingGravity.y) || 0;
+      const az = Number(e.accelerationIncludingGravity.z) || 0;
+      const gMag = Math.hypot(ax, ay, az) / 9.81;
+      const dynG = Math.abs(gMag - 1);
+      sim.gyroAccelGLive = sim.gyroAccelGLive + (dynG - sim.gyroAccelGLive) * 0.25;
+    }
+
+    function attachGyroListeners() {
+      if (gyroState.listening) return;
+      gyroState.listening = true;
+      window.addEventListener("deviceorientation", onDeviceOrientation, { passive: true });
+      if (typeof DeviceMotionEvent !== "undefined") {
+        window.addEventListener("devicemotion", onDeviceMotion, { passive: true });
+      }
+    }
+
+    function detachGyroListeners() {
+      if (!gyroState.listening) return;
+      gyroState.listening = false;
+      window.removeEventListener("deviceorientation", onDeviceOrientation);
+      if (typeof DeviceMotionEvent !== "undefined") {
+        window.removeEventListener("devicemotion", onDeviceMotion);
+      }
+    }
+
+    function setGyroEnabled(enable, customMsg) {
+      if (gyroState.noDataTimer) {
+        clearTimeout(gyroState.noDataTimer);
+        gyroState.noDataTimer = 0;
+      }
+      if (!enable) {
+        gyroState.enabled = false;
+        gyroState.gotEvent = false;
+        gyroState.baseRoll = null;
+        gyroState.basePitch = null;
+        sim.gyroLive = false;
+        sim.gyroDpsLive = 0;
+        sim.gyroAccelGLive = 0;
+        detachGyroListeners();
+        updateGyroUi(customMsg || "未开启");
+        return;
+      }
+      gyroState.enabled = true;
+      gyroState.gotEvent = false;
+      gyroState.baseRoll = null;
+      gyroState.basePitch = null;
+      attachGyroListeners();
+      updateGyroUi(customMsg || "等待传感器数据…");
+      gyroState.noDataTimer = setTimeout(() => {
+        if (!gyroState.enabled || gyroState.gotEvent) return;
+        if (!window.isSecureContext) {
+          updateGyroUi("未收到数据：HTTP 局域网被手机浏览器拦截，请改用 HTTPS 或拖动滑块");
+        } else {
+          updateGyroUi("未检测到陀螺仪数据，可轻晃手机或使用滑块模拟");
+        }
+      }, 900);
+    }
+
+    async function requestAndToggleGyro() {
+      if (headlessMode) return;
+      if (typeof DeviceOrientationEvent === "undefined") {
+        updateGyroUi("当前浏览器不支持陀螺仪接口");
+        return;
+      }
+      if (gyroState.enabled) {
+        setGyroEnabled(false, "已关闭");
+        return;
+      }
+      try {
+        if (typeof DeviceOrientationEvent.requestPermission === "function") {
+          if (!window.isSecureContext) {
+            updateGyroUi("iOS 仅支持 HTTPS 页面请求陀螺仪权限");
+            return;
+          }
+          const perm = await DeviceOrientationEvent.requestPermission();
+          if (perm !== "granted") {
+            updateGyroUi("未授予动作与方向权限");
+            return;
+          }
+          if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+            try { await DeviceMotionEvent.requestPermission(); } catch (_) {}
+          }
+        }
+        setGyroEnabled(true);
+      } catch (err) {
+        updateGyroUi("陀螺仪授权失败，请确认 HTTPS 访问");
+      }
+    }
+
+    if (btnGyroEl) btnGyroEl.onclick = () => { requestAndToggleGyro(); };
+    if (btnGyroCalEl) {
+      btnGyroCalEl.onclick = () => {
+        if (!gyroState.enabled) return;
+        gyroState.baseRoll = null;
+        gyroState.basePitch = null;
+        sim.gyroLeanDeg = 0;
+        sim.gyroPitchDeg = 0;
+        gyroState.lastRoll = 0;
+        gyroState.lastPitch = 0;
+        gyroState.lastUiSync = 0;
+        document.getElementById("slLean").value = 0;
+        document.getElementById("valLean").textContent = "0°";
+        document.getElementById("slPitch").value = 0;
+        document.getElementById("valPitch").textContent = "0°";
+        updateGyroUi("已校零，请保持舒适握持角度");
+      };
+    }
+    window.addEventListener("orientationchange", () => {
+      if (gyroState.enabled) {
+        gyroState.baseRoll = null;
+        gyroState.basePitch = null;
+      }
+    });
+
+    // 非 iOS 浏览器（免授权）且处于移动端/触控环境时，自动尝试接入实机陀螺仪
+    if (!headlessMode && typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission !== "function") {
+      const isTouchLike = (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) || /Android|Mobile/i.test(navigator.userAgent || "");
+      if (isTouchLike) {
+        setGyroEnabled(true, "等待传感器数据…");
+      }
+    }
+    updateGyroUi(gyroState.enabled ? "等待传感器数据…" : (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function" ? "点击开启以授权手机陀螺仪" : "未开启"));
     document.getElementById("selGear").onchange = e => {
       autoSim = false;
       document.getElementById("toggleSimBtn").textContent = "自动骑行模拟: 关";
@@ -2238,6 +2721,7 @@
         sim.manualLeanDeg = o.leanDeg != null ? Number(o.leanDeg) : null;
         sim.manualPitchDeg = o.pitchDeg != null ? Number(o.pitchDeg) : null;
         sim.pointerHovering = false;
+        sim.gyroLive = false;
         sim.ctrlFault = Boolean(o.ctrlFault);
         sim.bmsAlarm = Boolean(o.bmsAlarm);
         sim.isBraking = Boolean(o.isBraking);
@@ -2245,6 +2729,12 @@
         sim.navActive = Boolean(o.navActive);
         sim.redLightSec = o.redLightSec != null ? Number(o.redLightSec) : 18;
         sim.greenLight = Boolean(o.greenLight);
+        sim.weatherMode = o.weatherMode || "off";
+        sim.weatherOverlay = o.weatherOverlay !== undefined ? Boolean(o.weatherOverlay) : true;
+        sim.weatherScale = o.weatherScale != null ? Number(o.weatherScale) : 1;
+        sim.weatherTod = o.weatherTod || "live";
+        studioWeatherState = {};
+        studioWeatherInstantPending = Boolean(o.weatherInstant);
 
         // 重置为 manifest 默认设置后叠加自定义参数
         userSettings = {};
