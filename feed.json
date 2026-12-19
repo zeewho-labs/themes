@@ -30,6 +30,19 @@
       "bubbleId": "com.zeewho.bubble.angewomon"
     },
     {
+      "id": "com.zeewho.style.bw-tv-aqua",
+      "name": "黑白电视 · 灯鱼频道",
+      "version": "1.0.0",
+      "author": "zeewho-labs",
+      "description": "复古黑白显像管电视与活体生态观赏鱼缸融合座舱：美国黑胡桃木机箱与拉丝黑钛铝面板、36 齿滚花换台旋钮映射实时车速与滚轮频道读数；黑白银盐水草缸内采用 Boids 鱼群算法游弋红绿灯、宝莲灯、柠檬灯、红鼻剪刀与三角灯，鱼群严格留在屏幕内并对玻璃壁做试探折返；水面随车速与加减速物理摇晃，定时自动撒鱼食引发群鱼争抢，并接入 13 种离线气象演化与双监视器导航分屏。",
+      "downloadUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.bw-tv-aqua.zip",
+      "sha256": "2e222fde923a283d501044eef7c587006341b8393cd07a4c26d634514edf8f64",
+      "sizeBytes": 1678571,
+      "shortTag": "灯鱼电视",
+      "previewUrl": "https://raw.githubusercontent.com/zeewho-labs/themes/main/themes/com.zeewho.style.bw-tv-aqua/preview.png",
+      "bubbleId": "com.zeewho.bubble.bw-tv-aqua"
+    },
+    {
       "id": "com.zeewho.style.ember-valkyrie",
       "name": "末日余烬 · 机甲觉醒",
       "version": "1.0.0",

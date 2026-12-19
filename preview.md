@@ -5,7 +5,7 @@
 - 在线实时试驾：[ZEEWHO 仪表在线预览站点](https://zeewho-labs.github.io/themes/)
 - 返回首页：[README.md](README.md)
 - 官方订阅源：[`feed.json`](https://raw.githubusercontent.com/zeewho-labs/themes/main/feed.json)
-- 当前收录主题：**13** 款
+- 当前收录主题：**14** 款
 
 ## 主题总览
 
@@ -13,6 +13,7 @@
 | --- | --- | :---: | :---: | :---: | --- | --- |
 | [阿基拉 1988 · 曜红光轨](#theme-com-zeewho-style-akira-88) | `AKIRA 88` | `v1.0.2` | `responsive` | 支持 | zeewho-labs | [ZIP (880.7 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.akira-88.zip) |
 | [天女兽 · 光明景深圣域](#theme-com-zeewho-style-angewomon) | `天女兽` | `v1.1.0` | `responsive` | 支持 | zeewho-labs | [ZIP (2.59 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.angewomon.zip) |
+| [黑白电视 · 灯鱼频道](#theme-com-zeewho-style-bw-tv-aqua) | `灯鱼电视` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (1.60 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.bw-tv-aqua.zip) |
 | [末日余烬 · 机甲觉醒](#theme-com-zeewho-style-ember-valkyrie) | `末日余烬` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (1.84 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.ember-valkyrie.zip) |
 | [EVA-01 · 初号机座舱](#theme-com-zeewho-style-eva-01) | `EVA-01` | `v1.0.3` | `responsive` | 支持 | zeewho-labs | [ZIP (3.49 MB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.eva-01.zip) |
 | [翻页波普 · 快乐小狗](#theme-com-zeewho-style-flipnote-pop) | `翻页波普` | `v1.0.0` | `responsive` | 支持 | zeewho-labs | [ZIP (281.5 KB)](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.flipnote-pop.zip) |
@@ -92,6 +93,43 @@
 | 显示神圣光环 | `showHolyRings` | `bool` | `true` |
 | 显示前景虚化光羽 | `showBokeh` | `bool` | `true` |
 | 音效音量 (%) | `soundVolume` | `number` | `85` |
+| 显示胎压 | `showTirePressure` | `bool` | `true` |
+| 显示顶底状态栏 | `showStatusBars` | `bool` | `true` |
+| 车速字号 (%) | `speedFontScale` | `number` | `100` |
+| 显示屏幕信息 | `showScreenInfo` | `bool` | `false` |
+
+</details>
+
+---
+
+<a id="theme-com-zeewho-style-bw-tv-aqua"></a>
+## 黑白电视 · 灯鱼频道
+
+- **ID**：`com.zeewho.style.bw-tv-aqua` ｜ **版本**：`v1.0.0` ｜ **作者**：[zeewho-labs](https://github.com/zeewho-labs/themes)
+- **类型**：脚本主题 (`theme.js`) ｜ **布局**：`responsive` ｜ **推荐帧率**：`60 FPS` ｜ **标签**：`灯鱼电视` `机械` `极简` `导航`
+- **源码与下载**：[查看源码](themes/com.zeewho.style.bw-tv-aqua/) ｜ [下载主题包（1.60 MB）](https://raw.githubusercontent.com/zeewho-labs/themes/main/dist/com.zeewho.style.bw-tv-aqua.zip)
+
+> 复古黑白显像管电视与活体生态观赏鱼缸融合座舱：美国黑胡桃木机箱与拉丝黑钛铝面板、36 齿滚花换台旋钮映射实时车速与滚轮频道读数；黑白银盐水草缸内采用 Boids 鱼群算法游弋红绿灯、宝莲灯、柠檬灯、红鼻剪刀与三角灯，鱼群严格留在屏幕内并对玻璃壁做试探折返；水面随车速与加减速物理摇晃，定时自动撒鱼食引发群鱼争抢，并接入 13 种离线气象演化与双监视器导航分屏。
+
+![黑白电视 · 灯鱼频道 - 城市巡航（1024×600）](previews/com.zeewho.style.bw-tv-aqua/cruise.png)
+
+| 导航分屏（1024×600） | 高功率加速（1024×600） | 多屏自适配 · 动能回充（848×480） |
+| :---: | :---: | :---: |
+| ![黑白电视 · 灯鱼频道 - 导航分屏（1024×600）](previews/com.zeewho.style.bw-tv-aqua/nav.png) | ![黑白电视 · 灯鱼频道 - 高功率加速（1024×600）](previews/com.zeewho.style.bw-tv-aqua/boost.png) | ![黑白电视 · 灯鱼频道 - 多屏自适配 · 动能回充（848×480）](previews/com.zeewho.style.bw-tv-aqua/compact_regen.png) |
+
+<details>
+<summary>可调参数（12 项）</summary>
+
+| 参数名 | Key | 类型 | 默认值 |
+| --- | --- | :---: | --- |
+| 骑行模式 | `rideMode` | `select` | `"车辆同步"` |
+| 显像管影调 | `tvTone` | `select` | `"黑白彩鱼"` |
+| 主色 | `accentColor` | `color` | `"#2CE8FF"` |
+| 功率单位 | `powerUnit` | `select` | `"自适应"` |
+| 显示自动投喂 | `showFeeding` | `bool` | `true` |
+| 显示扫描线 | `showScanlines` | `bool` | `true` |
+| 天气模式 | `weatherMode` | `select` | `"动态模拟"` |
+| 音效音量 (%) | `soundVolume` | `number` | `80` |
 | 显示胎压 | `showTirePressure` | `bool` | `true` |
 | 显示顶底状态栏 | `showStatusBars` | `bool` | `true` |
 | 车速字号 (%) | `speedFontScale` | `number` | `100` |
